@@ -94,14 +94,17 @@ async function calendar(db, serviceId, from, to) {
     `).bind(serviceId, from, to).all(),
   ]);
 
-  const ruleMap = new Map((rules.results || []).map((r) => [r.weekday, r.capacity]));
+  const ruleRows = rules.results || [];
   const closed = new Set((closures.results || []).map((r) => r.closed_date));
   const used = new Map((counts.results || []).map((r) => [r.appointment_date, r.used]));
   const dates = [];
   for (let d = parseDate(from), last = parseDate(to); d <= last; d = addDays(d, 1)) {
     const date = d.toISOString().slice(0, 10);
     const weekday = d.getUTCDay() === 0 ? 7 : d.getUTCDay();
-    const capacity = ruleMap.get(weekday);
+    const effectiveRule = ruleRows
+      .filter((r) => r.weekday === weekday && r.starts_on <= date && (!r.ends_on || r.ends_on >= date))
+      .sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
+    const capacity = effectiveRule?.capacity;
     if (!capacity || closed.has(date)) {
       dates.push({ date, status: "unavailable" });
       continue;
