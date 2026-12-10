@@ -1,5 +1,3 @@
--- HPJRM en línea · esquema inicial de referencia (SQLite)
--- No contiene datos reales. No desplegar con datos de pacientes sin autorización institucional.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS service_catalog (
@@ -8,13 +6,13 @@ CREATE TABLE IF NOT EXISTS service_catalog (
   category TEXT NOT NULL CHECK (category IN ('consulta','examen','archivo','soporte')),
   active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1)),
   reference_time TEXT NOT NULL DEFAULT '08:00',
+  schedule_mode TEXT NOT NULL DEFAULT 'date_only' CHECK (schedule_mode IN ('date_only','fixed_slots')),
   capacity_per_day INTEGER,
-  schedule_mode TEXT NOT NULL DEFAULT 'date_only'
-    CHECK (schedule_mode IN ('date_only','fixed_slots')),
   public_description TEXT NOT NULL DEFAULT '',
   family_instructions TEXT NOT NULL DEFAULT '',
   preparation_status TEXT NOT NULL DEFAULT 'pending'
     CHECK (preparation_status IN ('pending','validated','not_required')),
+  sort_order INTEGER NOT NULL DEFAULT 100,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -37,14 +35,11 @@ CREATE TABLE IF NOT EXISTS service_closures (
   UNIQUE(service_id, closed_date)
 );
 
--- Solo se guardan los datos mínimos necesarios para tramitar el turno.
--- No incluir número de CI, historia clínica, diagnóstico ni resultados de exámenes.
+-- Sin nombres, fecha de nacimiento, CI, número de HC ni diagnósticos.
+-- La familia conserva el código de seguimiento y acredita identidad en el hospital.
 CREATE TABLE IF NOT EXISTS appointment_requests (
   id TEXT PRIMARY KEY,
   service_id TEXT NOT NULL REFERENCES service_catalog(id),
-  child_full_name TEXT NOT NULL,
-  child_birth_date TEXT NOT NULL,
-  guardian_full_name TEXT NOT NULL,
   appointment_date TEXT NOT NULL,
   reference_time TEXT NOT NULL DEFAULT '08:00',
   slot_start TEXT,
@@ -53,7 +48,8 @@ CREATE TABLE IF NOT EXISTS appointment_requests (
   tracking_code_hash TEXT NOT NULL UNIQUE,
   idempotency_key TEXT NOT NULL UNIQUE,
   service_name_snapshot TEXT NOT NULL,
-  instructions_snapshot TEXT NOT NULL,
+  instructions_snapshot TEXT NOT NULL DEFAULT '',
+  preparation_status_snapshot TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -61,18 +57,4 @@ CREATE TABLE IF NOT EXISTS appointment_requests (
 CREATE INDEX IF NOT EXISTS idx_appointments_service_date
   ON appointment_requests(service_id, appointment_date, status);
 
-CREATE TABLE IF NOT EXISTS support_requests (
-  id TEXT PRIMARY KEY,
-  category TEXT NOT NULL CHECK (category IN (
-    'information','complaint','suggestion','recognition',
-    'service_problem','contact_request','satisfaction'
-  )),
-  message TEXT NOT NULL,
-  tracking_code_hash TEXT NOT NULL UNIQUE,
-  status TEXT NOT NULL DEFAULT 'received'
-    CHECK (status IN ('received','in_review','answered','closed')),
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- No insertar datos identificables en este repositorio.
+-- Las reglas se insertan solo cuando el hospital autorice la publicación.
