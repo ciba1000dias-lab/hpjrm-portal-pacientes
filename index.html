@@ -77,12 +77,61 @@
 .brand-seal{position:relative;z-index:1;margin:0 auto}
 .brand-caption{margin:22px auto 0;min-height:0}
 @media(max-width:760px){.hero-brand-visual{min-height:0;padding:18px 0 10px}.brand-seal{margin:0 auto}.brand-caption{margin:18px auto 0;max-width:290px}}
+
+/* Diseño refinado HPJRM: identidad limpia, jerarquía visual y controles inequívocos */
+.hero{
+ background:linear-gradient(112deg,#f4f8fc 0%,#ffffff 56%,#eaf4f8 100%) !important;
+ color:var(--ink);padding:34px 20px 38px !important;overflow:hidden
+}
+.hero:after{border-color:#1769aa12 !important;box-shadow:0 0 0 35px #1769aa08,0 0 0 70px #1769aa05 !important}
+.hero-layout{grid-template-columns:minmax(0,1.12fr) minmax(270px,.88fr) !important;gap:28px !important;min-height:300px !important}
+.hero-copy{max-width:650px}
+.hero .eyebrow{color:#16858c !important}
+.hero h1{color:#153b5b !important;max-width:600px;font-size:clamp(32px,4.1vw,49px) !important;line-height:1.08}
+.hero h1 em{color:#168b94}
+.hero p{color:#5e7487 !important;max-width:590px;font-size:15px !important}
+.hero-note{background:#fff !important;color:#416077 !important;border:1px solid #dce8ef !important;box-shadow:0 5px 16px #173e5d08}
+.hero-cta.primary{background:#1769aa !important;color:#fff !important;box-shadow:0 8px 18px #1769aa2b}
+.hero-cta.secondary{background:#fff !important;color:#24516e !important;border:1px solid #d4e2ec !important}
+.hero-brand-visual{position:relative;min-height:300px !important;display:flex !important;align-items:center;justify-content:center;isolation:isolate}
+.brand-halo{width:300px !important;height:300px !important;background:radial-gradient(circle,#e6f2f7 0%,#f4f8fa 60%,transparent 73%) !important;border-color:#d8e8ee !important;z-index:-1}
+.brand-seal{width:218px !important;height:260px !important;padding:12px !important;border-radius:24px !important;background:#fff !important;border:1px solid #dce8ee !important;box-shadow:0 20px 48px #173e5d18 !important}
+.brand-seal img{display:block;width:100%;height:100%;object-fit:contain}
+.sector{min-height:218px;border-radius:20px;padding:21px 19px;box-shadow:0 10px 25px #173e5d16}
+.sector:focus-visible,.service:focus-visible,.back:focus-visible,.navlink:focus-visible{outline:3px solid #e4a52d;outline-offset:3px}
+.sector:hover{transform:translateY(-3px)}
+.service{cursor:pointer;position:relative}
+.service:after{content:"Ver calendario  →";display:block;margin-top:13px;color:#1769aa;font-size:11px;font-weight:800}
+.service .tag.open{background:#e7f5ef;color:#17643e}
+.navlink.selected{box-shadow:inset 0 -2px 0 #168b94}
+.footer{margin-top:12px}
+@media(max-width:760px){
+ .hero{padding:25px 16px 24px !important}
+ .hero-layout{grid-template-columns:1fr !important;gap:5px !important;min-height:0 !important}
+ .hero h1{font-size:34px !important}
+ .hero-brand-visual{min-height:245px !important;margin-top:0}
+ .brand-halo{width:245px !important;height:245px !important}
+ .brand-seal{width:174px !important;height:210px !important;padding:9px !important}
+ .sector-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .sector{min-height:205px;padding:17px 14px;border-radius:17px}
+ .sector-icon{width:54px;height:54px;margin-bottom:15px}
+ .sector h3{font-size:16px}
+ .sector p{font-size:11px}
+ .service-grid{grid-template-columns:1fr}
+ .home-panels{grid-template-columns:1fr}
+}
+@media(max-width:390px){
+ .sector-grid{grid-template-columns:1fr}
+ .sector{min-height:175px}
+ .hero h1{font-size:31px !important}
+}
+
 </style>
 </head>
 <body>
 <header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
 <nav class="mainnav" aria-label="Navegación principal"><div class="navinner"><button class="navlink selected" data-home>Inicio</button><button class="navlink" data-view="consultas">Turnos médicos</button><button class="navlink" data-view="examenes">Exámenes complementarios</button><button class="navlink" data-view="archivo">Servicios de Archivo</button><button class="navlink" data-view="soporte">Soporte</button><span class="navcaption">Guanajay · Artemisa</span></div></nav>
-<section class="hero"><div class="hero-inner hero-layout"><div class="hero-copy"><div class="eyebrow">Portal institucional · Guanajay, Artemisa</div><h1>El hospital, más cerca de <em>su familia.</em></h1><p>Consulte servicios, revise las agendas disponibles y encuentre orientación para realizar sus gestiones con el HPJRM desde su teléfono.</p><div class="hero-actions"><button class="hero-cta primary" data-view="consultas">Consultar turnos <span>→</span></button><button class="hero-cta secondary" data-view="soporte">Necesito orientación</button></div><div class="hero-note"><span class="pulse"></span> Acceso público · Sin registro de usuario</div></div><div class="hero-brand-visual"><div class="brand-halo"></div><div class="brand-seal"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del Hospital Pediátrico Docente José Ramón Martínez Álvarez"></div><div class="brand-caption"><strong>Hospital Pediátrico Docente</strong><span>José Ramón Martínez Álvarez</span><small>Guardianes de la Salud de los niños Artemiseños</small></div></div></div></div></section>
+<section class="hero"><div class="hero-inner hero-layout"><div class="hero-copy"><div class="eyebrow">Portal institucional · Guanajay, Artemisa</div><h1>El hospital, más cerca de <em>su familia.</em></h1><p>Consulte servicios, revise las agendas disponibles y encuentre orientación para realizar sus gestiones con el HPJRM desde su teléfono.</p><div class="hero-actions"><button class="hero-cta primary" data-view="consultas">Consultar turnos <span>→</span></button><button class="hero-cta secondary" data-view="soporte">Necesito orientación</button></div><div class="hero-note"><span class="pulse"></span> Acceso público · Sin registro de usuario</div></div><div class="hero-brand-visual"><div class="brand-halo"></div><div class="brand-seal"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del Hospital Pediátrico Docente José Ramón Martínez Álvarez"></div></div></div></div></section>
 <main class="container">
 <section id="home" class="view active">
 <div class="intro"><div><h2>¿Qué necesita gestionar?</h2><p>Seleccione el área correspondiente. Dentro de cada sector encontrará los servicios y la información para su solicitud.</p></div></div>
@@ -130,7 +179,7 @@ const $=id=>document.getElementById(id);
 const categoryNames={consulta:'Consultas médicas',examen:'Exámenes complementarios',archivo:'Servicios de Archivo'};
 const viewNames={consultas:'Turnos médicos',examenes:'Exámenes complementarios',archivo:'Servicios de Archivo',soporte:'Soporte y retroalimentación'};
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??'';return n}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');document.querySelectorAll('.navlink').forEach(b=>b.classList.toggle('selected',b.dataset.view===name||(!b.dataset.view&&name==='home')));$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',()=>showView('home')));
 function cubaToday(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t)?.value;return g('year')+'-'+g('month')+'-'+g('day')}
@@ -146,7 +195,7 @@ function renderServiceList(category,targetId){
   const b=document.createElement('button');b.type='button';b.className='service';
   const top=el('div','service-top');top.append(el('div','service-icon',symbols[s.id]||'✚'),el('h3','',s.name));
   const desc=el('p','',s.public_description||'Información del servicio pendiente de completar.');
-  const tags=el('div','tags');tags.append(el('span','tag',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'),el('span','tag open','Agenda publicada'));
+  const tags=el('div','tags');tags.append(el('span','tag',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'),el('span','tag open','Consultar calendario'));
   b.append(top,desc,tags);b.addEventListener('click',()=>selectService(s));root.append(b);
  });
 }
