@@ -29,13 +29,17 @@ function addDays(date, amount) {
   d.setUTCDate(d.getUTCDate() + amount);
   return d;
 }
-function randomCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
 async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function trackingCode(secret, idempotencyKey) {
+  if (!secret) throw new Error("TRACKING_SECRET is not configured");
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(idempotencyKey)));
+  return [...signature.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 function cors(response) {
   const headers = new Headers(response.headers);
@@ -125,6 +129,30 @@ async function createAppointment(request, env) {
     return json({ error: "Falta una clave de solicitud válida. Intente nuevamente." }, 400);
   }
 
+  const idempotencyHash = await sha256(idempotencyKey);
+  const existing = await env.DB.prepare(`
+    SELECT id, appointment_date, service_name_snapshot, reference_time,
+           instructions_snapshot, preparation_status_snapshot
+    FROM appointment_requests WHERE idempotency_key = ?
+  `).bind(idempotencyHash).first();
+  if (existing) {
+    return json({
+      status: "confirmed",
+      tracking_code: await trackingCode(env.TRACKING_SECRET, idempotencyKey),
+      appointment: {
+        service: existing.service_name_snapshot,
+        date: existing.appointment_date,
+        reference_time: existing.reference_time,
+        instructions: existing.instructions_snapshot,
+        preparation_status: existing.preparation_status_snapshot,
+      },
+      message: "Solicitud ya procesada. Se recuperó la misma confirmación.",
+    }, 200);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (body.date < today) return json({ error: "No se puede reservar una fecha pasada." }, 400);
+
   const service = await env.DB.prepare(`
     SELECT id, name, active, reference_time, schedule_mode, public_description,
            family_instructions, preparation_status
@@ -133,7 +161,7 @@ async function createAppointment(request, env) {
   if (!service || !service.active) return json({ error: "Este servicio aún no tiene agenda publicada." }, 409);
 
   const id = crypto.randomUUID();
-  const code = randomCode();
+  const code = await trackingCode(env.TRACKING_SECRET, idempotencyKey);
   const codeHash = await sha256(code);
   const weekdayDate = parseDate(body.date);
   const weekday = weekdayDate.getUTCDay() === 0 ? 7 : weekdayDate.getUTCDay();
@@ -150,14 +178,6 @@ async function createAppointment(request, env) {
     WHERE service_id = ? AND closed_date = ?
   `).bind(service.id, body.date).first();
   if (closure) return json({ error: "El servicio no atenderá en la fecha seleccionada." }, 409);
-
-  const existing = await env.DB.prepare(`
-    SELECT id, appointment_date, service_name_snapshot
-    FROM appointment_requests WHERE idempotency_key = ?
-  `).bind(await sha256(idempotencyKey)).first();
-  if (existing) {
-    return json({ status: "already_processed", tracking_code: null, appointment: existing }, 200);
-  }
 
   // Una sola sentencia INSERT...SELECT condiciona la reserva al cupo restante.
   // El índice UNIQUE de idempotencia impide que un reintento cree otra reserva.
@@ -176,14 +196,33 @@ async function createAppointment(request, env) {
       )
   `).bind(
     id, service.id, body.date, service.reference_time, codeHash,
-    await sha256(idempotencyKey), service.name,
+    idempotencyHash, service.name,
     service.family_instructions || service.public_description || "",
     service.preparation_status, service.id, body.date, rule.capacity,
-    await sha256(idempotencyKey)
+    idempotencyHash
   ).run();
 
   if (!result.success || result.meta?.changes !== 1) {
-    return json({ error: "El cupo ya no está disponible o la solicitud ya fue procesada. Actualice la agenda." }, 409);
+    const replay = await env.DB.prepare(`
+      SELECT id, appointment_date, service_name_snapshot, reference_time,
+             instructions_snapshot, preparation_status_snapshot
+      FROM appointment_requests WHERE idempotency_key = ?
+    `).bind(idempotencyHash).first();
+    if (replay) {
+      return json({
+        status: "confirmed",
+        tracking_code: code,
+        appointment: {
+          service: replay.service_name_snapshot,
+          date: replay.appointment_date,
+          reference_time: replay.reference_time,
+          instructions: replay.instructions_snapshot,
+          preparation_status: replay.preparation_status_snapshot,
+        },
+        message: "Solicitud ya procesada. Se recuperó la misma confirmación.",
+      }, 200);
+    }
+    return json({ error: "El cupo ya no está disponible. Actualice la agenda." }, 409);
   }
 
   return json({
