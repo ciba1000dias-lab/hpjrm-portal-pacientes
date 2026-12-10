@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b63">
+<meta name="description" content="Portal de pacientes y familias del Hospital Pediátrico Docente José Ramón Martínez Álvarez.">
+<title>HPJRM en línea | Portal de Pacientes y Familias</title>
+<style>
+:root{--navy:#123b63;--blue:#1769aa;--ink:#172b3d;--muted:#607487;--line:#dce6ef;--bg:#f3f7fb;--white:#fff;--shadow:0 16px 38px rgba(18,59,99,.10)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f4b942;outline-offset:3px}
+.topbar{background:#102f4c;color:#fff;padding:12px 20px}.topinner{max-width:1160px;margin:auto;display:flex;align-items:center;gap:12px}.brandmark{width:54px;height:54px;border-radius:14px;background:#fff;display:grid;place-items:center;padding:4px;box-shadow:0 4px 14px #061d322e}.brandmark img{width:100%;height:100%;object-fit:contain}.brandname{font-weight:800;font-size:17px;letter-spacing:.01em}.brandtag{font-size:12px;color:#c9ddec}.topright{margin-left:auto;font-size:12px;color:#d4e5f4;text-align:right}
+.hero{position:relative;overflow:hidden;background:radial-gradient(circle at 85% 20%,#2d80b8 0,transparent 28%),linear-gradient(120deg,#102f4c 0%,#155889 60%,#1976a9 100%);color:#fff;padding:44px 20px 46px}.hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff20;border-radius:50%;right:5%;top:-120px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff06}.hero-inner{max-width:1160px;margin:auto;position:relative;z-index:1}.hero-identity{display:flex;align-items:center;gap:18px;width:max-content;max-width:100%;padding:12px 19px 12px 12px;margin:0 0 27px;background:#fff;border:1px solid #ffffffaa;border-radius:19px;box-shadow:0 14px 35px #061d3240;color:#123b63}.hero-identity img{width:92px;height:76px;object-fit:contain;flex:none}.hero-identity-copy{border-left:1px solid #d6e2eb;padding-left:17px}.hero-identity-copy strong{display:block;font-size:16px;line-height:1.25;color:#123b63}.hero-identity-copy span{display:block;margin-top:5px;font-family:Georgia,serif;font-style:italic;font-size:13px;color:#49677e}.hero h1{letter-spacing:-.035em}.hero p{line-height:1.65}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800;color:#c5e5fa}.hero h1{font-size:clamp(28px,4vw,43px);line-height:1.12;max-width:740px;margin:10px 0}.hero p{margin:0;color:#e3eff8;max-width:660px;font-size:15px}.hero-note{display:inline-flex;align-items:center;gap:9px;margin-top:20px;border:1px solid #ffffff48;background:#ffffff12;padding:8px 13px;border-radius:999px;font-size:12px;color:#eff8ff}.pulse{width:8px;height:8px;border-radius:50%;background:#79e0b0;box-shadow:0 0 0 4px #79e0b025}
+.container{max-width:1160px;margin:0 auto;padding:0 20px 58px}.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:30px 0 18px}.intro h2{margin:0;color:var(--navy);font-size:clamp(21px,3vw,27px)}.intro p{margin:5px 0 0;color:var(--muted);font-size:14px;max-width:620px}.quicknote{border:1px solid #d6e5f1;background:#fff;border-radius:14px;padding:13px 15px;color:#4c657a;font-size:12px;margin:18px 0 24px}.quicknote strong{color:var(--navy)}
+.sector-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.sector{position:relative;overflow:hidden;border:0;border-radius:22px;min-height:220px;padding:22px 19px;text-align:left;color:#fff;box-shadow:0 12px 25px #173e5d20;transition:transform .18s,box-shadow .18s;display:flex;flex-direction:column;align-items:flex-start}.sector:hover{transform:translateY(-4px);box-shadow:0 18px 34px #173e5d2c}.sector:after{content:"";position:absolute;width:160px;height:160px;border:1px solid #ffffff30;border-radius:50%;right:-65px;top:-65px;box-shadow:0 0 0 22px #ffffff0b,0 0 0 45px #ffffff08}.sector.med{background:linear-gradient(145deg,#1769aa,#2699c5)}.sector.exam{background:linear-gradient(145deg,#087d79,#25a98c)}.sector.archive{background:linear-gradient(145deg,#b65b18,#e79a39)}.sector.support{background:linear-gradient(145deg,#6246a5,#9670d5)}.sector-icon{width:64px;height:64px;border-radius:19px;background:#ffffff20;border:1px solid #ffffff50;display:grid;place-items:center;margin-bottom:20px;position:relative;z-index:1}.sector-icon img{width:38px;height:38px;display:block;object-fit:contain}.sector h3{font-size:19px;line-height:1.2;margin:0 0 7px;max-width:220px;position:relative;z-index:1}.sector p{font-size:12px;color:#f1f7fc;margin:0;max-width:230px;position:relative;z-index:1}.sector-bottom{margin-top:auto;padding-top:17px;font-size:12px;font-weight:800;display:flex;gap:8px;align-items:center;position:relative;z-index:1}.arrow{font-size:18px;line-height:1}
+.view{display:none}.view.active{display:block}.backrow{display:flex;align-items:center;gap:12px;margin:28px 0 18px}.back{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:11px;min-height:44px;padding:8px 14px;font-weight:700}.view-heading{flex:1}.view-heading h2{margin:0;color:var(--navy);font-size:25px}.view-heading p{margin:3px 0 0;color:var(--muted);font-size:13px}.view-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:22px}.view-icon.med{background:#1769aa}.view-icon.exam{background:#118d80}.view-icon.archive{background:#d47a25}.view-icon.support{background:#7658b4}
+.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.service{border:1px solid var(--line);border-radius:17px;background:#fff;padding:17px;text-align:left;min-height:155px;box-shadow:0 3px 12px #183d5a08;transition:.18s;color:var(--ink)}.service:hover{border-color:#9bbbd4;transform:translateY(-2px);box-shadow:var(--shadow)}.service-top{display:flex;align-items:center;gap:11px;margin-bottom:12px}.service-icon{width:42px;height:42px;border-radius:13px;background:#eaf3fb;color:#1769aa;display:grid;place-items:center;font-size:20px;flex-shrink:0}.service h3{margin:0;color:var(--navy);font-size:16px;line-height:1.25}.service p{margin:0;color:var(--muted);font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tag{background:#edf3f7;color:#496174;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700}.tag.open{background:#e5f7ed;color:#17643e}.tag.pending{background:#fff3dd;color:#80520a}
+.empty-state{border:1px dashed #c8d8e5;border-radius:16px;background:#fff;padding:22px;color:var(--muted);font-size:13px}
+.agenda{display:none;margin:20px 0 34px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}.agenda.visible{display:block}.agenda-head{background:linear-gradient(110deg,#f3f8fc,#fff);padding:19px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px}.agenda-head h3{margin:0;color:var(--navy);font-size:19px}.agenda-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.test-label{background:#fff3dd;color:#81550e;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:800;white-space:nowrap}.agenda-body{padding:20px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px}.facts{border:1px solid var(--line);background:#f8fafc;border-radius:14px;padding:14px}.fact{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.fact:last-child{border:0}.fact span{color:var(--muted)}.instructions{font-size:12px;color:#536c80;margin-top:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calendar-head strong{color:var(--navy);text-transform:capitalize}.monthnav{display:flex;gap:7px}.monthnav button{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--navy)}.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.week div{text-align:center;font-size:10px;color:var(--muted);font-weight:800;padding:6px 0}.day{min-height:47px;border:1px solid #e1e8ee;border-radius:9px;background:#fff;color:#aab5bf;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.day.available{color:#145c3d;background:#effaf3;border-color:#a9d8bc;font-weight:800}.day.available:after{content:"";width:5px;height:5px;border-radius:50%;background:#24965b}.day.full{color:#9a4c4c;background:#fff0f0;border-color:#e9c5c5;text-decoration:line-through}.day.chosen{border:2px solid #1769aa;background:#e4f2ff;color:#123b63}.day:disabled{cursor:default}.legend{display:flex;gap:13px;flex-wrap:wrap;margin:11px 0 0;font-size:10px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.green{background:#24965b}.dot.gray{background:#aab5bf}.dot.red{background:#bf5a5a}.calendar-hint{font-size:11px;color:var(--muted);margin-top:11px}.picked{display:none;margin-top:13px;background:#f0f7fd;border:1px solid #cfe0ee;padding:12px;border-radius:12px;font-size:12px;color:#34546c}.picked.visible{display:block}.picked strong{color:var(--navy)}.booking-warning{margin-top:14px;border:1px solid #f0d99c;background:#fff8e9;color:#65480f;border-radius:12px;padding:12px;font-size:11px}.info-panel{border:1px solid #d7e5ef;background:#fff;border-radius:16px;padding:17px;margin-top:18px;font-size:13px;color:#526b80}.info-panel strong{color:var(--navy)}.support-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.support-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;display:flex;gap:12px;align-items:flex-start}.support-item b{display:block;color:var(--navy);font-size:14px}.support-item p{margin:3px 0 0;color:var(--muted);font-size:11px}.support-num{width:32px;height:32px;border-radius:10px;background:#f0ebfb;color:#694cae;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.notice{border:1px solid #f0d99c;background:#fff7e5;color:#62450e;border-radius:13px;padding:13px 15px;font-size:12px;margin:20px 0}.notice strong{display:block;margin-bottom:3px}.urgent{font-size:12px;color:#8a4545;margin:18px 0}.footer{background:#102f4c;color:#d5e3ef;padding:24px 20px;font-size:12px}.footer-brand{display:flex;align-items:center;gap:12px}.footer-brand img{width:58px;height:52px;padding:4px;background:#fff;border-radius:10px;object-fit:contain}.footerinner{max-width:1160px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.hidden{display:none!important}
+
+.mainnav{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 5px 18px #173e5d08;position:relative;z-index:2}.navinner{max-width:1160px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:5px;min-height:54px}.navlink{border:0;background:transparent;color:#496174;padding:10px 13px;border-radius:9px;font-size:12px;font-weight:750;white-space:nowrap}.navlink:hover,.navlink.selected{background:#eaf3fa;color:var(--navy)}.navcaption{margin-left:auto;color:#8092a2;font-size:11px;font-weight:700;white-space:nowrap}
+.home-panels{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;margin:28px 0 10px}.feature-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 25px #173e5d09}.panel-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.13em;font-weight:850;color:#3880aa}.feature-panel h3{font-size:19px;color:var(--navy);margin:7px 0 7px}.feature-panel>p{font-size:13px;color:var(--muted);margin:0;max-width:650px}.guide-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:19px}.guide-step{border-top:2px solid #d8e8f3;padding-top:11px}.guide-step strong{display:block;color:var(--navy);font-size:12px}.guide-step span{display:block;color:var(--muted);font-size:11px;margin-top:4px}.side-panel{background:linear-gradient(145deg,#eaf4fb,#fff);border:1px solid #d4e5f1;border-radius:20px;padding:22px}.side-panel h3{font-size:17px;color:var(--navy);margin:0 0 12px}.side-link{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #d8e5ef;color:#36546b;font-size:12px}.side-link b{color:var(--navy)}.side-link .miniicon{width:30px;height:30px;border-radius:9px;background:#fff;display:grid;place-items:center;color:#1769aa;font-weight:900;flex:none}
+.info-section{margin:34px 0 8px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:15px}.section-head h2{font-size:22px;color:var(--navy);margin:0}.section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.info-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px;min-height:160px;box-shadow:0 5px 18px #173e5d08}.info-card .info-icon{width:38px;height:38px;border-radius:12px;background:#eaf3fb;color:#1769aa;display:grid;place-items:center;font-size:19px;margin-bottom:12px}.info-card h3{font-size:14px;color:var(--navy);margin:0 0 6px}.info-card p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.navlink:focus-visible{outline:3px solid #f4b942;outline-offset:2px}
+@media(max-width:760px){.navinner{overflow-x:auto;padding:0 12px;min-height:49px}.navcaption{display:none}.navlink{font-size:11px;padding:9px 10px}.home-panels{grid-template-columns:1fr}.info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.guide-steps{grid-template-columns:1fr}.guide-step{display:flex;gap:10px;align-items:flex-start}.guide-step strong{min-width:112px}.info-grid{grid-template-columns:1fr}.feature-panel,.side-panel{padding:17px}.section-head h2{font-size:20px}}
+
+@media(max-width:900px){.sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-body{grid-template-columns:1fr}}
+@media(max-width:560px){.hero-identity{gap:10px;padding:9px 12px 9px 8px;margin-bottom:21px;border-radius:15px}.hero-identity img{width:67px;height:60px}.hero-identity-copy{padding-left:11px}.hero-identity-copy strong{font-size:12px}.hero-identity-copy span{font-size:10px}.topright{display:none}.hero{padding:34px 18px}.container{padding:0 14px 42px}.sector-grid{gap:11px}.sector{min-height:190px;padding:16px;border-radius:18px}.sector-icon{width:54px;height:54px;margin-bottom:14px}.sector h3{font-size:16px}.sector p{font-size:11px}.sector-bottom{font-size:11px}.intro{margin-top:24px}.service-grid{grid-template-columns:1fr}.backrow{align-items:flex-start}.view-heading h2{font-size:21px}.view-icon{width:40px;height:40px;flex-shrink:0}.agenda-head,.agenda-body{padding:15px}.support-list{grid-template-columns:1fr}.day{min-height:42px}.test-label{font-size:9px}}
+
+/* Rediseño inspirado en MedLab Design: estructura médica limpia, editorial y funcional */
+:root{--navy:#123b63;--blue:#1769aa;--ink:#20384b;--muted:#687f91;--line:#dce7ef;--bg:#f5f8fb;--teal:#168f91;--accent:#e5a34b}
+.topbar{background:#fff;color:var(--navy);border-bottom:1px solid #e8eef3;padding:10px 20px}.brandmark{border:1px solid #e7edf2;box-shadow:none}.brandtag{color:#71889a}.topright{color:#60788c;font-weight:650}
+.mainnav{box-shadow:none}.navinner{min-height:58px}.navlink{font-size:12px}.navlink.selected,.navlink:hover{background:#eaf3f9;color:#145987}
+.hero{background:linear-gradient(105deg,#f5f9fc 0%,#fff 58%,#edf6fa 100%);color:var(--ink);padding:40px 20px 48px}.hero:after{display:none}.hero-layout{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:35px}.hero-copy{position:relative;z-index:2}.hero-identity{margin:0 0 28px;background:#fff;border:1px solid #e2eaf0;box-shadow:0 8px 24px #173e5d0c;padding:9px 15px 9px 9px;border-radius:13px}.hero-identity img{width:75px;height:66px}.hero-identity-copy strong{font-size:13px}.hero-identity-copy span{font-size:11px}.eyebrow{color:#168b91;font-size:10px}.hero h1{color:#153b5b;font-size:clamp(34px,4.6vw,53px);max-width:570px;line-height:1.08;margin:12px 0 15px;letter-spacing:-.045em}.hero h1 em{font-style:normal;color:#178b94}.hero p{color:#60788b;max-width:560px;font-size:15px}.hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:23px}.hero-cta{border-radius:9px;padding:12px 17px;font-weight:750;font-size:12px;border:1px solid transparent}.hero-cta.primary{background:#1769aa;color:#fff;box-shadow:0 7px 16px #1769aa25}.hero-cta.primary span{margin-left:12px;font-size:17px}.hero-cta.secondary{background:#fff;border-color:#d4e2ec;color:#28536f}.hero-note{color:#617b8e;background:#fff;border:1px solid #e1eaf0;margin-top:19px}.pulse{background:#28a779;box-shadow:0 0 0 4px #28a77920}
+.hero-visual{min-height:370px;position:relative;display:grid;place-items:center}.visual-orbit{position:absolute;border:1px solid #a9d2df;border-radius:50%;transform:rotate(-22deg)}.orbit-one{width:390px;height:300px}.orbit-two{width:320px;height:390px;transform:rotate(34deg);border-color:#c8dce9}.visual-main{position:relative;z-index:1;width:min(100%,370px);padding:21px;background:#fff;border:1px solid #e0e9ef;border-radius:18px;box-shadow:0 22px 55px #173e5d1c}.visual-head{display:flex;align-items:center;gap:9px;color:#7890a2;font-size:9px;font-weight:850;letter-spacing:.12em;padding-bottom:15px;border-bottom:1px solid #edf1f4}.visual-cross{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#e9f4fa;color:#1769aa;font-size:15px}.visual-status{margin-left:auto;width:7px;height:7px;border-radius:50%;background:#36ad7c}.visual-title{font-size:19px;font-weight:800;color:#173f60;margin:16px 0 13px}.visual-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid #edf1f4}.visual-symbol{width:37px;height:37px;border-radius:10px;display:grid;place-items:center;font-size:18px}.visual-symbol.blue{background:#eaf3fb;color:#1769aa}.visual-symbol.teal{background:#e8f6f3;color:#168f91}.visual-symbol.amber{background:#fff3e5;color:#c47b2b}.visual-row b{display:block;color:#284a63;font-size:12px}.visual-row small{display:block;color:#8193a1;font-size:10px;margin-top:2px}.visual-arrow{margin-left:auto;color:#8ba0af;font-size:21px}.visual-footer{display:flex;justify-content:space-between;padding-top:13px;border-top:1px solid #edf1f4;color:#879aa8;font-size:8px;font-weight:800;letter-spacing:.08em}.visual-footer span:last-child{color:#23976b}.visual-float{position:absolute;z-index:2;background:#fff;border:1px solid #e1eaf0;border-radius:11px;padding:10px 13px;box-shadow:0 10px 25px #173e5d16;display:flex;align-items:center;gap:8px;color:#31546d;font-size:10px}.visual-float span{width:24px;height:24px;border-radius:7px;background:#e8f5f4;color:#168f91;display:grid;place-items:center;font-size:13px}.float-top{top:26px;right:0}.float-bottom{bottom:25px;left:0}.float-bottom span{background:#eaf5ed;color:#279463}
+.sector-grid{gap:17px}.sector{background:#fff!important;color:#20384b;min-height:205px;border:1px solid #e0e9ef;border-radius:16px;padding:20px;box-shadow:0 7px 22px #173e5d0a;transition:transform .2s,border-color .2s,box-shadow .2s}.sector:hover{transform:translateY(-4px);border-color:#b7d1e2;box-shadow:0 15px 30px #173e5d14}.sector:after{display:none}.sector-icon{width:54px;height:54px;border:0;border-radius:14px;background:#eaf3fb;margin-bottom:17px;color:#1769aa}.sector.exam .sector-icon{background:#e8f6f3;color:#168f91}.sector.archive .sector-icon{background:#fff2e5;color:#c47b2b}.sector.support .sector-icon{background:#f0edfa;color:#7658b4}.sector h3{color:#183f5e;font-size:17px}.sector p{color:#6b8191;font-size:11px}.sector-bottom{color:#1769aa;padding-top:14px}.sector.exam .sector-bottom{color:#168f91}.sector.archive .sector-bottom{color:#bd762a}.sector.support .sector-bottom{color:#7658b4}
+.home-panels{margin-top:30px}.feature-panel,.side-panel{border-radius:16px;box-shadow:0 7px 22px #173e5d09}.feature-panel{border-color:#e1eaf0}.side-panel{background:linear-gradient(145deg,#edf6fa,#fff);border-color:#dceaf1}.info-card{border-radius:15px;box-shadow:0 7px 22px #173e5d08}.info-section{margin-top:39px}.section-head h2{font-size:23px}
+@media(max-width:900px){.hero-layout{grid-template-columns:1fr 1fr;gap:18px}.hero-visual{min-height:330px}.orbit-one{width:320px;height:250px}.orbit-two{width:270px;height:330px}}
+@media(max-width:680px){.hero-layout{grid-template-columns:1fr}.hero{padding:29px 17px 34px}.hero-visual{min-height:310px;margin-top:5px}.visual-main{width:min(88%,360px)}.float-top{right:0;top:8px}.float-bottom{left:0;bottom:7px}.hero h1{font-size:37px}.hero-identity{margin-bottom:22px}}
+
+
+/* Ajuste solicitado: cabecera compacta y logo institucional como protagonista del inicio */
+.topbar{padding:5px 18px;min-height:58px}
+.topinner{min-height:48px;gap:10px}
+.brandmark{width:43px;height:43px;border-radius:10px;padding:3px}
+.brandname{font-size:14px;line-height:1.15}
+.brandtag{font-size:10px;line-height:1.2}
+.topright{font-size:10px}
+.mainnav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-bottom:1px solid #e2eaf0}
+.navinner{min-height:42px;gap:3px}
+.navlink{padding:7px 10px;font-size:11px;border-radius:7px}
+.hero{padding:32px 20px 38px}
+.hero-layout{grid-template-columns:1.08fr .92fr;gap:25px;min-height:310px}
+.hero-identity{display:none}
+.hero h1{font-size:clamp(32px,4vw,47px);margin:9px 0 12px}
+.hero p{font-size:14px}
+.hero-visual{display:none}
+.hero-brand-visual{position:relative;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.brand-halo{position:absolute;width:285px;height:285px;border-radius:50%;background:radial-gradient(circle,#e5f2f6 0%,#f1f7fa 57%,rgba(241,247,250,0) 72%);border:1px solid #d7e8ed}
+.brand-halo:before,.brand-halo:after{content:"";position:absolute;inset:17px;border:1px solid #c6dfe5;border-radius:50%}
+.brand-halo:after{inset:34px;border-color:#d6e8ed}
+.brand-seal{position:relative;z-index:1;width:210px;height:180px;display:grid;place-items:center;background:#fff;border:1px solid #e0e9ee;border-radius:24px;padding:17px;box-shadow:0 18px 45px #173e5d18}
+.brand-seal img{width:100%;height:100%;object-fit:contain}
+.brand-caption{position:relative;z-index:2;margin-top:20px;padding:0 12px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#244b66;max-width:320px;line-height:1.4}
+.brand-caption strong,.brand-caption span,.brand-caption small{display:block;position:static;transform:none;white-space:normal;overflow-wrap:anywhere}
+.brand-caption strong{font-size:13px;line-height:1.4;margin:0 0 2px}
+.brand-caption span{font-size:12px;line-height:1.4;margin:0}
+.brand-caption small{font-family:Georgia,serif;font-style:italic;color:#688294;font-size:11px;line-height:1.4;margin-top:7px}
+.brand-seal{flex:0 0 auto}
+.brand-seal img{display:block;max-width:100%;max-height:100%;object-position:center}
+@media(max-width:760px){.topbar{padding:4px 12px;min-height:52px}.topinner{min-height:44px}.brandmark{width:39px;height:39px}.topright{display:none}.navinner{min-height:39px;overflow-x:auto;scrollbar-width:none}.navlink{font-size:10px;padding:7px 9px}.navcaption{display:none}.hero{padding:24px 16px 26px}.hero-layout{grid-template-columns:1fr;gap:7px;min-height:0}.hero h1{font-size:34px}.hero-brand-visual{min-height:245px;margin-top:4px}.brand-halo{width:225px;height:225px}.brand-seal{width:165px;height:140px;padding:13px;border-radius:19px}.brand-caption{margin-top:10px}.brand-caption strong{font-size:12px}.brand-caption span{font-size:11px}.brand-caption small{font-size:10px}}
+
+/* Evitar solapamiento entre el emblema institucional y su identificación */
+.hero-brand-visual{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:0;overflow:visible}
+.brand-seal{position:relative;z-index:1;margin:0 auto}
+.brand-caption{margin:22px auto 0;min-height:0}
+@media(max-width:760px){.hero-brand-visual{min-height:0;padding:18px 0 10px}.brand-seal{margin:0 auto}.brand-caption{margin:18px auto 0;max-width:290px}}
+
+/* Diseño refinado HPJRM: identidad limpia, jerarquía visual y controles inequívocos */
+.hero{
+ background:linear-gradient(112deg,#f4f8fc 0%,#ffffff 56%,#eaf4f8 100%) !important;
+ color:var(--ink);padding:34px 20px 38px !important;overflow:hidden
+}
+.hero:after{border-color:#1769aa12 !important;box-shadow:0 0 0 35px #1769aa08,0 0 0 70px #1769aa05 !important}
+.hero-layout{grid-template-columns:minmax(0,1.12fr) minmax(270px,.88fr) !important;gap:28px !important;min-height:300px !important}
+.hero-copy{max-width:650px}
+.hero .eyebrow{color:#16858c !important}
+.hero h1{color:#153b5b !important;max-width:600px;font-size:clamp(32px,4.1vw,49px) !important;line-height:1.08}
+.hero h1 em{color:#168b94}
+.hero p{color:#5e7487 !important;max-width:590px;font-size:15px !important}
+.hero-note{background:#fff !important;color:#416077 !important;border:1px solid #dce8ef !important;box-shadow:0 5px 16px #173e5d08}
+.hero-cta.primary{background:#1769aa !important;color:#fff !important;box-shadow:0 8px 18px #1769aa2b}
+.hero-cta.secondary{background:#fff !important;color:#24516e !important;border:1px solid #d4e2ec !important}
+.hero-brand-visual{position:relative;min-height:300px !important;display:flex !important;align-items:center;justify-content:center;isolation:isolate}
+.brand-halo{width:300px !important;height:300px !important;background:radial-gradient(circle,#e6f2f7 0%,#f4f8fa 60%,transparent 73%) !important;border-color:#d8e8ee !important;z-index:-1}
+.brand-seal{width:218px !important;height:260px !important;padding:12px !important;border-radius:24px !important;background:#fff !important;border:1px solid #dce8ee !important;box-shadow:0 20px 48px #173e5d18 !important}
+.brand-seal img{display:block;width:100%;height:100%;object-fit:contain}
+.sector{min-height:218px;border-radius:20px;padding:21px 19px;box-shadow:0 10px 25px #173e5d16}
+.sector:focus-visible,.service:focus-visible,.back:focus-visible,.navlink:focus-visible{outline:3px solid #e4a52d;outline-offset:3px}
+.sector:hover{transform:translateY(-3px)}
+.service{cursor:pointer;position:relative}
+.service:after{content:"Ver calendario  →";display:block;margin-top:13px;color:#1769aa;font-size:11px;font-weight:800}
+.service .tag.open{background:#e7f5ef;color:#17643e}
+.navlink.selected{box-shadow:inset 0 -2px 0 #168b94}
+.footer{margin-top:12px}
+@media(max-width:760px){
+ .hero{padding:25px 16px 24px !important}
+ .hero-layout{grid-template-columns:1fr !important;gap:5px !important;min-height:0 !important}
+ .hero h1{font-size:34px !important}
+ .hero-brand-visual{min-height:245px !important;margin-top:0}
+ .brand-halo{width:245px !important;height:245px !important}
+ .brand-seal{width:174px !important;height:210px !important;padding:9px !important}
+ .sector-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .sector{min-height:205px;padding:17px 14px;border-radius:17px}
+ .sector-icon{width:54px;height:54px;margin-bottom:15px}
+ .sector h3{font-size:16px}
+ .sector p{font-size:11px}
+ .service-grid{grid-template-columns:1fr}
+ .home-panels{grid-template-columns:1fr}
+}
+@media(max-width:390px){
+ .sector-grid{grid-template-columns:1fr}
+ .sector{min-height:175px}
+ .hero h1{font-size:31px !important}
+}
+
+
+/* Fotografías institucionales aportadas por el hospital */
+.hero-brand-visual.lobby-visual{min-height:340px;display:block;position:relative;overflow:hidden;border:8px solid #fff;border-radius:22px;box-shadow:0 22px 55px #173e5d20;background:#eaf1f4}
+.lobby-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.lobby-caption{position:absolute;left:16px;right:16px;bottom:16px;padding:13px 16px;border-radius:12px;background:linear-gradient(90deg,#102f4ce8,#102f4c9c);color:#fff;backdrop-filter:blur(5px)}
+.lobby-caption strong{display:block;font-size:16px}.lobby-caption span{display:block;font-size:11px;color:#e2edf5;margin-top:2px}
+.sector{position:relative}.sector-photo{width:100%;height:86px;object-fit:cover;border-radius:10px;margin:0 0 15px;display:block}
+.sector.exam .sector-photo,.sector.archive .sector-photo{object-position:center 42%}
+.staff-photo{display:block;width:100%;height:126px;object-fit:cover;object-position:center 35%;border-radius:11px;margin-bottom:15px}
+@media(max-width:760px){.hero-brand-visual.lobby-visual{min-height:260px}.lobby-caption{left:10px;right:10px;bottom:10px}.staff-photo{height:145px}}
+
+
+/* Hero fotográfico a sangre: la bienvenida se integra sobre el lobby */
+.hero.hero-photo{min-height:430px;padding:0;position:relative;display:flex;align-items:stretch;background:#123b63;overflow:hidden}
+.hero-background{position:absolute;inset:0;z-index:0}
+.hero-background:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,31,53,.96) 0%,rgba(9,42,68,.88) 48%,rgba(12,48,76,.48) 78%,rgba(12,48,76,.22) 100%),linear-gradient(0deg,rgba(5,27,46,.38),rgba(5,27,46,.08) 65%)}
+.hero-background img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 48%}
+.hero-photo-inner{position:relative;z-index:1;width:100%;display:flex;align-items:center;min-height:430px;padding-top:42px;padding-bottom:42px}
+.hero-photo .hero-copy{max-width:650px;color:#fff;text-wrap:pretty}
+.hero-photo .eyebrow{color:#bfe6f5}
+.hero-photo h1{color:#fff;text-shadow:0 2px 18px #061d32aa}
+.hero-photo h1 em{color:#9de1e0}
+.hero-photo p{color:#fff;text-shadow:0 2px 10px #061d32aa}
+.hero-photo .hero-note{color:#fff;background:#ffffff1c;border-color:#ffffff55;backdrop-filter:blur(5px)}
+.hero-photo .hero-cta.secondary{background:#ffffffed;color:#174969;border-color:#fff}
+.sector-photo{height:105px;object-fit:cover;object-position:center;border-radius:11px}
+.sector.med .sector-photo,.sector.support .sector-photo{background:#f1f5fb}
+@media(max-width:760px){.hero.hero-photo{min-height:390px}.hero-photo-inner{min-height:390px;padding-top:34px;padding-bottom:34px}.hero-background img{object-position:58% center}.hero-background:after{background:linear-gradient(90deg,rgba(7,31,53,.94) 0%,rgba(9,42,68,.84) 68%,rgba(12,48,76,.62) 100%),linear-gradient(0deg,rgba(5,27,46,.32),rgba(5,27,46,.12))}}
+@media(max-width:560px){.hero.hero-photo{min-height:400px}.hero-photo-inner{min-height:400px}.hero-photo h1{font-size:34px}.sector-photo{height:92px}}
+
+
+.hero,.view:not(#examenes),#home{display:none!important}
+#examenes{display:block!important}
+.view{display:none}
+.view.active{display:block}
+.hero-cta{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.navlink{text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</head>
+<body data-page="examenes">
+<header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
+<nav class="mainnav" aria-label="Navegación principal"><div class="navinner"><a class="navlink" href="./index.html">Inicio</a><a class="navlink" href="./consultas.html">Turnos médicos</a><a class="navlink selected" href="./examenes.html">Exámenes complementarios</a><a class="navlink" href="./archivo.html">Servicios de Archivo</a><a class="navlink" href="./soporte.html">Soporte</a><span class="navcaption">Guanajay · Artemisa</span></div></nav>
+<section class="hero hero-photo"><div class="hero-background"><img src="./assets/FB_IMG_1796937406970.jpg" alt="Lobby y recepción del Hospital Pediátrico Docente José Ramón Martínez Álvarez"></div><div class="hero-inner hero-photo-inner"><div class="hero-copy"><div class="eyebrow">Portal institucional · Guanajay, Artemisa</div><h1>El hospital, más cerca de <em>su familia.</em></h1><p>Consulte servicios, revise las agendas disponibles y encuentre orientación para realizar sus gestiones con el HPJRM desde su teléfono.</p><div class="hero-actions"><a class="hero-cta primary" href="./consultas.html">Consultar turnos <span>→</span></a><a class="hero-cta secondary" href="./soporte.html">Necesito orientación</a></div><div class="hero-note"><span class="pulse"></span> Acceso público · Sin registro de usuario</div></div></div></section>
+<main class="container">
+<section id="home" class="view active">
+<div class="intro"><div><h2>¿Qué necesita gestionar?</h2><p>Seleccione el área correspondiente. Dentro de cada sector encontrará los servicios y la información para su solicitud.</p></div></div>
+<div class="sector-grid">
+<button class="sector med" data-page-link="consultas.html"><img class="sector-photo" src="./assets/consulta-generica.svg" alt="Ilustración genérica de un consultorio pediátrico sin personas"><span class="sector-icon"><img src="./assets/icono-turnos-medicos.svg" alt="" aria-hidden="true"></span><h3>Turnos médicos</h3><p>Consultas por especialidades pediátricas.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></button>
+<button class="sector exam" data-page-link="examenes.html"><img class="sector-photo" src="./assets/FB_IMG_1796937278367.jpg" alt="Personal del laboratorio realizando un estudio"><span class="sector-icon"><img src="./assets/icono-examenes.svg" alt="" aria-hidden="true"></span><h3>Turnos para exámenes complementarios</h3><p>Laboratorio y estudios de imagen.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></button>
+<button class="sector archive" data-page-link="archivo.html"><img class="sector-photo" src="./assets/FB_IMG_1796937370584.jpg" alt="Área de Archivo e historias clínicas del hospital"><span class="sector-icon"><img src="./assets/icono-archivo.svg" alt="" aria-hidden="true"></span><h3>Servicios de Archivo</h3><p>Solicitudes relacionadas con historias clínicas.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></button>
+<button class="sector support" data-page-link="soporte.html"><img class="sector-photo" src="./assets/soporte-generico.svg" alt="Ilustración genérica de un canal de soporte institucional sin personas"><span class="sector-icon"><img src="./assets/icono-soporte.svg" alt="" aria-hidden="true"></span><h3>Soporte y retroalimentación</h3><p>Consultas, sugerencias y comunicación institucional.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></button>
+</div>
+<div class="quicknote"><strong>Importante:</strong> este portal no es un canal de urgencias médicas. Ante una emergencia, acuda directamente al servicio de urgencias.</div>
+<div class="home-panels">
+ <article class="feature-panel"><div class="panel-kicker">Un hospital más cerca de las familias</div><h3>Gestione desde su teléfono, con información clara.</h3><p>Consulte los servicios publicados, revise las agendas disponibles y conozca qué necesita antes de realizar una gestión con el hospital.</p><div class="guide-steps"><div class="guide-step"><strong>01 · Elija el servicio</strong><span>Acceda al área que necesita.</span></div><div class="guide-step"><strong>02 · Revise la información</strong><span>Consulte horarios e indicaciones.</span></div><div class="guide-step"><strong>03 · Prepare su gestión</strong><span>Siga las instrucciones publicadas.</span></div></div></article>
+ <aside class="side-panel"><img class="staff-photo" src="./assets/FB_IMG_1796937312630.jpg" alt="Personal del Hospital Pediátrico Docente José Ramón Martínez Álvarez"><h3>Accesos de interés</h3><div class="side-link"><span class="miniicon">▦</span><span><b>Agendas de servicios</b><br>Fechas y disponibilidad publicada.</span></div><div class="side-link"><span class="miniicon">▤</span><span><b>Documentación clínica</b><br>Orientación sobre gestiones de Archivo.</span></div><div class="side-link"><span class="miniicon">✉</span><span><b>Atención a las familias</b><br>Soporte y retroalimentación institucional.</span></div></aside>
+</div>
+<section class="info-section"><div class="section-head"><div><h2>Información para las familias</h2><p>Orientaciones importantes antes de acudir al hospital.</p></div></div><div class="info-grid">
+ <article class="info-card"><div class="info-icon">◷</div><h3>Horarios de atención</h3><p>Cuando un servicio no tenga una hora específica aprobada, se mostrará como referencia las 8:00 a. m. Pueden producirse demoras por dificultades técnicas, materiales u organizativas.</p></article>
+ <article class="info-card"><div class="info-icon">▤</div><h3>Historia clínica</h3><p>Si el niño ha estado ingresado en el HPJRM, ya dispone de historia clínica. No solicite una nueva confección sin confirmar antes este dato.</p></article>
+ <article class="info-card"><div class="info-icon">⌕</div><h3>Agendas y disponibilidad</h3><p>Las fechas se muestran únicamente cuando existe información publicada por el sistema. Una agenda no publicada no significa que el servicio esté suspendido.</p></article>
+</div></section>
+</section>
+<section id="consultas" class="view"><div class="backrow"><a class="back" href="./index.html">← Inicio</a><span class="view-icon med">✚</span><div class="view-heading"><h2>Turnos médicos</h2><p>Seleccione la especialidad para consultar los días y la disponibilidad publicada.</p></div></div><div class="service-grid" id="consultasList"></div></section>
+<section id="examenes" class="view active"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon exam">⚕</span><div class="view-heading"><h2>Exámenes complementarios</h2><p>Consulte los estudios disponibles y sus indicaciones.</p></div></div><div class="service-grid" id="examenesList"></div></section>
+<section id="archivo" class="view"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon archive">▤</span><div class="view-heading"><h2>Servicios de Archivo</h2><p>Gestiones administrativas relacionadas con la documentación clínica.</p></div></div><div class="service-grid" id="archivoList"></div><div class="info-panel"><strong>Información para las familias</strong><p>La solicitud de confección de historia clínica corresponde únicamente a pacientes que no tengan una historia clínica previa en el hospital. Si el niño ha estado ingresado aquí, ya dispone de historia clínica.</p><p>El resumen de historia clínica tiene un plazo de referencia de 15 días hábiles y su entrega será presencial en el Departamento de Archivo. Los días y procedimientos de solicitud se publicarán cuando estén confirmados.</p></div></section>
+<section id="soporte" class="view"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon support">✉</span><div class="view-heading"><h2>Soporte y retroalimentación</h2><p>Un canal para comunicar necesidades y mejorar la atención a las familias.</p></div></div><div class="support-list">
+<div class="support-item"><span class="support-num">1</span><div><b>Información sobre trámites</b><p>Consultas administrativas y orientación general.</p></div></div>
+<div class="support-item"><span class="support-num">2</span><div><b>Quejas y reclamaciones</b><p>Comunicación de inconformidades relacionadas con la atención.</p></div></div>
+<div class="support-item"><span class="support-num">3</span><div><b>Sugerencias</b><p>Propuestas para mejorar servicios y procesos.</p></div></div>
+<div class="support-item"><span class="support-num">4</span><div><b>Reconocimientos y agradecimientos</b><p>Compartir experiencias positivas y reconocer el trabajo del personal.</p></div></div>
+<div class="support-item"><span class="support-num">5</span><div><b>Reportar dificultades</b><p>Incidencias durante la atención o la gestión de turnos.</p></div></div>
+<div class="support-item"><span class="support-num">6</span><div><b>Solicitar contacto institucional</b><p>Petición para que el hospital establezca comunicación.</p></div></div>
+<div class="support-item"><span class="support-num">7</span><div><b>Encuesta de satisfacción</b><p>Participación voluntaria para evaluar la experiencia.</p></div></div>
+<div class="support-item"><span class="support-num">8</span><div><b>Consultar reclamaciones anteriores</b><p>Seguimiento administrativo mediante código.</p></div></div>
+<div class="support-item"><span class="support-num">9</span><div><b>Consultar mis solicitudes</b><p>Consultar el estado de los trámites mediante el código único de seguimiento.</p></div></div>
+</div><div class="info-panel"><strong>Canal en preparación</strong><p>Las opciones se muestran para explicar el alcance del sector. El envío y seguimiento de comunicaciones se habilitarán cuando se complete la conexión segura con el sistema institucional.</p></div></section>
+<section class="agenda" id="agenda" aria-live="polite"><div class="agenda-head"><div><h3 id="agendaTitle">Agenda del servicio</h3><p>Disponibilidad consultada directamente al sistema institucional.</p></div><span class="test-label">CONSULTA DE AGENDA</span></div><div class="agenda-body"><div><h4 style="margin:0 0 10px;color:#123b63;font-size:14px">Información del servicio</h4><div class="facts" id="facts"></div><div class="instructions" id="instructions"></div></div><div><div class="calendar-head"><strong id="monthLabel"></strong><div class="monthnav"><button id="prev" aria-label="Mes anterior">‹</button><button id="next" aria-label="Mes siguiente">›</button></div></div><div class="week"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div><div class="days" id="days"></div><div class="legend"><span><i class="dot green"></i> Disponible</span><span><i class="dot red"></i> Completo</span><span><i class="dot gray"></i> Sin agenda</span></div><div class="calendar-hint" id="calendarHint">Seleccione un servicio.</div><div class="picked" id="picked"><strong id="pickedDate"></strong><div id="pickedInfo" style="margin-top:3px"></div></div><div class="booking-warning">La consulta de disponibilidad es informativa. En esta versión las reservas y confirmaciones todavía no están habilitadas; seleccionar una fecha no genera un turno.</div></div></div></section>
+<div class="notice"><strong>Información sobre los horarios.</strong>Cuando un servicio no tenga una hora específica aprobada, se utilizará como referencia las 8:00 a. m. La hora indicada corresponde al horario de referencia programado. Debido a dificultades técnicas, materiales y organizativas que pueden presentarse en la situación actual del país, podrían producirse demoras en la prestación del servicio. Agradecemos su comprensión.</div>
+<p class="urgent">Este portal no sustituye la atención presencial ni es un canal de urgencias médicas. Ante una emergencia, acuda al servicio de urgencias.</p>
+</main>
+<footer class="footer"><div class="footerinner"><div class="footer-brand"><img src="./assets/logo-hpjrm.svg" alt="Logotipo HPJRM"><div><strong>HPJRM en línea</strong><br>Guardianes de la Salud de los niños Artemiseños.</div></div><div>Hospital Pediátrico Docente José Ramón Martínez Álvarez<br>Guanajay · Artemisa · Cuba</div></div></footer>
+<script>
+'use strict';
+const API_BASE='https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev';
+const state={services:[],service:null,month:null,date:null,calendarMap:new Map(),calendarMessage:'Seleccione un servicio para consultar su agenda.'};
+const $=id=>document.getElementById(id);
+const categoryNames={consulta:'Consultas médicas',examen:'Exámenes complementarios',archivo:'Servicios de Archivo'};
+const viewNames={consultas:'Turnos médicos',examenes:'Exámenes complementarios',archivo:'Servicios de Archivo',soporte:'Soporte y retroalimentación'};
+function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??'';return n}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');document.querySelectorAll('.navlink').forEach(b=>b.classList.toggle('selected',b.dataset.view===name||(!b.dataset.view&&name==='home')));$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
+
+function cubaToday(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t)?.value;return g('year')+'-'+g('month')+'-'+g('day')}
+function sixMonthRange(){const [y,m,d]=cubaToday().split('-').map(Number);const end=new Date(Date.UTC(y,m-1+6,d-1));return {from:cubaToday(),to:end.toISOString().slice(0,10)}}
+function dateKey(d){return d.toISOString().slice(0,10)}
+function displayTime(t){if(!t)return 'No definida';const [hh,mm]=t.split(':').map(Number);return (hh%12||12)+':'+String(mm).padStart(2,'0')+(hh<12?' a. m.':' p. m.')+' (hora de referencia)'}
+function formatDate(value){const [y,m,d]=value.split('-').map(Number);return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}
+const symbols={oftalmologia:'◉',psiquiatria:'♡',psicologia:'☼',otorrinolaringologia:'◖',dermatologia:'✧',gastroenterologia:'⌁',neurologia:'⌘',inmunologia:'⛨',fisiatria:'♧','lamina-periferica':'▤','hemograma-diferencial':'▥',eritrosedimentacion:'◍','ultrasonido-abdominal':'⌁','ultrasonido-transfontanelar':'◎'};
+function renderServiceList(category,targetId){
+ const root=$(targetId);root.replaceChildren();const items=state.services.filter(s=>s.category===category);
+ if(!items.length){root.append(el('div','empty-state','No hay servicios publicados en este sector en este momento.'));return}
+ items.forEach(s=>{
+  const b=document.createElement('button');b.type='button';b.className='service';
+  const top=el('div','service-top');top.append(el('div','service-icon',symbols[s.id]||'✚'),el('h3','',s.name));
+  const desc=el('p','',s.public_description||'Información del servicio pendiente de completar.');
+  const tags=el('div','tags');tags.append(el('span','tag',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'),el('span','tag open','Consultar calendario'));
+  b.append(top,desc,tags);b.addEventListener('click',()=>selectService(s));root.append(b);
+ });
+}
+function renderArchive(){
+ const root=$('archivoList');root.replaceChildren();
+ const items=[{name:'Confección de historia clínica',desc:'Para pacientes que no tienen historia clínica previa en el hospital.',status:'Días de atención por confirmar',note:'Se planifican seis turnos de diez minutos desde las 10:00 a. m. La agenda aún no está publicada.'},{name:'Resumen de historia clínica',desc:'Solicitud administrativa con entrega presencial en el Departamento de Archivo.',status:'Plazo de referencia: 15 días hábiles',note:'Procedimiento y disponibilidad de recepción pendientes de publicación.'}];
+ items.forEach((s,i)=>{const card=el('div','service');const top=el('div','service-top');top.append(el('div','service-icon',i===0?'▤':'▧'),el('h3','',s.name));card.append(top,el('p','',s.desc));const tags=el('div','tags');tags.append(el('span','tag pending',s.status));card.append(tags,el('p','',s.note));root.append(card)});
+}
+async function loadCalendar(s){
+ const range=sixMonthRange(),url=API_BASE+'/api/calendar?service='+encodeURIComponent(s.id)+'&from='+range.from+'&to='+range.to;
+ const response=await fetch(url,{cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo consultar la agenda.');
+ state.calendarMap=new Map((data.dates||[]).map(item=>[item.date,item]));state.calendarMessage=data.message||((data.dates||[]).length?'La disponibilidad se ha consultado al servidor.':'Agenda no publicada.');
+}
+async function selectService(s){
+ state.service=s;state.date=null;state.calendarMap=new Map();state.calendarMessage='Consultando agenda…';const t=cubaToday().split('-').map(Number);state.month=new Date(t[0],t[1]-1,1);
+ $('agendaTitle').textContent='Agenda · '+s.name;$('facts').replaceChildren();
+ [['Categoría',categoryNames[s.category]||s.category],['Modalidad',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'],['Hora de referencia',displayTime(s.reference_time)]].forEach(([a,b])=>{const row=el('div','fact');row.append(el('span','',a),el('strong','',b));$('facts').append(row)});
+ $('instructions').textContent=s.family_instructions||'Indicaciones pendientes de validación institucional.';$('picked').classList.remove('visible');$('agenda').classList.add('visible');renderCalendar();$('agenda').scrollIntoView({behavior:'smooth',block:'start'});
+ try{await loadCalendar(s)}catch(e){state.calendarMap=new Map();state.calendarMessage='No fue posible consultar la agenda. No se muestran fechas disponibles. Inténtelo más tarde.'}
+ renderCalendar();
+}
+function renderCalendar(){
+ const m=state.month,y=m.getFullYear(),mo=m.getMonth();$('monthLabel').textContent=m.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+ const offset=(new Date(y,mo,1).getDay()+6)%7,count=new Date(y,mo+1,0).getDate(),root=$('days');root.replaceChildren();for(let i=0;i<offset;i++)root.append(document.createElement('div'));
+ for(let d=1;d<=count;d++){const key=dateKey(new Date(Date.UTC(y,mo,d))),item=state.calendarMap.get(key),b=el('button','day',String(d));b.type='button';
+  if(item?.status==='available'){b.classList.add('available');b.title='Disponible según el servidor';b.addEventListener('click',()=>chooseDate(key,b))}
+  else if(item?.status==='full'){b.classList.add('full');b.title='Agenda completa';b.disabled=true}
+  else{b.disabled=true;b.title='Sin agenda publicada para esta fecha'}
+  if(state.date===key)b.classList.add('chosen');root.append(b)}
+ $('calendarHint').textContent=state.calendarMessage;const now=cubaToday().slice(0,7).split('-').map(Number);
+ $('prev').disabled=y===now[0]&&mo===now[1]-1;$('next').disabled=((y-now[0])*12+mo-(now[1]-1)>=5);
+}
+function chooseDate(key,b){state.date=key;document.querySelectorAll('.day').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');const item=state.calendarMap.get(key);$('picked').classList.add('visible');$('pickedDate').textContent=formatDate(key);$('pickedInfo').textContent='Disponibilidad indicada por el servidor: '+(item?.remaining??'disponible')+' cupos. Hora de referencia: '+displayTime(item?.reference_time||state.service.reference_time)+'. Esta selección no reserva un turno.'}
+$('prev').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar()});
+$('next').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar()});
+async function init(){
+ try{const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});if(!response.ok)throw new Error();const data=await response.json();if(!Array.isArray(data))throw new Error();state.services=data;renderServiceList('consulta','consultasList');renderServiceList('examen','examenesList');renderArchive()}
+ catch(e){['consultasList','examenesList'].forEach(id=>$(id).append(el('div','empty-state','No fue posible conectar con el catálogo institucional. Revise su conexión e inténtelo nuevamente.')));renderArchive()}
+}
+init();
+</script>
+</body></html>
