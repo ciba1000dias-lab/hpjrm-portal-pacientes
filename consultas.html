@@ -294,12 +294,12 @@ function renderServiceList(category,targetId){
  const root=$(targetId);root.replaceChildren();const items=state.services.filter(s=>s.category===category);
  if(!items.length){root.append(el('div','empty-state','No hay servicios publicados en este sector en este momento.'));return}
  items.forEach((s,index)=>{
-  const card=el('article','service-accordion'+(index===0?' is-open':''));
-  const toggle=document.createElement('button');toggle.type='button';toggle.className='service-toggle';toggle.setAttribute('aria-expanded',index===0?'true':'false');
+  const card=el('article','service-accordion');
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='service-toggle';toggle.setAttribute('aria-expanded','false');
   const icon=el('span','service-icon',symbols[s.id]||'✚');
   const copy=el('span','service-toggle-copy');copy.append(el('strong','',s.name),el('small','',s.public_description||'Consulte la información y agenda de este servicio.'));
   const chevron=el('span','service-chevron','⌄');toggle.append(icon,copy,chevron);
-  const panel=el('div','service-panel');if(index!==0)panel.hidden=true;
+  const panel=el('div','service-panel');panel.hidden=true;
   panel.append(el('p','',s.family_instructions||'Consulte las indicaciones y la disponibilidad publicada para este servicio.'));
   const open=el('button','service-open-agenda','Ver calendario y disponibilidad');open.type='button';open.addEventListener('click',()=>selectService(s));panel.append(open);
   toggle.addEventListener('click',()=>{const wasOpen=card.classList.contains('is-open');root.querySelectorAll('.service-accordion').forEach(other=>{other.classList.remove('is-open');other.querySelector('.service-toggle').setAttribute('aria-expanded','false');other.querySelector('.service-panel').hidden=true});if(!wasOpen){card.classList.add('is-open');toggle.setAttribute('aria-expanded','true');panel.hidden=false;selectService(s)}});
