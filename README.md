@@ -119,3 +119,15 @@ El archivo `index.html` contiene la primera interfaz navegable del portal: catá
 - `database/schema.sql`: esquema relacional inicial de referencia, sin datos reales.
 
 El esquema SQL es una base de diseño compatible con SQLite; todavía no está conectado a una base de datos ni desplegado. La selección definitiva del proveedor de backend se hará después de comprobar acceso, disponibilidad, coste y condiciones de operación desde Cuba.
+
+
+## Backend inicial (sin despliegue)
+
+- `worker/src/index.js`: API inicial para salud del servicio, catálogo, calendario y creación de reservas.
+- `database/migrations/0001_initial.sql`: esquema relacional inicial.
+- La API no almacena nombres de menores, fechas de nacimiento, CI, historias clínicas ni diagnósticos.
+- Los servicios quedan inactivos hasta su habilitación institucional. No se incluyen reglas de agenda activas en esta migración.
+- El código de seguimiento se genera con aleatoriedad criptográfica y solo se conserva su hash; se devuelve una vez al confirmar.
+- La reserva se intenta con una única sentencia SQL condicional y claves de idempotencia.
+
+Este backend es código fuente inicial pendiente de pruebas automatizadas, vinculación a una D1 independiente, revisión de seguridad y despliegue controlado. No se han creado recursos Cloudflare ni se reciben solicitudes reales.
