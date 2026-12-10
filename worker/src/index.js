@@ -56,7 +56,7 @@ function cors(response) {
 function dateWindow(url) {
   const today = parseDate(havanaToday());
   const start = url.searchParams.get("from") || havanaToday();
-  const end = url.searchParams.get("to") || new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, 0)).toISOString().slice(0, 10);
+  const end = url.searchParams.get("to") || new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, today.getUTCDate() - 1)).toISOString().slice(0, 10);
   const a = parseDate(start), b = parseDate(end);
   if (!a || !b || b < a || (b - a) / 86400000 > 184) return null;
   return { start, end };
