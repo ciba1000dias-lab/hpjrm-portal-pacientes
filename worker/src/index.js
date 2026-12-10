@@ -29,6 +29,13 @@ function addDays(date, amount) {
   d.setUTCDate(d.getUTCDate() + amount);
   return d;
 }
+function havanaToday() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Havana", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((p) => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -47,8 +54,8 @@ function cors(response) {
   return new Response(response.body, { status: response.status, headers });
 }
 function dateWindow(url) {
-  const today = new Date();
-  const start = url.searchParams.get("from") || today.toISOString().slice(0, 10);
+  const today = parseDate(havanaToday());
+  const start = url.searchParams.get("from") || havanaToday();
   const end = url.searchParams.get("to") || new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, 0)).toISOString().slice(0, 10);
   const a = parseDate(start), b = parseDate(end);
   if (!a || !b || b < a || (b - a) / 86400000 > 184) return null;
@@ -111,7 +118,7 @@ async function calendar(db, serviceId, from, to) {
     const remaining = Math.max(0, capacity - (used.get(date) || 0));
     dates.push({
       date,
-      status: remaining === 0 ? "full" : remaining <= 2 ? "few" : "available",
+      status: remaining === 0 ? "full" : "available",
       remaining,
       reference_time: service.reference_time,
       schedule_mode: service.schedule_mode,
@@ -155,7 +162,7 @@ async function createAppointment(request, env) {
     }, 200);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = havanaToday();
   if (body.date < today) return json({ error: "No se puede reservar una fecha pasada." }, 400);
 
   const service = await env.DB.prepare(`
