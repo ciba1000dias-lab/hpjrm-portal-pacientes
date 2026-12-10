@@ -60,7 +60,6 @@ async function listServices(db) {
     SELECT id, name, category, reference_time, schedule_mode, public_description,
            family_instructions, preparation_status
     FROM service_catalog
-    WHERE active = 1
     ORDER BY sort_order, name
   `).all();
 }
@@ -122,6 +121,9 @@ async function calendar(db, serviceId, from, to) {
 }
 
 async function createAppointment(request, env) {
+  if (env.PUBLIC_BOOKING_ENABLED !== "true") {
+    return json({ error: "Las reservas públicas aún no están habilitadas. Esta API está en fase de pruebas." }, 503);
+  }
   const body = await request.json().catch(() => null);
   if (!body || typeof body.service_id !== "string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !parseDate(body.date)) {
     return json({ error: "Solicitud incompleta o inválida." }, 400);
