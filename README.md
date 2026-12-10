@@ -103,3 +103,11 @@ El portal no sustituye la evaluación médica, no ofrece interpretación automat
 ## Estado del proyecto
 
 Repositorio creado desde cero. Este documento define el alcance funcional inicial. La arquitectura, el stack tecnológico y la estructura de carpetas se decidirán y documentarán antes de implementar el backend y las reservas reales.
+
+
+## Prototipo visual inicial
+
+El archivo `index.html` contiene la primera interfaz navegable del portal: catálogo de consultas y exámenes, calendario mensual para los próximos seis meses, selección de días habituales, ficha informativa del servicio y resumen previo con instrucciones y aviso institucional.
+
+**Modo actual: demostración.** El calendario representa días habituales y capacidades planificadas; no consulta cupos reales ni crea reservas. La disponibilidad definitiva requiere backend, agenda institucional y confirmación transaccional. Las instrucciones de preparación pendientes de validación se identifican expresamente en la interfaz.
+
