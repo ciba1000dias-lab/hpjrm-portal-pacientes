@@ -163,6 +163,72 @@
 .view.active{display:block}
 .hero-cta{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .navlink{text-decoration:none;display:inline-flex;align-items:center}
+
+/* Agenda y servicios: patrón compacto, visual y accesible */
+.service-accordion-list{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0 18px}
+.service-accordion{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 3px 12px #173e5d08;transition:border-color .18s,box-shadow .18s}
+.service-accordion.is-open{border-color:#8fb8d2;box-shadow:0 10px 25px #173e5d12}
+.service-toggle{width:100%;border:0;background:#fff;color:var(--ink);padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;min-height:72px}
+.service-toggle:hover{background:#f8fbfd}
+.service-toggle .service-icon{width:43px;height:43px;margin:0;flex:none}
+.service-toggle-copy{min-width:0;flex:1}
+.service-toggle-copy strong{display:block;color:var(--navy);font-size:15px;line-height:1.25}
+.service-toggle-copy small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:4px}
+.service-chevron{width:30px;height:30px;border-radius:9px;background:#eef5fa;color:#1769aa;display:grid;place-items:center;flex:none;font-size:17px;transition:transform .18s}
+.service-accordion.is-open .service-chevron{transform:rotate(180deg);background:#e3f2fb}
+.service-panel{padding:0 16px 15px 71px;color:#5d7487;font-size:12px;line-height:1.55}
+.service-panel p{margin:0 0 10px}
+.service-panel .service-open-agenda{border:0;border-radius:10px;background:#1769aa;color:#fff;padding:10px 14px;font-weight:750;font-size:12px}
+.archive-accordion-list{display:grid;gap:10px;margin:14px 0 18px}
+.archive-accordion{border:1px solid var(--line);border-radius:15px;background:#fff;overflow:hidden}
+.archive-accordion summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:15px}
+.archive-accordion summary::-webkit-details-marker{display:none}
+.archive-accordion summary strong{color:var(--navy);font-size:14px;flex:1}
+.archive-accordion summary .service-icon{margin:0}
+.archive-accordion summary:after{content:"＋";color:#1769aa;font-size:20px}
+.archive-accordion[open] summary:after{content:"−"}
+.archive-accordion .archive-detail{padding:0 16px 16px 69px;color:var(--muted);font-size:12px;line-height:1.6}
+.support-list{display:grid;grid-template-columns:1fr;gap:9px}
+.support-item{padding:0;display:block;overflow:hidden}
+.support-item>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px}
+.support-item>summary::-webkit-details-marker{display:none}
+.support-item>summary:after{content:"＋";margin-left:auto;color:#7658b4;font-size:18px}
+.support-item[open]>summary:after{content:"−"}
+.support-item>summary .support-num{flex:none}
+.support-item>div{padding:0 16px 15px 58px}
+.agenda{border-radius:22px;border-color:#d6e4ee;box-shadow:0 18px 42px #173e5d13;scroll-margin-top:16px}
+.agenda-head{background:linear-gradient(110deg,#eaf4fa,#fff);padding:20px 22px}
+.agenda-head h3{font-size:20px;letter-spacing:-.02em}
+.test-label{background:#e8f4fb;color:#17618e;border:1px solid #cfe3f0}
+.agenda-body{padding:22px;gap:22px}
+.agenda-body>div:last-child{background:#f9fbfd;border:1px solid #e6edf2;border-radius:17px;padding:17px}
+.calendar-head{margin-bottom:14px}
+.calendar-head strong{font-size:17px;letter-spacing:-.02em}
+.monthnav button{width:38px;height:38px;border-radius:11px;font-size:20px;font-weight:700;box-shadow:0 2px 5px #173e5d08}
+.monthnav button:disabled{opacity:.35;cursor:not-allowed}
+.week,.days{gap:6px}
+.week div{font-size:10px;letter-spacing:.04em;padding:7px 0}
+.day{position:relative;min-height:58px;border:1px solid #e2eaf0;border-radius:12px;background:#fff;color:#a4b0ba;font-size:13px;font-weight:650;gap:3px;transition:transform .15s,border-color .15s,background .15s}
+.day.available{background:#edf9f2;border-color:#b9dfc8;color:#17643e;cursor:pointer}
+.day.available:hover{transform:translateY(-2px);border-color:#56b77c;background:#e3f6eb}
+.day.available:after{content:"";width:6px;height:6px;position:absolute;bottom:5px;left:calc(50% - 3px)}
+.day .day-count{font-size:9px;line-height:1;color:#23734a;font-weight:800}
+.day.full{background:#fff4f3;border-color:#f0d5d1;color:#a35d58;text-decoration:none}
+.day.full .day-count{color:#a35d58}
+.day.chosen{background:#e6f2fc;border:2px solid #1769aa;color:#123b63;box-shadow:0 0 0 3px #1769aa18}
+.day.chosen .day-count{color:#1769aa}
+.day:disabled{opacity:.72}
+.legend{gap:14px;margin-top:14px;font-size:10px}
+.calendar-hint{background:#eef5fa;border-radius:10px;padding:10px 12px;margin-top:13px;color:#536f83;line-height:1.45}
+.picked{background:linear-gradient(120deg,#edf6fc,#f7fbfe);border:1px solid #cbdfea;border-radius:14px;padding:14px;margin-top:12px}
+.picked strong{font-size:14px}
+.booking-warning{line-height:1.55}
+.facts{background:#f8fbfd}
+.fact{font-size:12px}
+.instructions{background:#f1f7fa;border-radius:11px;padding:12px;line-height:1.55}
+@media(max-width:760px){.agenda-body{padding:13px;gap:14px}.agenda-body>div:last-child{padding:13px}.agenda-head{padding:16px}.day{min-height:49px}.service-panel{padding-left:16px}}
+@media(max-width:420px){.day{min-height:44px;border-radius:9px}.week,.days{gap:4px}.day .day-count{font-size:8px}.service-toggle{padding:12px}.service-toggle-copy strong{font-size:14px}}
+
 </style>
 </head>
 <body data-page="examenes">
@@ -189,9 +255,9 @@
  <article class="info-card"><div class="info-icon">⌕</div><h3>Agendas y disponibilidad</h3><p>Las fechas se muestran únicamente cuando existe información publicada por el sistema. Una agenda no publicada no significa que el servicio esté suspendido.</p></article>
 </div></section>
 </section>
-<section id="consultas" class="view"><div class="backrow"><a class="back" href="./index.html">← Inicio</a><span class="view-icon med">✚</span><div class="view-heading"><h2>Turnos médicos</h2><p>Seleccione la especialidad para consultar los días y la disponibilidad publicada.</p></div></div><div class="service-grid" id="consultasList"></div></section>
-<section id="examenes" class="view active"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon exam">⚕</span><div class="view-heading"><h2>Exámenes complementarios</h2><p>Consulte los estudios disponibles y sus indicaciones.</p></div></div><div class="service-grid" id="examenesList"></div></section>
-<section id="archivo" class="view"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon archive">▤</span><div class="view-heading"><h2>Servicios de Archivo</h2><p>Gestiones administrativas relacionadas con la documentación clínica.</p></div></div><div class="service-grid" id="archivoList"></div><div class="info-panel"><strong>Información para las familias</strong><p>La solicitud de confección de historia clínica corresponde únicamente a pacientes que no tengan una historia clínica previa en el hospital. Si el niño ha estado ingresado aquí, ya dispone de historia clínica.</p><p>El resumen de historia clínica tiene un plazo de referencia de 15 días hábiles y su entrega será presencial en el Departamento de Archivo. Los días y procedimientos de solicitud se publicarán cuando estén confirmados.</p></div></section>
+<section id="consultas" class="view"><div class="backrow"><a class="back" href="./index.html">← Inicio</a><span class="view-icon med">✚</span><div class="view-heading"><h2>Turnos médicos</h2><p>Seleccione la especialidad para consultar los días y la disponibilidad publicada.</p></div></div><div class="service-accordion-list" id="consultasList"></div></section>
+<section id="examenes" class="view active"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon exam">⚕</span><div class="view-heading"><h2>Exámenes complementarios</h2><p>Consulte los estudios disponibles y sus indicaciones.</p></div></div><div class="service-accordion-list" id="examenesList"></div></section>
+<section id="archivo" class="view"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon archive">▤</span><div class="view-heading"><h2>Servicios de Archivo</h2><p>Gestiones administrativas relacionadas con la documentación clínica.</p></div></div><div class="archive-accordion-list" id="archivoList"></div><div class="info-panel"><strong>Información para las familias</strong><p>La solicitud de confección de historia clínica corresponde únicamente a pacientes que no tengan una historia clínica previa en el hospital. Si el niño ha estado ingresado aquí, ya dispone de historia clínica.</p><p>El resumen de historia clínica tiene un plazo de referencia de 15 días hábiles y su entrega será presencial en el Departamento de Archivo. Los días y procedimientos de solicitud se publicarán cuando estén confirmados.</p></div></section>
 <section id="soporte" class="view"><div class="backrow"><button class="back" data-home>← Inicio</button><span class="view-icon support">✉</span><div class="view-heading"><h2>Soporte y retroalimentación</h2><p>Un canal para comunicar necesidades y mejorar la atención a las familias.</p></div></div><div class="support-list">
 <div class="support-item"><span class="support-num">1</span><div><b>Información sobre trámites</b><p>Consultas administrativas y orientación general.</p></div></div>
 <div class="support-item"><span class="support-num">2</span><div><b>Quejas y reclamaciones</b><p>Comunicación de inconformidades relacionadas con la atención.</p></div></div>
@@ -227,18 +293,26 @@ const symbols={oftalmologia:'◉',psiquiatria:'♡',psicologia:'☼',otorrinolar
 function renderServiceList(category,targetId){
  const root=$(targetId);root.replaceChildren();const items=state.services.filter(s=>s.category===category);
  if(!items.length){root.append(el('div','empty-state','No hay servicios publicados en este sector en este momento.'));return}
- items.forEach(s=>{
-  const b=document.createElement('button');b.type='button';b.className='service';
-  const top=el('div','service-top');top.append(el('div','service-icon',symbols[s.id]||'✚'),el('h3','',s.name));
-  const desc=el('p','',s.public_description||'Información del servicio pendiente de completar.');
-  const tags=el('div','tags');tags.append(el('span','tag',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'),el('span','tag open','Consultar calendario'));
-  b.append(top,desc,tags);b.addEventListener('click',()=>selectService(s));root.append(b);
+ items.forEach((s,index)=>{
+  const card=el('article','service-accordion'+(index===0?' is-open':''));
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='service-toggle';toggle.setAttribute('aria-expanded',index===0?'true':'false');
+  const icon=el('span','service-icon',symbols[s.id]||'✚');
+  const copy=el('span','service-toggle-copy');copy.append(el('strong','',s.name),el('small','',s.public_description||'Consulte la información y agenda de este servicio.'));
+  const chevron=el('span','service-chevron','⌄');toggle.append(icon,copy,chevron);
+  const panel=el('div','service-panel');if(index!==0)panel.hidden=true;
+  panel.append(el('p','',s.family_instructions||'Consulte las indicaciones y la disponibilidad publicada para este servicio.'));
+  const open=el('button','service-open-agenda','Ver calendario y disponibilidad');open.type='button';open.addEventListener('click',()=>selectService(s));panel.append(open);
+  toggle.addEventListener('click',()=>{const wasOpen=card.classList.contains('is-open');root.querySelectorAll('.service-accordion').forEach(other=>{other.classList.remove('is-open');other.querySelector('.service-toggle').setAttribute('aria-expanded','false');other.querySelector('.service-panel').hidden=true});if(!wasOpen){card.classList.add('is-open');toggle.setAttribute('aria-expanded','true');panel.hidden=false;selectService(s)}});
+  card.append(toggle,panel);root.append(card);
  });
 }
 function renderArchive(){
  const root=$('archivoList');root.replaceChildren();
- const items=[{name:'Confección de historia clínica',desc:'Para pacientes que no tienen historia clínica previa en el hospital.',status:'Días de atención por confirmar',note:'Se planifican seis turnos de diez minutos desde las 10:00 a. m. La agenda aún no está publicada.'},{name:'Resumen de historia clínica',desc:'Solicitud administrativa con entrega presencial en el Departamento de Archivo.',status:'Plazo de referencia: 15 días hábiles',note:'Procedimiento y disponibilidad de recepción pendientes de publicación.'}];
- items.forEach((s,i)=>{const card=el('div','service');const top=el('div','service-top');top.append(el('div','service-icon',i===0?'▤':'▧'),el('h3','',s.name));card.append(top,el('p','',s.desc));const tags=el('div','tags');tags.append(el('span','tag pending',s.status));card.append(tags,el('p','',s.note));root.append(card)});
+ const items=[
+ {name:'Confección de historia clínica',desc:'Para pacientes que no tienen historia clínica previa en el hospital.',status:'Días de atención por confirmar',note:'Se planifican seis turnos de diez minutos desde las 10:00 a. m. La agenda aún no está publicada.',detail:'Si el niño ha estado ingresado en el HPJRM, ya dispone de historia clínica. No solicite una nueva confección sin confirmar antes este dato.'},
+ {name:'Resumen de historia clínica',desc:'Solicitud administrativa con entrega presencial en el Departamento de Archivo.',status:'Plazo de referencia: 15 días hábiles',note:'Procedimiento y disponibilidad de recepción pendientes de publicación.',detail:'La entrega del resumen será presencial en el Departamento de Archivo. La familia no necesita llevar la historia clínica original.'}
+ ];
+ items.forEach((s,i)=>{const card=document.createElement('details');card.className='archive-accordion';const summary=document.createElement('summary');summary.append(el('span','service-icon',i===0?'▤':'▧'),el('strong','',s.name));const body=el('div','archive-detail');body.append(el('p','',s.desc),el('p','',s.status),el('p','',s.note),el('p','',s.detail));card.append(summary,body);root.append(card)});
 }
 async function loadCalendar(s){
  const range=sixMonthRange(),url=API_BASE+'/api/calendar?service='+encodeURIComponent(s.id)+'&from='+range.from+'&to='+range.to;
@@ -257,8 +331,8 @@ function renderCalendar(){
  const m=state.month,y=m.getFullYear(),mo=m.getMonth();$('monthLabel').textContent=m.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
  const offset=(new Date(y,mo,1).getDay()+6)%7,count=new Date(y,mo+1,0).getDate(),root=$('days');root.replaceChildren();for(let i=0;i<offset;i++)root.append(document.createElement('div'));
  for(let d=1;d<=count;d++){const key=dateKey(new Date(Date.UTC(y,mo,d))),item=state.calendarMap.get(key),b=el('button','day',String(d));b.type='button';
-  if(item?.status==='available'){b.classList.add('available');b.title='Disponible según el servidor';b.addEventListener('click',()=>chooseDate(key,b))}
-  else if(item?.status==='full'){b.classList.add('full');b.title='Agenda completa';b.disabled=true}
+  if(item?.status==='available'){b.classList.add('available');b.title='Disponible según el servidor';const count=el('span','day-count',Number.isFinite(Number(item.remaining))?String(item.remaining)+' libres':'Disponible');b.append(count);b.setAttribute('aria-label',d+'; '+count.textContent+' cupos');b.addEventListener('click',()=>chooseDate(key,b))}
+  else if(item?.status==='full'){b.classList.add('full');b.title='Agenda completa';b.append(el('span','day-count','Completo'));b.disabled=true}
   else{b.disabled=true;b.title='Sin agenda publicada para esta fecha'}
   if(state.date===key)b.classList.add('chosen');root.append(b)}
  $('calendarHint').textContent=state.calendarMessage;const now=cubaToday().slice(0,7).split('-').map(Number);
@@ -267,7 +341,13 @@ function renderCalendar(){
 function chooseDate(key,b){state.date=key;document.querySelectorAll('.day').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');const item=state.calendarMap.get(key);$('picked').classList.add('visible');$('pickedDate').textContent=formatDate(key);$('pickedInfo').textContent='Disponibilidad indicada por el servidor: '+(item?.remaining??'disponible')+' cupos. Hora de referencia: '+displayTime(item?.reference_time||state.service.reference_time)+'. Esta selección no reserva un turno.'}
 $('prev').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar()});
 $('next').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar()});
+function enhanceSupportList(){
+ const root=document.querySelector('.support-list');if(!root)return;
+ root.querySelectorAll('.support-item').forEach(item=>{const label=item.querySelector('b')?.textContent||'Información';const description=item.querySelector('p')?.textContent||'';const number=item.querySelector('.support-num')?.textContent||'';const detail=document.createElement('div');detail.append(el('p','',description));const summary=document.createElement('summary');summary.append(el('span','support-num',number),el('strong','',label));item.replaceChildren(summary,detail);item.tagName.toLowerCase()==='details'||(()=>{const d=document.createElement('details');d.className='support-item';d.append(...item.childNodes);item.replaceWith(d)})();
+ });
+}
 async function init(){
+ enhanceSupportList();
  try{const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});if(!response.ok)throw new Error();const data=await response.json();if(!Array.isArray(data))throw new Error();state.services=data;renderServiceList('consulta','consultasList');renderServiceList('examen','examenesList');renderArchive()}
  catch(e){['consultasList','examenesList'].forEach(id=>$(id).append(el('div','empty-state','No fue posible conectar con el catálogo institucional. Revise su conexión e inténtelo nuevamente.')));renderArchive()}
 }
