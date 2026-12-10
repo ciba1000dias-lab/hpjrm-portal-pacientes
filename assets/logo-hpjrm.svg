@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250" role="img" aria-labelledby="t d">
+<title id="t">Logotipo HPJRM</title><desc id="d">Símbolo institucional en rojo y turquesa sobre las siglas HPJRM en azul.</desc>
+<g transform="translate(52 8)">
+<path d="M75 0h48v38c0 25-18 43-43 43H35V48h39c10 0 17-7 17-17V0Z" fill="#b83224"/>
+<path d="M35 48h45c-1 28-23 49-51 49H0V59h29c4 0 6-4 6-11Z" fill="#16aeb2"/>
+<path d="M80 48h88v47H80c-26 0-45 19-45 45V97c0-27 19-49 45-49Z" fill="#10b5bb"/>
+<path d="M75 97h48v43c0 25-18 44-43 44H35v-47h39c10 0 17-8 17-18V97Z" fill="#b83224"/>
+</g>
+<text x="180" y="235" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="55" font-weight="800" letter-spacing="-2" fill="#123b63">HPJRM</text>
+</svg>
