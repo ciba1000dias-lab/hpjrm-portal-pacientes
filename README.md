@@ -107,9 +107,9 @@ Repositorio creado desde cero. Este documento define el alcance funcional inicia
 
 ## Prototipo visual inicial
 
-El archivo `index.html` contiene la primera interfaz navegable del portal: catálogo de consultas y exámenes, calendario mensual para los próximos seis meses, selección de días habituales, ficha informativa del servicio y resumen previo con instrucciones y aviso institucional.
+El archivo `index.html` contiene la interfaz móvil del portal. El catálogo de 16 servicios se carga directamente desde `GET /api/services`, incluyendo consultas, exámenes y las dos gestiones de Archivo. Al seleccionar un servicio, la interfaz consulta `GET /api/calendar` para el horizonte de seis meses y solo habilita fechas que el servidor devuelva expresamente como disponibles. La ficha utiliza las descripciones, instrucciones, modalidad y hora de referencia devueltas por la API.
 
-**Modo actual: demostración.** El calendario representa días habituales y capacidades planificadas; no consulta cupos reales ni crea reservas. La disponibilidad definitiva requiere backend, agenda institucional y confirmación transaccional. Las instrucciones de preparación pendientes de validación se identifican expresamente en la interfaz.
+**Modo actual: staging.** La interfaz está conectada al backend de pruebas. Los servicios siguen inactivos, por lo que las agendas aparecen como no publicadas. El resumen previo solo se muestra si el servidor informa una fecha disponible; no crea reservas. No se envían datos personales de pacientes y no existe todavía un flujo público de confirmación.
 
 
 
