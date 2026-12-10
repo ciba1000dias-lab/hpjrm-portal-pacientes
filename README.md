@@ -126,7 +126,7 @@ El esquema SQL es una base de diseño compatible con SQLite; todavía no está c
 - `worker/src/index.js`: API inicial para salud del servicio, catálogo, calendario y creación de reservas.
 - `database/migrations/0001_initial.sql`: esquema relacional inicial.
 - La API no almacena nombres de menores, fechas de nacimiento, CI, historias clínicas ni diagnósticos.
-- Los servicios quedan inactivos hasta su habilitación institucional. No se incluyen reglas de agenda activas en esta migración.
+- Los 16 servicios permanecen inactivos hasta su habilitación institucional. Se cargaron 26 reglas semanales de referencia, pero no publican disponibilidad mientras el servicio siga inactivo.
 - El código de seguimiento se genera con aleatoriedad criptográfica y solo se conserva su hash; se devuelve una vez al confirmar.
 - La reserva se intenta con una única sentencia SQL condicional y claves de idempotencia.
 
