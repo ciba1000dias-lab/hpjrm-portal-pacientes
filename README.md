@@ -111,3 +111,11 @@ El archivo `index.html` contiene la primera interfaz navegable del portal: catá
 
 **Modo actual: demostración.** El calendario representa días habituales y capacidades planificadas; no consulta cupos reales ni crea reservas. La disponibilidad definitiva requiere backend, agenda institucional y confirmación transaccional. Las instrucciones de preparación pendientes de validación se identifican expresamente en la interfaz.
 
+
+
+## Siguiente etapa técnica
+
+- `docs/agenda-y-confirmaciones-v1.md`: especificación del calendario de seis meses, estados de disponibilidad, confirmación transaccional, códigos de seguimiento, información previa y criterios de aceptación.
+- `database/schema.sql`: esquema relacional inicial de referencia, sin datos reales.
+
+El esquema SQL es una base de diseño compatible con SQLite; todavía no está conectado a una base de datos ni desplegado. La selección definitiva del proveedor de backend se hará después de comprobar acceso, disponibilidad, coste y condiciones de operación desde Cuba.
