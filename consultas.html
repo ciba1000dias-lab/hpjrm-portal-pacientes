@@ -229,6 +229,56 @@
 @media(max-width:760px){.agenda-body{padding:13px;gap:14px}.agenda-body>div:last-child{padding:13px}.agenda-head{padding:16px}.day{min-height:49px}.service-panel{padding-left:16px}}
 @media(max-width:420px){.day{min-height:44px;border-radius:9px}.week,.days{gap:4px}.day .day-count{font-size:8px}.service-toggle{padding:12px}.service-toggle-copy strong{font-size:14px}}
 
+
+/* Pulido visual de agendas y paneles de servicio */
+.agenda-body>div:nth-child(2){background:linear-gradient(180deg,#f8fbfe 0%,#fff 100%);border:1px solid #e1ebf3;border-radius:18px;padding:16px;min-width:0}
+.agenda-head{background:linear-gradient(115deg,#eaf4fb 0%,#fff 72%);padding:20px 22px}
+.agenda-head h3{font-size:20px;letter-spacing:-.02em}
+.calendar-overline{font-size:10px;font-weight:850;letter-spacing:.12em;color:#66839a;margin:0 0 9px}
+.calendar-head{margin-bottom:12px}
+.calendar-head strong{font-size:18px;letter-spacing:-.02em}
+.monthnav button{width:38px;height:38px;border-radius:12px;font-size:20px;transition:background .15s,border-color .15s,transform .15s}
+.monthnav button:hover:not(:disabled){background:#eaf4fb;border-color:#9bbbd2;transform:translateY(-1px)}
+.monthnav button:disabled{opacity:.35}
+.week,.days{gap:6px}
+.week div{font-size:10px;letter-spacing:.04em;padding:7px 0;color:#6e8496}
+.day{position:relative;min-height:56px;border-radius:12px;font-size:14px;font-weight:700;transition:transform .15s,box-shadow .15s,border-color .15s;background:#fff}
+.day.available{background:linear-gradient(180deg,#f0fbf4,#e8f7ee);border-color:#a8d8b9;color:#17643e;cursor:pointer}
+.day.available:hover{transform:translateY(-2px);box-shadow:0 5px 12px #17643e18;border-color:#65b887}
+.day.available:after{width:6px;height:6px;margin-top:1px}
+.day.full{background:#fff5f5;border-color:#efd0d0;color:#a35b5b;text-decoration:none}
+.day.chosen{background:linear-gradient(145deg,#e6f3ff,#d8ebfb);border:2px solid #1769aa;color:#104a78;box-shadow:0 0 0 3px #1769aa18}
+.day-count{font-size:9px;line-height:1.1;font-weight:750;white-space:nowrap}
+.legend{gap:12px;margin-top:14px;padding-top:11px;border-top:1px solid #e6edf3;font-size:10px}
+.dot{width:9px;height:9px}
+.calendar-hint{min-height:34px;margin-top:12px;padding:9px 11px;border-radius:10px;background:#f1f6fa;color:#526b80;font-size:11px;line-height:1.45}
+.picked{margin-top:12px;padding:15px;border:1px solid #b9d7eb;border-radius:15px;background:linear-gradient(135deg,#eef7ff,#fff);box-shadow:0 5px 15px #1769aa0c}
+.picked.visible{display:block}
+.picked strong{display:block;font-size:16px;color:#123b63}
+.picked-stats{display:flex;align-items:baseline;gap:8px;margin:9px 0 4px}
+.picked-stats strong{font-size:27px;line-height:1;color:#1769aa}
+.picked-stats span{font-size:12px;font-weight:700;color:#34546c}
+.picked-detail{margin:5px 0 0;color:#526b80;font-size:11px;line-height:1.5}
+.booking-warning{line-height:1.5}
+.archive-accordion,.service-accordion{box-shadow:0 4px 16px #173e5d0a}
+.archive-accordion[open],.service-accordion.is-open{border-color:#9bbbd2;box-shadow:0 9px 24px #173e5d12}
+.archive-accordion summary,.support-item summary{cursor:pointer;list-style:none}
+.archive-accordion summary::-webkit-details-marker,.support-item summary::-webkit-details-marker{display:none}
+.archive-accordion summary{padding:16px 18px;font-weight:750;color:#123b63;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.archive-accordion summary:after,.support-item summary:after{content:"+";font-size:20px;color:#1769aa;font-weight:500}
+.archive-accordion[open] summary:after,.support-item[open] summary:after{content:"−"}
+.archive-accordion>*:not(summary){margin-left:18px;margin-right:18px}
+.archive-accordion>p:last-child{padding-bottom:15px;line-height:1.55}
+.support-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.support-item{display:block;padding:0;overflow:hidden;box-shadow:0 3px 12px #173e5d08}
+.support-item summary{padding:14px;display:flex;align-items:center;gap:10px;color:#123b63;font-weight:750;font-size:13px}
+.support-item summary:after{margin-left:auto}
+.support-item summary .support-num{width:30px;height:30px}
+.support-item>div{padding:0 15px 14px 54px}
+.support-item>div p{line-height:1.5}
+@media(max-width:720px){.agenda-body{grid-template-columns:1fr;padding:13px;gap:14px}.agenda-body>div:nth-child(2){padding:13px}.day{min-height:49px;border-radius:10px}.calendar-head strong{font-size:16px}.agenda-head{padding:16px;align-items:flex-start}.agenda-head h3{font-size:17px}.support-list{grid-template-columns:1fr}.archive-accordion summary{padding:14px}}
+@media(max-width:380px){.week,.days{gap:4px}.day{min-height:44px;font-size:12px}.day-count{font-size:8px}.calendar-head strong{font-size:14px}}
+
 </style>
 </head>
 <body data-page="consultas">
@@ -269,7 +319,7 @@
 <div class="support-item"><span class="support-num">8</span><div><b>Consultar reclamaciones anteriores</b><p>Seguimiento administrativo mediante código.</p></div></div>
 <div class="support-item"><span class="support-num">9</span><div><b>Consultar mis solicitudes</b><p>Consultar el estado de los trámites mediante el código único de seguimiento.</p></div></div>
 </div><div class="info-panel"><strong>Canal en preparación</strong><p>Las opciones se muestran para explicar el alcance del sector. El envío y seguimiento de comunicaciones se habilitarán cuando se complete la conexión segura con el sistema institucional.</p></div></section>
-<section class="agenda" id="agenda" aria-live="polite"><div class="agenda-head"><div><h3 id="agendaTitle">Agenda del servicio</h3><p>Disponibilidad consultada directamente al sistema institucional.</p></div><span class="test-label">CONSULTA DE AGENDA</span></div><div class="agenda-body"><div><h4 style="margin:0 0 10px;color:#123b63;font-size:14px">Información del servicio</h4><div class="facts" id="facts"></div><div class="instructions" id="instructions"></div></div><div><div class="calendar-head"><strong id="monthLabel"></strong><div class="monthnav"><button id="prev" aria-label="Mes anterior">‹</button><button id="next" aria-label="Mes siguiente">›</button></div></div><div class="week"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div><div class="days" id="days"></div><div class="legend"><span><i class="dot green"></i> Disponible</span><span><i class="dot red"></i> Completo</span><span><i class="dot gray"></i> Sin agenda</span></div><div class="calendar-hint" id="calendarHint">Seleccione un servicio.</div><div class="picked" id="picked"><strong id="pickedDate"></strong><div id="pickedInfo" style="margin-top:3px"></div></div><div class="booking-warning">La consulta de disponibilidad es informativa. En esta versión las reservas y confirmaciones todavía no están habilitadas; seleccionar una fecha no genera un turno.</div></div></div></section>
+<section class="agenda" id="agenda" aria-live="polite"><div class="agenda-head"><div><h3 id="agendaTitle">Agenda del servicio</h3><p>Disponibilidad consultada directamente al sistema institucional.</p></div><span class="test-label">CONSULTA DE AGENDA</span></div><div class="agenda-body"><div><h4 style="margin:0 0 10px;color:#123b63;font-size:14px">Información del servicio</h4><div class="facts" id="facts"></div><div class="instructions" id="instructions"></div></div><div class="calendar-panel"><div class="calendar-overline">AGENDA MENSUAL · SELECCIONE UNA FECHA</div><div class="calendar-head"><strong id="monthLabel"></strong><div class="monthnav"><button id="prev" aria-label="Mes anterior">‹</button><button id="next" aria-label="Mes siguiente">›</button></div></div><div class="week"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div><div class="days" id="days"></div><div class="legend"><span><i class="dot green"></i> Disponible</span><span><i class="dot red"></i> Completo</span><span><i class="dot gray"></i> Sin agenda</span></div><div class="calendar-hint" id="calendarHint">Seleccione un servicio.</div><div class="picked" id="picked"><strong id="pickedDate"></strong><div id="pickedInfo"></div></div><div class="booking-warning">La consulta de disponibilidad es informativa. En esta versión las reservas y confirmaciones todavía no están habilitadas; seleccionar una fecha no genera un turno.</div></div></div></section>
 <div class="notice"><strong>Información sobre los horarios.</strong>Cuando un servicio no tenga una hora específica aprobada, se utilizará como referencia las 8:00 a. m. La hora indicada corresponde al horario de referencia programado. Debido a dificultades técnicas, materiales y organizativas que pueden presentarse en la situación actual del país, podrían producirse demoras en la prestación del servicio. Agradecemos su comprensión.</div>
 <p class="urgent">Este portal no sustituye la atención presencial ni es un canal de urgencias médicas. Ante una emergencia, acuda al servicio de urgencias.</p>
 </main>
@@ -338,7 +388,13 @@ function renderCalendar(){
  $('calendarHint').textContent=state.calendarMessage;const now=cubaToday().slice(0,7).split('-').map(Number);
  $('prev').disabled=y===now[0]&&mo===now[1]-1;$('next').disabled=((y-now[0])*12+mo-(now[1]-1)>=5);
 }
-function chooseDate(key,b){state.date=key;document.querySelectorAll('.day').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');const item=state.calendarMap.get(key);$('picked').classList.add('visible');$('pickedDate').textContent=formatDate(key);$('pickedInfo').textContent='Disponibilidad indicada por el servidor: '+(item?.remaining??'disponible')+' cupos. Hora de referencia: '+displayTime(item?.reference_time||state.service.reference_time)+'. Esta selección no reserva un turno.'}
+function chooseDate(key,b){
+ state.date=key;document.querySelectorAll('.day').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');
+ const item=state.calendarMap.get(key),pickedInfo=$('pickedInfo');$('picked').classList.add('visible');$('pickedDate').textContent=formatDate(key);pickedInfo.replaceChildren();
+ const stats=el('div','picked-stats');if(Number.isFinite(Number(item?.remaining))){stats.append(el('strong','',String(item.remaining)),el('span','','cupos disponibles'));}else{stats.append(el('strong','','Disponible'),el('span','','según la agenda publicada'));}
+ const time=displayTime(item?.reference_time||state.service.reference_time);
+ pickedInfo.append(stats,el('p','picked-detail','Hora de referencia: '+time+'.'),el('p','picked-detail','Esta selección es informativa y no confirma ni reserva un turno.'));
+}
 $('prev').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar()});
 $('next').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar()});
 function enhanceSupportList(){
