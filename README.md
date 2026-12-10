@@ -1,0 +1,105 @@
+# HPJRM en línea – Portal de Pacientes y Familias
+
+Portal digital del Hospital Pediátrico Docente José Ramón Martínez Álvarez (HPJRM), Guanajay, Artemisa, Cuba.
+
+**Identidad institucional:** Guardianes de la Salud de los niños Artemiseños.
+
+## Propósito
+
+Facilitar que madres, padres y familiares puedan gestionar servicios administrativos y solicitar turnos desde sus teléfonos, reduciendo desplazamientos innecesarios al hospital.
+
+## Alcance de la versión inicial
+
+El portal está dirigido exclusivamente a pacientes y familias. No es un sistema interno para trabajadores ni sustituye la atención presencial o los servicios de urgencias.
+
+### 1. Turnos para consultas médicas
+
+| Especialidad | Día de atención | Cupos diarios |
+| --- | --- | ---: |
+| Oftalmología | Lunes a viernes | 5 |
+| Psiquiatría | Jueves | 5 |
+| Psicología | Martes | 3 |
+| Otorrinolaringología | Miércoles | 5 |
+| Dermatología | Miércoles | 5 |
+| Gastroenterología | Jueves | 5 |
+| Neurología | Viernes | 5 |
+| Inmunología | Viernes | 5 |
+| Fisiatría | Viernes | 5 |
+
+### 2. Turnos para exámenes complementarios
+
+| Examen | Día de atención | Cupos |
+| --- | --- | ---: |
+| Lámina periférica | Miércoles | 5 |
+| Hemograma con diferencial | Lunes, miércoles y viernes | 5 por día |
+| Eritrosedimentación | Miércoles | 5 |
+| Ultrasonido abdominal | Lunes a viernes | 5 por día |
+| Ultrasonido transfontanelar | Martes, miércoles y jueves | 5 por día |
+
+Los cupos son parámetros de planificación y no constituyen una garantía de disponibilidad. Las instrucciones de preparación se publicarán únicamente después de ser validadas por el servicio responsable.
+
+### 3. Archivo
+
+- **Solicitud de confección de historia clínica:** destinada únicamente a familias que declaren expresamente que el niño no tiene historia clínica. Se planifican seis turnos diarios de diez minutos, desde las 10:00 a. m. Los días de atención deben confirmarse institucionalmente.
+- **Solicitud de resumen de historia clínica:** plazo de referencia de 15 días hábiles y entrega presencial en el Departamento de Archivo. El procedimiento de solicitud y sus requisitos deberán validarse antes de habilitar el servicio.
+
+Si el niño ha estado ingresado en el hospital, se considera que ya tiene historia clínica. La referencia de fecha de nacimiento derivada de los primeros seis dígitos del carné de identidad no es un identificador único y nunca se utilizará como clave de autenticación.
+
+### 4. Consultar mis solicitudes
+
+El acceso será público y sin creación de cuentas. Cada trámite completado generará un código único de seguimiento y un comprobante para conservar. La consulta mostrará únicamente información administrativa mínima. El código no dará acceso a documentos clínicos.
+
+### 5. Soporte y retroalimentación
+
+- Consultas administrativas sobre trámites.
+- Quejas y reclamaciones.
+- Sugerencias.
+- Reconocimientos y agradecimientos.
+- Reporte de dificultades durante la atención o la gestión de turnos.
+- Solicitud de contacto institucional.
+- Encuesta voluntaria de satisfacción.
+- Consulta de reclamaciones anteriores mediante código de seguimiento.
+
+Cada comunicación tendrá un código de seguimiento y trazabilidad institucional. Este canal no es para urgencias médicas.
+
+## Reglas generales de turnos
+
+- El horizonte de planificación será de seis meses naturales.
+- La disponibilidad se calculará a partir de reglas configurables por servicio.
+- Cuando no exista un horario específico aprobado, las 8:00 a. m. serán la hora de referencia; no se inferirán intervalos ni horarios de cierre.
+- Solo se asignarán horas individuales cuando exista una agenda horaria aprobada.
+- La confección de historias clínicas tendrá los seis horarios de diez minutos descritos anteriormente, una vez confirmados sus días de atención.
+- Una reserva solo se considerará confirmada después de que el servidor acepte la operación y reserve el cupo de forma segura.
+- Se deberán prevenir reservas duplicadas y conservar el historial de cancelaciones y cambios.
+
+**Aviso obligatorio para los turnos:**
+
+> IMPORTANTE: La hora indicada corresponde al horario de referencia programado para su atención. Debido a las dificultades técnicas, materiales y organizativas que pueden presentarse como consecuencia de la situación actual del país, podrían producirse demoras en la prestación del servicio. Agradecemos su comprensión.
+
+## Privacidad y seguridad
+
+- El acceso público no exigirá cuenta, contraseña, teléfono ni correo electrónico.
+- No se almacenarán historias clínicas completas ni resultados clínicos en el portal público.
+- El repositorio público no contendrá datos personales, datos de pacientes, credenciales, claves, tokens ni documentos clínicos.
+- Cualquier índice administrativo interno de pacientes deberá mantenerse separado del portal público, contar con autorización institucional y aplicar controles de acceso, auditoría y revisión humana.
+- Los posibles duplicados se marcarán para revisión; nunca se fusionarán automáticamente registros dudosos.
+- La ausencia de un registro en un índice digital no significa que no exista una historia clínica física.
+- La entrega de documentos requerirá verificación presencial de identidad y representación conforme al procedimiento institucional.
+
+## Límites del servicio
+
+El portal no sustituye la evaluación médica, no ofrece interpretación automatizada de resultados ni permite acceder públicamente a historias clínicas. Ante una emergencia, la familia debe acudir al servicio de urgencias o solicitar asistencia de emergencia; no debe esperar respuesta del portal.
+
+## Principios de desarrollo
+
+- Diseño móvil primero, adaptable y de bajo consumo de datos.
+- Interfaz clara, accesible y de identidad institucional sobria.
+- Funcionamiento tolerante a conexiones inestables.
+- Coste nulo o muy bajo y tecnologías mantenibles.
+- Protección de datos desde el diseño.
+- Separación entre la experiencia pública y cualquier futura herramienta administrativa interna.
+- No habilitar operaciones reales con datos de pacientes hasta contar con autorización institucional y revisión de seguridad y privacidad.
+
+## Estado del proyecto
+
+Repositorio creado desde cero. Este documento define el alcance funcional inicial. La arquitectura, el stack tecnológico y la estructura de carpetas se decidirán y documentarán antes de implementar el backend y las reservas reales.
