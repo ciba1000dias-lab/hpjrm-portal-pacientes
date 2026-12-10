@@ -242,6 +242,28 @@ async function createAppointment(request, env) {
   }, 201);
 }
 
+
+async function lookupAppointment(db, code) {
+  if (!/^[A-F0-9]{32}$/.test(code)) return json({ error: "Código inválido." }, 400);
+  const codeHash = await sha256(code);
+  const row = await db.prepare(`
+    SELECT service_name_snapshot, appointment_date, reference_time, status,
+           instructions_snapshot, preparation_status_snapshot, created_at
+    FROM appointment_requests WHERE tracking_code_hash = ?
+  `).bind(codeHash).first();
+  if (!row) return json({ error: "No se encontró una solicitud con ese código." }, 404);
+  return json({
+    status: row.status,
+    service: row.service_name_snapshot,
+    date: row.appointment_date,
+    reference_time: row.reference_time,
+    instructions: row.instructions_snapshot,
+    preparation_status: row.preparation_status_snapshot,
+    received_at: row.created_at,
+    note: "Consulta administrativa. No contiene ni sustituye documentos clínicos.",
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
@@ -267,6 +289,11 @@ export default {
       if (url.pathname === "/api/appointments" && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         return cors(await createAppointment(request, env));
+      }
+      const trackingMatch = url.pathname.match(/^\\/api\\/requests\\/([A-Fa-f0-9]{32})$/);
+      if (trackingMatch && request.method === "GET") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await lookupAppointment(env.DB, trackingMatch[1].toUpperCase()));
       }
       return cors(json({ error: "Ruta no encontrada." }, 404));
     } catch {
