@@ -121,7 +121,7 @@ El archivo `index.html` contiene la primera interfaz navegable del portal: catá
 El esquema SQL es una base de diseño compatible con SQLite; todavía no está conectado a una base de datos ni desplegado. La selección definitiva del proveedor de backend se hará después de comprobar acceso, disponibilidad, coste y condiciones de operación desde Cuba.
 
 
-## Backend inicial (sin despliegue)
+## Backend inicial (entorno de pruebas desplegado)
 
 - `worker/src/index.js`: API inicial para salud del servicio, catálogo, calendario y creación de reservas.
 - `database/migrations/0001_initial.sql`: esquema relacional inicial.
@@ -130,4 +130,13 @@ El esquema SQL es una base de diseño compatible con SQLite; todavía no está c
 - El código de seguimiento se genera con aleatoriedad criptográfica y solo se conserva su hash; se devuelve una vez al confirmar.
 - La reserva se intenta con una única sentencia SQL condicional y claves de idempotencia.
 
-Este backend es código fuente inicial pendiente de pruebas automatizadas, vinculación a una D1 independiente, revisión de seguridad y despliegue controlado. No se han creado recursos Cloudflare ni se reciben solicitudes reales.
+Se creó una base D1 independiente llamada `hpjrm-portal-pacientes-dev` en la región de Europa occidental y se desplegó el Worker `hpjrm-portal-pacientes-api-dev` como entorno de pruebas. La base contiene 16 servicios y 26 reglas semanales; los 16 servicios están inactivos y hay cero reservas. El secreto de seguimiento está almacenado como secreto del Worker, no en el repositorio. La reserva pública permanece bloqueada mediante `PUBLIC_BOOKING_ENABLED=false`. No se han introducido datos reales de pacientes. La ejecución pública del endpoint todavía requiere prueba externa desde un navegador y revisión de seguridad antes de considerarse validada.
+
+
+### Endpoint de pruebas
+
+- API: https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev
+- Comprobación: `GET /api/health`
+- Catálogo: `GET /api/services`
+- Calendario: `GET /api/calendar?service=ID&from=AAAA-MM-DD&to=AAAA-MM-DD`
+- Las reservas responden con error 503 mientras el interruptor de publicación permanezca desactivado.
