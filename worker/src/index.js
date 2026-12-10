@@ -1,0 +1,234 @@
+const json = (data, status = 200, extraHeaders = {}) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      ...extraHeaders,
+    },
+  });
+
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, idempotency-key",
+};
+
+function isoDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+function parseDate(value) {
+  if (!isoDate(value)) return null;
+  const d = new Date(value + "T12:00:00.000Z");
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
+}
+function addDays(date, amount) {
+  const d = new Date(date);
+  d.setUTCDate(d.getUTCDate() + amount);
+  return d;
+}
+function randomCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function cors(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(corsHeaders)) headers.set(k, v);
+  return new Response(response.body, { status: response.status, headers });
+}
+function dateWindow(url) {
+  const today = new Date();
+  const start = url.searchParams.get("from") || today.toISOString().slice(0, 10);
+  const end = url.searchParams.get("to") || new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, 0)).toISOString().slice(0, 10);
+  const a = parseDate(start), b = parseDate(end);
+  if (!a || !b || b < a || (b - a) / 86400000 > 184) return null;
+  return { start, end };
+}
+
+async function listServices(db) {
+  return db.prepare(`
+    SELECT id, name, category, reference_time, schedule_mode, public_description,
+           family_instructions, preparation_status
+    FROM service_catalog
+    WHERE active = 1
+    ORDER BY sort_order, name
+  `).all();
+}
+
+async function calendar(db, serviceId, from, to) {
+  const service = await db.prepare(`
+    SELECT id, name, active, reference_time, schedule_mode
+    FROM service_catalog WHERE id = ?
+  `).bind(serviceId).first();
+
+  if (!service || !service.active) {
+    return { service_id: serviceId, dates: [], message: "Agenda no publicada." };
+  }
+
+  const [rules, closures, counts] = await Promise.all([
+    db.prepare(`
+      SELECT weekday, capacity FROM service_schedule_rules
+      WHERE service_id = ? AND enabled = 1
+        AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)
+    `).bind(serviceId, to, from).all(),
+    db.prepare(`
+      SELECT closed_date FROM service_closures
+      WHERE service_id = ? AND closed_date BETWEEN ? AND ?
+    `).bind(serviceId, from, to).all(),
+    db.prepare(`
+      SELECT appointment_date, COUNT(*) AS used
+      FROM appointment_requests
+      WHERE service_id = ? AND appointment_date BETWEEN ? AND ?
+        AND status = 'confirmed'
+      GROUP BY appointment_date
+    `).bind(serviceId, from, to).all(),
+  ]);
+
+  const ruleMap = new Map((rules.results || []).map((r) => [r.weekday, r.capacity]));
+  const closed = new Set((closures.results || []).map((r) => r.closed_date));
+  const used = new Map((counts.results || []).map((r) => [r.appointment_date, r.used]));
+  const dates = [];
+  for (let d = parseDate(from), last = parseDate(to); d <= last; d = addDays(d, 1)) {
+    const date = d.toISOString().slice(0, 10);
+    const weekday = d.getUTCDay() === 0 ? 7 : d.getUTCDay();
+    const capacity = ruleMap.get(weekday);
+    if (!capacity || closed.has(date)) {
+      dates.push({ date, status: "unavailable" });
+      continue;
+    }
+    const remaining = Math.max(0, capacity - (used.get(date) || 0));
+    dates.push({
+      date,
+      status: remaining === 0 ? "full" : remaining <= 2 ? "few" : "available",
+      remaining,
+      reference_time: service.reference_time,
+      schedule_mode: service.schedule_mode,
+    });
+  }
+  return { service_id: serviceId, dates };
+}
+
+async function createAppointment(request, env) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.service_id !== "string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !parseDate(body.date)) {
+    return json({ error: "Solicitud incompleta o inválida." }, 400);
+  }
+
+  const idempotencyKey = request.headers.get("idempotency-key");
+  if (!idempotencyKey || !/^[a-zA-Z0-9_-]{16,100}$/.test(idempotencyKey)) {
+    return json({ error: "Falta una clave de solicitud válida. Intente nuevamente." }, 400);
+  }
+
+  const service = await env.DB.prepare(`
+    SELECT id, name, active, reference_time, schedule_mode, public_description,
+           family_instructions, preparation_status
+    FROM service_catalog WHERE id = ?
+  `).bind(body.service_id).first();
+  if (!service || !service.active) return json({ error: "Este servicio aún no tiene agenda publicada." }, 409);
+
+  const id = crypto.randomUUID();
+  const code = randomCode();
+  const codeHash = await sha256(code);
+  const weekdayDate = parseDate(body.date);
+  const weekday = weekdayDate.getUTCDay() === 0 ? 7 : weekdayDate.getUTCDay();
+  const rule = await env.DB.prepare(`
+    SELECT capacity FROM service_schedule_rules
+    WHERE service_id = ? AND weekday = ? AND enabled = 1
+      AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)
+    ORDER BY starts_on DESC LIMIT 1
+  `).bind(service.id, weekday, body.date, body.date).first();
+
+  if (!rule) return json({ error: "No existe agenda publicada para esa fecha." }, 409);
+  const closure = await env.DB.prepare(`
+    SELECT 1 AS closed FROM service_closures
+    WHERE service_id = ? AND closed_date = ?
+  `).bind(service.id, body.date).first();
+  if (closure) return json({ error: "El servicio no atenderá en la fecha seleccionada." }, 409);
+
+  const existing = await env.DB.prepare(`
+    SELECT id, appointment_date, service_name_snapshot
+    FROM appointment_requests WHERE idempotency_key = ?
+  `).bind(await sha256(idempotencyKey)).first();
+  if (existing) {
+    return json({ status: "already_processed", tracking_code: null, appointment: existing }, 200);
+  }
+
+  // Una sola sentencia INSERT...SELECT condiciona la reserva al cupo restante.
+  // El índice UNIQUE de idempotencia impide que un reintento cree otra reserva.
+  const result = await env.DB.prepare(`
+    INSERT INTO appointment_requests
+      (id, service_id, appointment_date, reference_time, status,
+       tracking_code_hash, idempotency_key, service_name_snapshot,
+       instructions_snapshot, preparation_status_snapshot)
+    SELECT ?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?
+    WHERE (
+      SELECT COUNT(*) FROM appointment_requests
+      WHERE service_id = ? AND appointment_date = ? AND status = 'confirmed'
+    ) < ?
+      AND NOT EXISTS (
+        SELECT 1 FROM appointment_requests WHERE idempotency_key = ?
+      )
+  `).bind(
+    id, service.id, body.date, service.reference_time, codeHash,
+    await sha256(idempotencyKey), service.name,
+    service.family_instructions || service.public_description || "",
+    service.preparation_status, service.id, body.date, rule.capacity,
+    await sha256(idempotencyKey)
+  ).run();
+
+  if (!result.success || result.meta?.changes !== 1) {
+    return json({ error: "El cupo ya no está disponible o la solicitud ya fue procesada. Actualice la agenda." }, 409);
+  }
+
+  return json({
+    status: "confirmed",
+    tracking_code: code,
+    appointment: {
+      service: service.name,
+      date: body.date,
+      reference_time: service.reference_time,
+      instructions: service.family_instructions || service.public_description || "",
+      preparation_status: service.preparation_status,
+    },
+    message: "Conserve este código. Se muestra una sola vez.",
+  }, 201);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
+    const url = new URL(request.url);
+    try {
+      if (url.pathname === "/api/health" && request.method === "GET") {
+        return cors(json({ status: "ok", mode: env.APP_MODE || "unconfigured" }));
+      }
+      if (url.pathname === "/api/services" && request.method === "GET") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        const result = await listServices(env.DB);
+        return cors(json(result.results || []));
+      }
+      if (url.pathname === "/api/calendar" && request.method === "GET") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        const serviceId = url.searchParams.get("service");
+        const window = dateWindow(url);
+        if (!serviceId || !/^[a-z0-9-]{2,40}$/.test(serviceId) || !window) {
+          return cors(json({ error: "Parámetros de calendario inválidos." }, 400));
+        }
+        return cors(json(await calendar(env.DB, serviceId, window.start, window.end)));
+      }
+      if (url.pathname === "/api/appointments" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await createAppointment(request, env));
+      }
+      return cors(json({ error: "Ruta no encontrada." }, 404));
+    } catch {
+      return cors(json({ error: "No se pudo completar la operación. Intente nuevamente." }, 500));
+    }
+  },
+};
