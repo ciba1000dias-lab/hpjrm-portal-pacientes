@@ -317,12 +317,12 @@ export default {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         return cors(await createArchiveSummary(request, env, ctx));
       }
-      const manageMatch=url.pathname.match(/^\\/api\\/requests\\/([A-Fa-f0-9]{32})\\/(cancel|reschedule)$/);
+      const manageMatch=url.pathname.match(/^\/api\/requests\/([A-Fa-f0-9]{32})\\/(cancel|reschedule)$/);
       if (manageMatch && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         return cors(await manageAppointment(request,env,manageMatch[1].toUpperCase(),manageMatch[2]));
       }
-      const trackingMatch = url.pathname.match(/^\\/api\\/requests\\/([A-Fa-f0-9]{32})$/);
+      const trackingMatch = url.pathname.match(/^\/api\/requests\/([A-Fa-f0-9]{32})$/);
       if (trackingMatch && request.method === "GET") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         const archive=await lookupFamilyRequest(env.DB,trackingMatch[1].toUpperCase());
