@@ -253,6 +253,8 @@ export async function createPrivateAppointment(request, env, ctx) {
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
     await saveAppointmentPrivateData(env,id,body,chatId);
+    await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'appointment_created','appointment',?,'success')")
+      .bind(crypto.randomUUID(),codeHash,id).run();
     if (channel==="telegram") {
       await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
     }
@@ -298,6 +300,8 @@ export async function createArchiveSummary(request, env, ctx) {
   if (channel==="telegram") await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
   await env.DB.prepare(`INSERT INTO notification_outbox(id,archive_request_id,notification_type,channel,status,scheduled_at)
     VALUES(?,?,'confirmation',?,'queued',CURRENT_TIMESTAMP)`).bind(crypto.randomUUID(),id,channel).run();
+  await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'archive_summary_requested','archive_request',?,'success')")
+    .bind(crypto.randomUUID(),trackingHash,id).run();
   if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env)); else await processNotificationOutbox(env);
   return new Response(JSON.stringify({status:"pending_review",tracking_code:tracking,message:"Solicitud recibida. Archivo debe comprobar la disponibilidad de la historia clínica; esta comunicación no constituye aprobación."}),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
@@ -332,7 +336,8 @@ export async function manageAppointment(request,env,code,action,ctx) {
     await env.DB.batch([
       env.DB.prepare("UPDATE appointment_requests SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='confirmed'").bind(row.id),
       env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id),
-      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel)
+      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
+      env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'appointment_cancelled','appointment',?,'success')").bind(crypto.randomUUID(),hash,row.id)
     ]);
     if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env));
     return new Response(JSON.stringify({status:"cancelled",message:"El turno fue cancelado."}),{headers:{"content-type":"application/json"}});
@@ -352,7 +357,8 @@ export async function manageAppointment(request,env,code,action,ctx) {
     if(!update.success||update.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
     await env.DB.batch([
       env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
-      env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id)
+      env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id),
+      env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'appointment_rescheduled','appointment',?,'success')").bind(crypto.randomUUID(),hash,row.id)
     ]);
     if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env));
     return new Response(JSON.stringify({status:"confirmed",date:next,message:"Turno reprogramado. Se enviará una nueva confirmación por el canal elegido."}),{headers:{"content-type":"application/json"}});
