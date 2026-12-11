@@ -92,8 +92,8 @@ export async function telegramLinkStatus(url, env) {
   const code=url.searchParams.get("code")||"";
   if (!/^[A-Fa-f0-9-]{32,36}$/.test(code)) return new Response(JSON.stringify({error:"Código inválido."}),{status:400,headers:{"content-type":"application/json"}});
   const hash=await sha256(code);
-  const row=await env.DB.prepare("SELECT chat_id,expires_at,consumed_at FROM telegram_link_tokens WHERE token_hash=?").bind(hash).first();
-  return new Response(JSON.stringify({linked:!!row?.chat_id && !row?.consumed_at,expired:!row || row.expires_at <= new Date().toISOString().replace("T"," ").slice(0,19)}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  const row=await env.DB.prepare("SELECT chat_id,expires_at,consumed_at,(expires_at>CURRENT_TIMESTAMP) AS valid FROM telegram_link_tokens WHERE token_hash=?").bind(hash).first();
+  return new Response(JSON.stringify({linked:!!row?.chat_id && !row?.consumed_at && !!row?.valid,expired:!row || !row.valid}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
 export async function saveAppointmentPrivateData(env, appointmentId, body, chatId) {
   const payload={
@@ -124,7 +124,7 @@ function htmlEscape(s) {
 async function deliver(env, row) {
   const appointment=await env.DB.prepare(`SELECT a.id,a.status,a.appointment_date,a.reference_time,a.service_name_snapshot,
     p.encrypted_payload FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.id=?`).bind(row.appointment_id).first();
-  if (!appointment || appointment.status!=="confirmed") {
+  if (!appointment || (appointment.status!=="confirmed" && row.notification_type!=="cancelled")) {
     await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run();
     return;
   }
@@ -133,8 +133,10 @@ async function deliver(env, row) {
   const date=htmlEscape(appointment.appointment_date);
   const time=htmlEscape(appointment.reference_time||"08:00");
   const reminder=row.notification_type==="reminder";
-  const subject=reminder?"Recordatorio de turno · HPJRM":"Turno confirmado · HPJRM";
-  const text=(reminder?"Le recordamos que mañana tiene un turno en el HPJRM.":"Su turno ha sido confirmado en el HPJRM.")+
+  const cancelled=row.notification_type==="cancelled";
+  const rescheduled=row.notification_type==="rescheduled";
+  const subject=cancelled?"Turno cancelado · HPJRM":rescheduled?"Turno reprogramado · HPJRM":reminder?"Recordatorio de turno · HPJRM":"Turno confirmado · HPJRM";
+  const text=(cancelled?"Su turno ha sido cancelado.":rescheduled?"Su turno ha sido reprogramado.":reminder?"Le recordamos que mañana tiene un turno en el HPJRM.":"Su turno ha sido confirmado en el HPJRM.")+
     "\nServicio: "+appointment.service_name_snapshot+"\nFecha: "+appointment.appointment_date+
     "\nHora de referencia: "+(appointment.reference_time||"08:00")+
     "\nLa hora indicada es de referencia y pueden producirse demoras por dificultades técnicas, materiales u organizativas.";
@@ -155,12 +157,12 @@ async function deliver(env, row) {
 }
 export async function processNotificationOutbox(env) {
   if (!env.DB) return;
-  const due=await env.DB.prepare(`SELECT id,appointment_id,notification_type,channel FROM notification_outbox
+  const due=await env.DB.prepare(`SELECT id,appointment_id,archive_request_id,notification_type,channel FROM notification_outbox
     WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4
     ORDER BY scheduled_at LIMIT 30`).all();
   for (const row of due.results||[]) {
     await env.DB.prepare("UPDATE notification_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed')").bind(row.id).run();
-    try { await deliver(env,row); }
+    try { if (row.archive_request_id) await deliverArchive(env,row); else await deliver(env,row); }
     catch (error) {
       await env.DB.prepare(`UPDATE notification_outbox SET status='failed',attempt_count=attempt_count+1,
         last_error_code=?,scheduled_at=datetime('now','+30 minutes') WHERE id=?`)
@@ -169,15 +171,21 @@ export async function processNotificationOutbox(env) {
   }
 }
 export async function scheduleTomorrowReminders(env) {
-  const tomorrow=await env.DB.prepare("SELECT date('now','+1 day') AS d").first();
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const get=t=>parts.find(p=>p.type===t)?.value;
+  const today=new Date(Date.UTC(Number(get("year")),Number(get("month"))-1,Number(get("day"))));
+  today.setUTCDate(today.getUTCDate()+1);
+  const tomorrow=today.toISOString().slice(0,10);
   const rows=await env.DB.prepare(`SELECT a.id,p.encrypted_payload FROM appointment_requests a
     JOIN appointment_private_data p ON p.appointment_id=a.id
-    WHERE a.status='confirmed' AND a.appointment_date=?`).bind(tomorrow.d).all();
+    WHERE a.status='confirmed' AND a.appointment_date=?`).bind(tomorrow).all();
   for (const row of rows.results||[]) {
     const payload=await decryptPrivatePayload(env,row.encrypted_payload);
-    await env.DB.prepare(`INSERT OR IGNORE INTO notification_outbox
+    await env.DB.prepare(`INSERT INTO notification_outbox
       (id,appointment_id,notification_type,channel,status,scheduled_at)
-      VALUES(?,?,'reminder',?,'queued',CURRENT_TIMESTAMP)`)
+      VALUES(?,?,'reminder',?,'queued',CURRENT_TIMESTAMP)
+      ON CONFLICT(appointment_id,notification_type) DO UPDATE SET
+      status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0,last_error_code=NULL`)
       .bind(crypto.randomUUID(),row.id,payload.contact.channel).run();
   }
 }
