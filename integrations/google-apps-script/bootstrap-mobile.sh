@@ -26,7 +26,9 @@ if [ -f .clasp.json ]; then
   echo "Ya existe .clasp.json. No se creará otro proyecto para evitar duplicados."
   exit 1
 fi
+cp integrations/google-apps-script/appsscript.json "$RUNNER_TEMP/hpjrm-appsscript.json"
 clasp create-script --title "$TITLE" --type standalone --rootDir integrations/google-apps-script
+cp "$RUNNER_TEMP/hpjrm-appsscript.json" integrations/google-apps-script/appsscript.json
 
 echo
 echo "Ahora se solicitará la autorización específica de Gmail y de identidad de cuenta."
