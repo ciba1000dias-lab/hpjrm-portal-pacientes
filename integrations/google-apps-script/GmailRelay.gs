@@ -29,7 +29,7 @@ function doPost(e) {
     const subject = String(data.subject || "").trim();
     const text = String(data.text || "");
     const html = String(data.html || "");
-    if (!/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]{2,}$/.test(to) ||
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to) ||
         to.length > 254 || !subject || subject.length > 180 ||
         !text || text.length > 20000 || html.length > 50000) {
       return jsonOutput({ ok: false, error: "INVALID_MESSAGE" });
