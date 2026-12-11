@@ -43,7 +43,24 @@ El bot no puede iniciar conversaciones con usuarios que nunca lo han iniciado. E
 
 ## Dependencias de infraestructura
 
-Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`. Variables no secretas: `TELEGRAM_BOT_USERNAME`, `EMAIL_FROM`, `PUBLIC_ORIGIN`. El envío de correo requiere dominio habilitado y binding de Cloudflare Email Sending (o proveedor transaccional autorizado). Los recordatorios requieren un Cron Trigger. No almacenar secretos en GitHub.
+Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GMAIL_RELAY_SECRET`. Variables no secretas: `TELEGRAM_BOT_USERNAME`, `EMAIL_FROM=docenciahpjrm@gmail.com`, `GMAIL_RELAY_URL`, `PUBLIC_ORIGIN`. El correo se enviará mediante el puente de Google Apps Script ubicado en `integrations/google-apps-script/GmailRelay.gs`. El puente debe desplegarse como aplicación web ejecutada por la cuenta institucional y validar un secreto compartido. Nunca guardar el secreto en GitHub.
+
+### Configuración del puente Gmail
+
+1. Abrir Google Apps Script con la cuenta `docenciahpjrm@gmail.com`.
+2. Crear un proyecto nuevo y copiar el contenido de `integrations/google-apps-script/GmailRelay.gs` en el archivo `Code.gs`.
+3. En Configuración del proyecto > Propiedades de secuencia, crear:
+   - `HPJRM_RELAY_SECRET`: secreto aleatorio de al menos 32 bytes, idéntico al secreto del Worker.
+   - `HPJRM_EXPECTED_SENDER`: `docenciahpjrm@gmail.com`.
+4. En el proyecto, ejecutar una vez la función `doPost) no es necesario; autorizar los permisos de Gmail al implementar/ejecutar la aplicación.
+5. Implementar > Nueva implementación > Aplicación web:
+   - Ejecutar como: yo (`docenciahpjrm@gmail.com`).
+   - Quién tiene acceso: cualquiera, si la política de Google lo permite. El secreto compartido es obligatorio porque el Worker debe poder invocarla sin iniciar sesión.
+6. Copiar la URL terminada en `/exec` y configurarla como `GMAIL_RELAY_URL` en el Worker.
+7. Guardar el mismo secreto como secreto `GMAIL_RELAY_SECRET) en Cloudflare y establecer `EMAIL_FROM=docenciahpjrm@gmail.com`.
+8. Probar primero con un correo de prueba controlado. No activar reservas públicas hasta comprobar recepción, remitente, filtros y reintentos.
+
+El puente no acepta direcciones de remitente arbitrarias: comprueba que la implementación se ejecute bajo la cuenta institucional y que el remitente solicitado coincida con ella. No registra cuerpos, destinatarios ni datos personales. El alias `docenciahpjrm+informatizacion_institucional@gmail.com` se reserva como destino de avisos institucionales (por ejemplo, solicitudes de Soporte), no como cuenta independiente. La recepción de solicitudes de Soporte aún requiere implementar el formulario y su endpoint; esta integración solo deja preparado el canal de correo.
 
 ## Estado de implementación · staging
 
@@ -53,7 +70,7 @@ Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKE
 - Cron horario configurado para procesar la cola y generar recordatorios del día anterior.
 - PUBLIC_BOOKING_ENABLED=false: las solicitudes públicas siguen bloqueadas.
 - El Worker aún no tiene configurado un bot institucional (faltan token y nombre de usuario de Telegram).
-- El entorno Cloudflare consultado no tiene zonas DNS asociadas; por tanto, no se ha podido habilitar un dominio remitente de Email Sending. Cloudflare exige un dominio en su DNS y el plan Workers Free solo permite enviar a destinatarios previamente verificados; para enviar a familias se necesitará un plan compatible o un proveedor transaccional externo, además de un dominio remitente autorizado.
+- Se añadió al código del Worker el adaptador para enviar correos mediante Google Apps Script. El puente debe copiarse, desplegarse y autorizarse desde la cuenta institucional; aún faltan su URL y el secreto compartido en Cloudflare. El correo no está operativo hasta completar esa configuración y una prueba real controlada.
 - Falta una interfaz de revisión interna protegida para que Archivo apruebe/rechace resúmenes. No se creará un endpoint administrativo público.
 - La base D1 de desarrollo está ubicada en Europa occidental (WEUR). No introducir datos reales de pacientes hasta que la institución autorice el tratamiento y se revise la transferencia internacional y el marco de protección de datos.
 
