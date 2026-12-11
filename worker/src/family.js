@@ -281,7 +281,7 @@ export async function createArchiveSummary(request, env, ctx) {
   if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const idemHash=await sha256(idem);
   const prior=await env.DB.prepare("SELECT id FROM archive_requests WHERE idempotency_key=?").bind(idemHash).first();
-  if (prior) return new Response(JSON.stringify({status:"pending_review",message:"Solicitud ya recibida."}),{headers:{"content-type":"application/json"}});
+  if (prior) return new Response(JSON.stringify({status:"pending_review",tracking_code:await hmacCode(env.TRACKING_SECRET,idem),message:"Solicitud ya recibida."}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
   let chatId=null;
   if (channel==="telegram") {
     const token=body.contact.telegram_link_code||"";
@@ -317,7 +317,7 @@ async function deliverArchive(env,row) {
   }
   await env.DB.prepare("UPDATE notification_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=?").bind(row.id).run();
 }
-export async function manageAppointment(request,env,code,action) {
+export async function manageAppointment(request,env,code,action,ctx) {
   if (!/^[A-F0-9]{32}$/.test(code)) return new Response(JSON.stringify({error:"Código inválido."}),{status:400,headers:{"content-type":"application/json"}});
   const body=await request.json().catch(()=>null);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(body?.birth_date||"")) return new Response(JSON.stringify({error:"Indique la fecha de nacimiento para verificar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
@@ -334,6 +334,7 @@ export async function manageAppointment(request,env,code,action) {
       env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id),
       env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel)
     ]);
+    if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env));
     return new Response(JSON.stringify({status:"cancelled",message:"El turno fue cancelado."}),{headers:{"content-type":"application/json"}});
   }
   if (action==="reschedule") {
@@ -353,6 +354,7 @@ export async function manageAppointment(request,env,code,action) {
       env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
       env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id)
     ]);
+    if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env));
     return new Response(JSON.stringify({status:"confirmed",date:next,message:"Turno reprogramado. Se enviará una nueva confirmación por el canal elegido."}),{headers:{"content-type":"application/json"}});
   }
   return new Response(JSON.stringify({error:"Acción no válida."}),{status:400,headers:{"content-type":"application/json"}});
