@@ -52,12 +52,12 @@ Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKE
 3. En Configuración del proyecto > Propiedades de secuencia, crear:
    - `HPJRM_RELAY_SECRET`: secreto aleatorio de al menos 32 bytes, idéntico al secreto del Worker.
    - `HPJRM_EXPECTED_SENDER`: `docenciahpjrm@gmail.com`.
-4. En el proyecto, ejecutar una vez la función `doPost) no es necesario; autorizar los permisos de Gmail al implementar/ejecutar la aplicación.
+4. En el proyecto, ejecutar una vez la función No es necesario ejecutar `doPost` manualmente;; autorizar los permisos de Gmail al implementar/ejecutar la aplicación.
 5. Implementar > Nueva implementación > Aplicación web:
    - Ejecutar como: yo (`docenciahpjrm@gmail.com`).
    - Quién tiene acceso: cualquiera, si la política de Google lo permite. El secreto compartido es obligatorio porque el Worker debe poder invocarla sin iniciar sesión.
 6. Copiar la URL terminada en `/exec` y configurarla como `GMAIL_RELAY_URL` en el Worker.
-7. Guardar el mismo secreto como secreto `GMAIL_RELAY_SECRET) en Cloudflare y establecer `EMAIL_FROM=docenciahpjrm@gmail.com`.
+7. Guardar el mismo secreto como secreto `GMAIL_RELAY_SECRET` en Cloudflare y establecer `EMAIL_FROM=docenciahpjrm@gmail.com`.
 8. Probar primero con un correo de prueba controlado. No activar reservas públicas hasta comprobar recepción, remitente, filtros y reintentos.
 
 El puente no acepta direcciones de remitente arbitrarias: comprueba que la implementación se ejecute bajo la cuenta institucional y que el remitente solicitado coincida con ella. No registra cuerpos, destinatarios ni datos personales. El alias `docenciahpjrm+informatizacion_institucional@gmail.com` se reserva como destino de avisos institucionales (por ejemplo, solicitudes de Soporte), no como cuenta independiente. La recepción de solicitudes de Soporte aún requiere implementar el formulario y su endpoint; esta integración solo deja preparado el canal de correo.
