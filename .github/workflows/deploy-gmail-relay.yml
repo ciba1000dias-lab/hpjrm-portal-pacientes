@@ -1,0 +1,57 @@
+name: Deploy Gmail relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Rama que contiene el código del puente Gmail'
+        required: true
+        default: 'feat/solicitudes-notificaciones-seguras'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hpjrm-gmail-relay-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || 'feat/solicitudes-notificaciones-seguras' }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install clasp
+        run: npm install --global @google/clasp
+
+      - name: Configure Google authorization
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+        run: |
+          test -n "$CLASP_CREDENTIALS" || { echo "Missing CLASP_CREDENTIALS secret"; exit 1; }
+          test -n "$GAS_SCRIPT_ID" || { echo "Missing GAS_SCRIPT_ID secret"; exit 1; }
+          mkdir -p "$HOME"
+          printf '%s' "$CLASP_CREDENTIALS" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          printf '{"scriptId":"%s","rootDir":"integrations/google-apps-script"}\n' "$GAS_SCRIPT_ID" > .clasp.json
+
+      - name: Push source to Apps Script
+        run: clasp push --force
+
+      - name: Create web-app deployment
+        run: |
+          echo "Creating a new web-app deployment..."
+          clasp create-deployment --description "HPJRM Gmail relay - automated deployment"
+          echo "Registered deployments (copy the Web app URL ending in /exec):"
+          clasp deployments
+          echo "Deployment command finished. Review the deployment output above and copy the Web app URL/ID."
