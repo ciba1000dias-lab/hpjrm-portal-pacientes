@@ -321,7 +321,7 @@ export default {
       const manageMatch=manageParts.length===5 && manageParts[1]==="api" && manageParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(manageParts[3]) && ["cancel","reschedule"].includes(manageParts[4]) ? [null,manageParts[3],manageParts[4]] : null;
       if (manageMatch && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
-        return cors(await manageAppointment(request,env,manageMatch[1].toUpperCase(),manageMatch[2]));
+        return cors(await manageAppointment(request,env,manageMatch[1].toUpperCase(),manageMatch[2],ctx));
       }
       const trackingParts=url.pathname.split("/");
       const trackingMatch=trackingParts.length===4 && trackingParts[1]==="api" && trackingParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(trackingParts[3]) ? [null,trackingParts[3]] : null;
