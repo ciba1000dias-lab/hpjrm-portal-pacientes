@@ -63,27 +63,6 @@ CREATE TABLE IF NOT EXISTS telegram_link_tokens (
 CREATE INDEX IF NOT EXISTS idx_telegram_link_expiry
   ON telegram_link_tokens(expires_at);
 
--- Solicitudes de resumen de historia clínica: no son turnos automáticos.
--- El plazo de 15 días hábiles comienza solo al aprobar Archivo.
-CREATE TABLE IF NOT EXISTS archive_requests (
-  id TEXT PRIMARY KEY,
-  request_type TEXT NOT NULL CHECK (request_type IN ('summary_hc','new_hc')),
-  status TEXT NOT NULL DEFAULT 'pending_review'
-    CHECK (status IN ('pending_review','approved','rejected','in_progress','ready_for_pickup','completed','cancelled')),
-  tracking_code_hash TEXT NOT NULL UNIQUE,
-  idempotency_key TEXT NOT NULL UNIQUE,
-  encrypted_payload TEXT NOT NULL,
-  requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  reviewed_at TEXT,
-  approved_at TEXT,
-  due_date TEXT,
-  decision_note_public TEXT,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS idx_archive_requests_status
-  ON archive_requests(request_type, status, requested_at);
-
 -- Auditoría sin copiar datos personales ni contenido clínico.
 CREATE TABLE IF NOT EXISTS access_audit (
   id TEXT PRIMARY KEY,
