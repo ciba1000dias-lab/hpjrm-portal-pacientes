@@ -122,6 +122,27 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
 function htmlEscape(s) {
   return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+async function sendInstitutionalEmail(env, message) {
+  if (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "docenciahpjrm@gmail.com") {
+    throw new Error("GMAIL_RELAY_NOT_CONFIGURED");
+  }
+  const endpoint = new URL(env.GMAIL_RELAY_URL);
+  if (endpoint.protocol !== "https:") throw new Error("GMAIL_RELAY_URL_MUST_USE_HTTPS");
+  const response = await fetch(endpoint.toString(), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      secret: env.GMAIL_RELAY_SECRET,
+      from: env.EMAIL_FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html || ""
+    })
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result?.ok !== true) throw new Error("GMAIL_RELAY_DELIVERY_FAILED");
+}
 async function deliver(env, row) {
   const appointment=await env.DB.prepare(`SELECT a.id,a.status,a.appointment_date,a.reference_time,a.service_name_snapshot,
     p.encrypted_payload FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.id=?`).bind(row.appointment_id).first();
@@ -143,9 +164,13 @@ async function deliver(env, row) {
     (reminder?"":"\nCódigo de seguimiento: "+(payload.tracking_code||""))+
     "\nLa hora indicada es de referencia y pueden producirse demoras por dificultades técnicas, materiales u organizativas.";
   if (row.channel==="email") {
-    if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
-    await env.EMAIL.send({from:env.EMAIL_FROM,to:payload.contact.email,subject,text,
-      html:"<h2>"+htmlEscape(subject)+"</h2><p>"+htmlEscape(text).replace(/\\n/g,"<br>")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
+    if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
+    await sendInstitutionalEmail(env, {
+      to: payload.contact.email,
+      subject,
+      text,
+      html: "<h2>"+htmlEscape(subject)+"</h2><p>"+htmlEscape(text).replace(/\\n/g,"<br>")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"
+    });
   } else {
     if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
     const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
@@ -221,7 +246,7 @@ export async function createPrivateAppointment(request, env, ctx) {
   if (validation) return new Response(JSON.stringify({error:validation}),{status:400,headers:{"content-type":"application/json"}});
   if (!env.PII_ENCRYPTION_KEY) return new Response(JSON.stringify({error:"El sistema de protección de datos aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const channel=body.contact.channel;
-  if (channel==="email" && (!env.EMAIL || !env.EMAIL_FROM)) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  if (channel==="email" && (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "docenciahpjrm@gmail.com")) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   if (body.date<today) return new Response(JSON.stringify({error:"No se puede reservar una fecha pasada."}),{status:400,headers:{"content-type":"application/json"}});
@@ -281,7 +306,7 @@ export async function createArchiveSummary(request, env, ctx) {
   if (validation) return new Response(JSON.stringify({error:validation}),{status:400,headers:{"content-type":"application/json"}});
   if (!env.PII_ENCRYPTION_KEY) return new Response(JSON.stringify({error:"El sistema de protección de datos aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const channel=body.contact.channel;
-  if (channel==="email" && (!env.EMAIL || !env.EMAIL_FROM)) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  if (channel==="email" && (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "docenciahpjrm@gmail.com")) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const idemHash=await sha256(idem);
   const prior=await env.DB.prepare("SELECT id FROM archive_requests WHERE idempotency_key=?").bind(idemHash).first();
@@ -320,8 +345,13 @@ async function deliverArchive(env,row) {
   const subject="Solicitud recibida · Archivo HPJRM";
   const text="Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo. Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.\nCódigo de seguimiento: "+(payload.tracking_code||"");
   if (row.channel==="email") {
-    if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
-    await env.EMAIL.send({from:env.EMAIL_FROM,to:payload.contact.email,subject,text,html:"<h2>Solicitud recibida</h2><p>Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo.</p><p>Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.</p><p><b>Código de seguimiento:</b> "+htmlEscape(payload.tracking_code||"")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
+    if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
+    await sendInstitutionalEmail(env, {
+      to: payload.contact.email,
+      subject,
+      text,
+      html: "<h2>Solicitud recibida</h2><p>Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo.</p><p>Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.</p><p><b>Código de seguimiento:</b> "+htmlEscape(payload.tracking_code||"")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"
+    });
   } else {
     if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
     const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text})});
