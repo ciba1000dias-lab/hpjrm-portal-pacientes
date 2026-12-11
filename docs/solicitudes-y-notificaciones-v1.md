@@ -45,6 +45,16 @@ El bot no puede iniciar conversaciones con usuarios que nunca lo han iniciado. E
 
 Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`. Variables no secretas: `TELEGRAM_BOT_USERNAME`, `EMAIL_FROM`, `PUBLIC_ORIGIN`. El envío de correo requiere dominio habilitado y binding de Cloudflare Email Sending (o proveedor transaccional autorizado). Los recordatorios requieren un Cron Trigger. No almacenar secretos en GitHub.
 
-## Estado
+## Estado de implementación · staging
 
-Este documento y la migración describen el siguiente incremento de implementación. La migración debe aplicarse primero a la base de staging y verificarse antes de desplegar código que dependa de sus tablas. No es autorización para producción.
+- Migración 0003_family_notifications.sql aplicada a D1 de desarrollo.
+- Worker de staging actualizado con módulos de solicitudes privadas, Telegram, seguimiento, cancelación/reprogramación y cola de notificaciones.
+- Secreto de cifrado de datos personales creado en Cloudflare; la clave no se almacena en el repositorio.
+- Cron horario configurado para procesar la cola y generar recordatorios del día anterior.
+- PUBLIC_BOOKING_ENABLED=false: las solicitudes públicas siguen bloqueadas.
+- El Worker aún no tiene configurado un bot institucional (faltan token y nombre de usuario de Telegram).
+- El entorno Cloudflare consultado no tiene zonas DNS asociadas; por tanto, no se ha podido habilitar un dominio remitente de Email Sending.
+- Falta una interfaz de revisión interna protegida para que Archivo apruebe/rechace resúmenes. No se creará un endpoint administrativo público.
+- La base D1 de desarrollo está ubicada en Europa occidental (WEUR). No introducir datos reales de pacientes hasta que la institución autorice el tratamiento y se revise la transferencia internacional y el marco de protección de datos.
+
+Este estado no equivale a producción ni autoriza a recoger información real.
