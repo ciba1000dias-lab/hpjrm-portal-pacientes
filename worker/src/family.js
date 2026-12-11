@@ -294,11 +294,17 @@ export async function createArchiveSummary(request, env, ctx) {
     if (!linked?.chat_id) return new Response(JSON.stringify({error:"Vincule primero su cuenta de Telegram."}),{status:409,headers:{"content-type":"application/json"}});
     chatId=linked.chat_id;
   }
+  const localParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const part=t=>localParts.find(p=>p.type===t)?.value;
+  const localDate=part("year")+"-"+part("month")+"-"+part("day");
+  const daily=await env.DB.prepare("SELECT id FROM archive_requests WHERE request_type='summary_hc' AND requested_local_date=?").bind(localDate).first();
+  if(daily) return new Response(JSON.stringify({error:"El cupo diario para solicitudes de resumen de historia clínica ya está ocupado. Inténtelo otro día."}),{status:429,headers:{"content-type":"application/json"}});
   const id=crypto.randomUUID(),tracking=await hmacCode(env.TRACKING_SECRET,idem),trackingHash=await sha256(tracking);
   const payload={patient:{full_name:body.patient.full_name.trim(),birth_date:body.patient.birth_date,address:body.patient.address.trim(),municipality:body.patient.municipality},contact:{channel,email:channel==="email"?body.contact.email.trim():null,phone:body.contact.phone?.trim()||null,telegram_chat_id:chatId},hc_number:body.hc_number||null,tracking_code:tracking};
   const encrypted=await encryptPrivatePayload(env,payload);
-  await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload)
-    VALUES(?,'summary_hc','pending_review',?,?,?)`).bind(id,trackingHash,idemHash,encrypted).run();
+  const inserted=await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload,requested_local_date)
+    VALUES(?,'summary_hc','pending_review',?,?,?,?)`).bind(id,trackingHash,idemHash,encrypted,localDate).run().catch(()=>null);
+  if(!inserted?.success) return new Response(JSON.stringify({error:"El cupo diario para solicitudes de resumen de historia clínica ya está ocupado."}),{status:429,headers:{"content-type":"application/json"}});
   if (channel==="telegram") await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
   await env.DB.prepare(`INSERT INTO notification_outbox(id,archive_request_id,notification_type,channel,status,scheduled_at)
     VALUES(?,?,'confirmation',?,'queued',CURRENT_TIMESTAMP)`).bind(crypto.randomUUID(),id,channel).run();
