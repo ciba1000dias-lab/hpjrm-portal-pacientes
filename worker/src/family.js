@@ -55,7 +55,7 @@ export async function resolveTelegramLink(db, code) {
   const row = await db.prepare(`SELECT chat_id FROM telegram_link_tokens
     WHERE token_hash=? AND chat_id IS NOT NULL AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP`).bind(hash).first();
   if (!row?.chat_id) return null;
-  await db.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=? AND consumed_at IS NULL").bind(hash).run();
+  await db.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP,chat_id=NULL WHERE token_hash=? AND consumed_at IS NULL").bind(hash).run();
   return row.chat_id;
 }
 export async function createTelegramLink(request, env) {
@@ -95,7 +95,7 @@ export async function telegramLinkStatus(url, env) {
   const row=await env.DB.prepare("SELECT chat_id,expires_at,consumed_at,(expires_at>CURRENT_TIMESTAMP) AS valid FROM telegram_link_tokens WHERE token_hash=?").bind(hash).first();
   return new Response(JSON.stringify({linked:!!row?.chat_id && !row?.consumed_at && !!row?.valid,expired:!row || !row.valid}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
-export async function saveAppointmentPrivateData(env, appointmentId, body, chatId) {
+export async function saveAppointmentPrivateData(env, appointmentId, body, chatId, trackingCode) {
   const payload={
     patient:{
       full_name:body.patient.full_name.trim(),
@@ -110,7 +110,8 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
       telegram_chat_id:chatId||null
     },
     reason:body.reason?.trim()||null,
-    has_referral:body.has_referral===true
+    has_referral:body.has_referral===true,
+    tracking_code:trackingCode
   };
   const encrypted=await encryptPrivatePayload(env,payload);
   await env.DB.prepare("INSERT INTO appointment_private_data(appointment_id,encrypted_payload) VALUES(?,?)").bind(appointmentId,encrypted).run();
@@ -139,6 +140,7 @@ async function deliver(env, row) {
   const text=(cancelled?"Su turno ha sido cancelado.":rescheduled?"Su turno ha sido reprogramado.":reminder?"Le recordamos que mañana tiene un turno en el HPJRM.":"Su turno ha sido confirmado en el HPJRM.")+
     "\nServicio: "+appointment.service_name_snapshot+"\nFecha: "+appointment.appointment_date+
     "\nHora de referencia: "+(appointment.reference_time||"08:00")+
+    (reminder?"":"\nCódigo de seguimiento: "+(payload.tracking_code||""))+
     "\nLa hora indicada es de referencia y pueden producirse demoras por dificultades técnicas, materiales u organizativas.";
   if (row.channel==="email") {
     if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
@@ -252,7 +254,7 @@ export async function createPrivateAppointment(request, env, ctx) {
       service.id,body.date,rule.capacity,idemHash).run();
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
-    await saveAppointmentPrivateData(env,id,body,chatId);
+    await saveAppointmentPrivateData(env,id,body,chatId,tracking);
     await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'appointment_created','appointment',?,'success')")
       .bind(crypto.randomUUID(),codeHash,id).run();
     if (channel==="telegram") {
@@ -293,7 +295,7 @@ export async function createArchiveSummary(request, env, ctx) {
     chatId=linked.chat_id;
   }
   const id=crypto.randomUUID(),tracking=await hmacCode(env.TRACKING_SECRET,idem),trackingHash=await sha256(tracking);
-  const payload={patient:body.patient,contact:{channel,email:channel==="email"?body.contact.email:null,phone:body.contact.phone||null,telegram_chat_id:chatId},hc_number:body.hc_number||null};
+  const payload={patient:{full_name:body.patient.full_name.trim(),birth_date:body.patient.birth_date,address:body.patient.address.trim(),municipality:body.patient.municipality},contact:{channel,email:channel==="email"?body.contact.email.trim():null,phone:body.contact.phone?.trim()||null,telegram_chat_id:chatId},hc_number:body.hc_number||null,tracking_code:tracking};
   const encrypted=await encryptPrivatePayload(env,payload);
   await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload)
     VALUES(?,'summary_hc','pending_review',?,?,?)`).bind(id,trackingHash,idemHash,encrypted).run();
@@ -310,7 +312,7 @@ async function deliverArchive(env,row) {
   if (!req || req.status==="cancelled") { await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run(); return; }
   const payload=await decryptPrivatePayload(env,req.encrypted_payload);
   const subject="Solicitud recibida · Archivo HPJRM";
-  const text="Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo. Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.";
+  const text="Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo. Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.\nCódigo de seguimiento: "+(payload.tracking_code||"");
   if (row.channel==="email") {
     if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
     await env.EMAIL.send({from:env.EMAIL_FROM,to:payload.contact.email,subject,text,html:"<h2>Solicitud recibida</h2><p>Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo.</p><p>Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
