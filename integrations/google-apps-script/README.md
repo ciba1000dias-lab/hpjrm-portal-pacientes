@@ -11,9 +11,10 @@ GitHub no puede crear ni autorizar por sí solo un proyecto de Apps Script. La c
 1. Entra en Google Apps Script con `docenciahpjrm@gmail.com` y crea un proyecto nuevo vacío. No hace falta escribir código.
 2. Copia el **ID del script** desde la URL del proyecto. No es la URL de implementación.
 3. Abre un GitHub Codespace desde el repositorio (si la cuenta dispone de Codespaces) y usa su terminal. Ejecuta `npm install --global @google/clasp` y después `clasp login --no-localhost --use-project-scopes --include-clasp-scopes`. Abre en el teléfono el enlace de autorización que muestre la terminal, inicia sesión con `docenciahpjrm@gmail.com` y acepta los permisos solicitados. Al terminar, el archivo `~/.clasprc.json` contendrá credenciales privadas. No lo publiques ni lo envíes por chat. Si Codespaces no está disponible, este paso no se puede completar con el editor móvil de Apps Script: necesitaremos otra terminal autorizada.
-4. En GitHub Codespaces abre `~/.clasprc.json`, copia su contenido localmente dentro del propio navegador/terminal y guárdalo directamente como secreto de Actions; no lo pegues en chats, comentarios ni archivos. En GitHub > Settings > Secrets and variables > Actions, crea:
-   - `GAS_SCRIPT_ID`: ID del proyecto Apps Script.
-   - `CLASP_CREDENTIALS`: contenido completo de `.clasprc.json`. Guardarlo como secreto, nunca como variable ni en el repositorio.
+4. En la terminal del Codespace, configura los secretos sin mostrar el token en pantalla:
+   - Ejecuta `gh secret set CLASP_CREDENTIALS < ~/.clasprc.json`.
+   - Ejecuta `gh secret set GAS_SCRIPT_ID` y pega el ID del proyecto cuando la terminal lo solicite.
+   Si `gh` informa que no tienes permisos para modificar secretos del repositorio, usa GitHub > Settings > Secrets and variables > Actions. Nunca pegues el contenido de `.clasprc.json` en chats, comentarios ni archivos.
 5. En Google Apps Script, activa el servicio de API de Apps Script si Google lo solicita.
 
 ## Ejecutar el despliegue
