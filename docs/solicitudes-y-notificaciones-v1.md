@@ -47,13 +47,13 @@ Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKE
 
 ## Estado de implementación · staging
 
-- Migración 0003_family_notifications.sql aplicada a D1 de desarrollo.
+- Migraciones 0003_family_notifications.sql y 0004_archive_daily_limit.sql aplicadas a D1 de desarrollo.
 - Worker de staging actualizado con módulos de solicitudes privadas, Telegram, seguimiento, cancelación/reprogramación y cola de notificaciones.
 - Secreto de cifrado de datos personales creado en Cloudflare; la clave no se almacena en el repositorio.
 - Cron horario configurado para procesar la cola y generar recordatorios del día anterior.
 - PUBLIC_BOOKING_ENABLED=false: las solicitudes públicas siguen bloqueadas.
 - El Worker aún no tiene configurado un bot institucional (faltan token y nombre de usuario de Telegram).
-- El entorno Cloudflare consultado no tiene zonas DNS asociadas; por tanto, no se ha podido habilitar un dominio remitente de Email Sending.
+- El entorno Cloudflare consultado no tiene zonas DNS asociadas; por tanto, no se ha podido habilitar un dominio remitente de Email Sending. Cloudflare exige un dominio en su DNS y el plan Workers Free solo permite enviar a destinatarios previamente verificados; para enviar a familias se necesitará un plan compatible o un proveedor transaccional externo, además de un dominio remitente autorizado.
 - Falta una interfaz de revisión interna protegida para que Archivo apruebe/rechace resúmenes. No se creará un endpoint administrativo público.
 - La base D1 de desarrollo está ubicada en Europa occidental (WEUR). No introducir datos reales de pacientes hasta que la institución autorice el tratamiento y se revise la transferencia internacional y el marco de protección de datos.
 
