@@ -10,10 +10,32 @@ CREATE TABLE IF NOT EXISTS appointment_private_data (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Solicitudes de resumen de historia clínica: no son turnos automáticos.
+-- El plazo de 15 días hábiles comienza solo al aprobar Archivo.
+CREATE TABLE IF NOT EXISTS archive_requests (
+  id TEXT PRIMARY KEY,
+  request_type TEXT NOT NULL CHECK (request_type IN ('summary_hc','new_hc')),
+  status TEXT NOT NULL DEFAULT 'pending_review'
+    CHECK (status IN ('pending_review','approved','rejected','in_progress','ready_for_pickup','completed','cancelled')),
+  tracking_code_hash TEXT NOT NULL UNIQUE,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  encrypted_payload TEXT NOT NULL,
+  requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TEXT,
+  approved_at TEXT,
+  due_date TEXT,
+  decision_note_public TEXT,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_archive_requests_status
+  ON archive_requests(request_type, status, requested_at);
+
 -- Cola transaccional de comunicaciones. Los destinatarios se recuperan del bloque cifrado.
 CREATE TABLE IF NOT EXISTS notification_outbox (
   id TEXT PRIMARY KEY,
-  appointment_id TEXT NOT NULL REFERENCES appointment_requests(id) ON DELETE CASCADE,
+  appointment_id TEXT REFERENCES appointment_requests(id) ON DELETE CASCADE,
+  archive_request_id TEXT REFERENCES archive_requests(id) ON DELETE CASCADE,
   notification_type TEXT NOT NULL CHECK (notification_type IN ('confirmation','reminder','rescheduled','cancelled')),
   channel TEXT NOT NULL CHECK (channel IN ('email','telegram')),
   status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sending','sent','failed','cancelled')),
@@ -22,11 +44,11 @@ CREATE TABLE IF NOT EXISTS notification_outbox (
   attempt_count INTEGER NOT NULL DEFAULT 0,
   last_error_code TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE(appointment_id, notification_type)
+  CHECK ((appointment_id IS NOT NULL AND archive_request_id IS NULL) OR (appointment_id IS NULL AND archive_request_id IS NOT NULL))
 );
-
-CREATE INDEX IF NOT EXISTS idx_notification_outbox_due
-  ON notification_outbox(status, scheduled_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_outbox_appointment_type ON notification_outbox(appointment_id,notification_type) WHERE appointment_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_outbox_archive_type ON notification_outbox(archive_request_id,notification_type) WHERE archive_request_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_notification_outbox_due ON notification_outbox(status,scheduled_at);
 
 -- Vinculación Telegram por código temporal de un solo uso.
 CREATE TABLE IF NOT EXISTS telegram_link_tokens (
