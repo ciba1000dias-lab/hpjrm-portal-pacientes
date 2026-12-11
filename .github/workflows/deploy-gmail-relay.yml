@@ -20,7 +20,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install clasp
         run: npm install --global @google/clasp
@@ -43,5 +43,7 @@ jobs:
       - name: Create web-app deployment
         run: |
           echo "Creating a new web-app deployment..."
-          clasp deploy --description "HPJRM Gmail relay - automated deployment"
+          clasp create-deployment --description "HPJRM Gmail relay - automated deployment"
+          echo "Registered deployments (copy the Web app URL ending in /exec):"
+          clasp deployments
           echo "Deployment command finished. Review the deployment output above and copy the Web app URL/ID."
