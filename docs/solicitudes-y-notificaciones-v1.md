@@ -43,7 +43,7 @@ El bot no puede iniciar conversaciones con usuarios que nunca lo han iniciado. E
 
 ## Dependencias de infraestructura
 
-Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GMAIL_RELAY_SECRET`. Variables no secretas: `TELEGRAM_BOT_USERNAME`, `EMAIL_FROM=docenciahpjrm@gmail.com`, `GMAIL_RELAY_URL`, `PUBLIC_ORIGIN`. El correo se enviará mediante el puente de Google Apps Script ubicado en `integrations/google-apps-script/GmailRelay.gs`. El puente debe desplegarse como aplicación web ejecutada por la cuenta institucional y validar un secreto compartido. Nunca guardar el secreto en GitHub.
+Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GMAIL_RELAY_SECRET`. Variables no secretas: `TELEGRAM_BOT_USERNAME`, `EMAIL_FROM=docenciahpjrm@gmail.com`, `GMAIL_RELAY_URL`, `PUBLIC_ORIGIN`. El correo se enviará mediante el puente de Google Apps Script ubicado en `integrations/google-apps-script/GmailRelay.gs`. El puente debe desplegarse como aplicación web ejecutada por la cuenta institucional y validar un secreto compartido. Para evitar editar código en el móvil, el repositorio incorpora un flujo manual de GitHub Actions basado en `clasp`; requiere un proyecto Apps Script vacío, OAuth autorizado por la cuenta institucional y los secretos `GAS_SCRIPT_ID` y `CLASP_CREDENTIALS` en GitHub Actions. Nunca guardar el secreto en GitHub.
 
 ### Configuración del puente Gmail
 
@@ -52,7 +52,7 @@ Secretos del Worker: `PII_ENCRYPTION_KEY`, `TRACKING_SECRET`, `TELEGRAM_BOT_TOKE
 3. En Configuración del proyecto > Propiedades de secuencia, crear:
    - `HPJRM_RELAY_SECRET`: secreto aleatorio de al menos 32 bytes, idéntico al secreto del Worker.
    - `HPJRM_EXPECTED_SENDER`: `docenciahpjrm@gmail.com`.
-4. En el proyecto, ejecutar una vez la función No es necesario ejecutar `doPost` manualmente;; autorizar los permisos de Gmail al implementar/ejecutar la aplicación.
+4. No ejecutar `doPost` manualmente: solo responde a solicitudes HTTP POST. La autorización OAuth debe incluir el permiso de envío de correo y la lectura de identidad de la cuenta.
 5. Implementar > Nueva implementación > Aplicación web:
    - Ejecutar como: yo (`docenciahpjrm@gmail.com`).
    - Quién tiene acceso: cualquiera, si la política de Google lo permite. El secreto compartido es obligatorio porque el Worker debe poder invocarla sin iniciar sesión.
