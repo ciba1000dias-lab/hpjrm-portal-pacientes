@@ -2,6 +2,12 @@ name: Deploy Gmail relay
 
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Rama que contiene el código del puente Gmail'
+        required: true
+        default: 'feat/solicitudes-notificaciones-seguras'
+        type: string
 
 permissions:
   contents: read
@@ -16,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || 'feat/solicitudes-notificaciones-seguras' }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
