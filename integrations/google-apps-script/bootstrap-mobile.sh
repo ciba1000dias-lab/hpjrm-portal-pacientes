@@ -13,6 +13,11 @@ if ! gh auth status >/dev/null 2>&1; then
   exit 1
 fi
 
+if command -v nvm >/dev/null 2>&1; then
+  nvm install 22
+  nvm use 22
+fi
+node -e 'if(Number(process.versions.node.split(".")[0])<22){console.error("Se requiere Node.js 22 o superior.");process.exit(1)}'
 npm install --global @google/clasp
 
 echo
