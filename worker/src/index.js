@@ -1,3 +1,5 @@
+import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders } from "./family.js";
+
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -11,7 +13,7 @@ const json = (data, status = 200, extraHeaders = {}) =>
   });
 
 const corsHeaders = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": "https://ciba1000dias-lab.github.io",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, idempotency-key",
 };
@@ -274,7 +276,7 @@ async function lookupAppointment(db, code) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
     try {
@@ -297,16 +299,44 @@ export default {
       }
       if (url.pathname === "/api/appointments" && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
-        return cors(await createAppointment(request, env));
+        return cors(await createPrivateAppointment(request, env, ctx));
       }
-      const trackingMatch = url.pathname.match(/^\/api\/requests\/([A-Fa-f0-9]{32})$/);
+      if (url.pathname === "/api/telegram/link" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await createTelegramLink(request, env));
+      }
+      if (url.pathname === "/api/telegram/link-status" && request.method === "GET") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await telegramLinkStatus(url, env));
+      }
+      if (url.pathname === "/api/telegram/webhook" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await telegramWebhook(request, env));
+      }
+      if (url.pathname === "/api/archive/summary" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await createArchiveSummary(request, env, ctx));
+      }
+      const manageMatch=url.pathname.match(/^\\/api\\/requests\\/([A-Fa-f0-9]{32})\\/(cancel|reschedule)$/);
+      if (manageMatch && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await manageAppointment(request,env,manageMatch[1].toUpperCase(),manageMatch[2]));
+      }
+      const trackingMatch = url.pathname.match(/^\\/api\\/requests\\/([A-Fa-f0-9]{32})$/);
       if (trackingMatch && request.method === "GET") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
-        return cors(await lookupAppointment(env.DB, trackingMatch[1].toUpperCase()));
+        const archive=await lookupFamilyRequest(env.DB,trackingMatch[1].toUpperCase());
+        return cors(archive ? json(archive) : await lookupAppointment(env.DB, trackingMatch[1].toUpperCase()));
       }
       return cors(json({ error: "Ruta no encontrada." }, 404));
     } catch {
       return cors(json({ error: "No se pudo completar la operación. Intente nuevamente." }, 500));
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil((async () => {
+      await scheduleTomorrowReminders(env);
+      await processNotificationOutbox(env);
+    })());
   },
 };
