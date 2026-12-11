@@ -92,7 +92,7 @@ export async function telegramLinkStatus(url, env) {
   const code=url.searchParams.get("code")||"";
   if (!/^[A-Fa-f0-9-]{32,36}$/.test(code)) return new Response(JSON.stringify({error:"Código inválido."}),{status:400,headers:{"content-type":"application/json"}});
   const hash=await sha256(code);
-  const row=await env.DB.prepare("SELECT chat_id,expires_at FROM telegram_link_tokens WHERE token_hash=?").bind(hash).first();
+  const row=await env.DB.prepare("SELECT chat_id,expires_at,consumed_at FROM telegram_link_tokens WHERE token_hash=?").bind(hash).first();
   return new Response(JSON.stringify({linked:!!row?.chat_id && !row?.consumed_at,expired:!row || row.expires_at <= new Date().toISOString().replace("T"," ").slice(0,19)}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
 export async function saveAppointmentPrivateData(env, appointmentId, body, chatId) {
@@ -184,4 +184,171 @@ export async function scheduleTomorrowReminders(env) {
 async function sha256(value) {
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function hmacCode(secret, keyText) {
+  if (!secret) throw new Error("TRACKING_SECRET_MISSING");
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(keyText)));
+  return [...sig.slice(0,16)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+export async function createPrivateAppointment(request, env, ctx) {
+  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"Las reservas públicas aún no están habilitadas. Esta API está en fase de pruebas."}),{status:503,headers:{"content-type":"application/json"}});
+  const body=await request.json().catch(()=>null);
+  if (!body || typeof body.service_id!=="string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date||""))
+    return new Response(JSON.stringify({error:"Solicitud incompleta o inválida."}),{status:400,headers:{"content-type":"application/json"}});
+  const idem=request.headers.get("idempotency-key");
+  if (!idem || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) return new Response(JSON.stringify({error:"Falta una clave de solicitud válida."}),{status:400,headers:{"content-type":"application/json"}});
+  const idemHash=await sha256(idem);
+  const replay=await env.DB.prepare("SELECT id,appointment_date,service_name_snapshot,reference_time FROM appointment_requests WHERE idempotency_key=?").bind(idemHash).first();
+  if (replay) return new Response(JSON.stringify({status:"confirmed",tracking_code:await hmacCode(env.TRACKING_SECRET,idem),appointment:{service:replay.service_name_snapshot,date:replay.appointment_date,reference_time:replay.reference_time},message:"Solicitud ya procesada."}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  const service=await env.DB.prepare("SELECT id,name,active,category,reference_time,schedule_mode,public_description,family_instructions,preparation_status FROM service_catalog WHERE id=?").bind(body.service_id).first();
+  if (!service || !service.active) return new Response(JSON.stringify({error:"Este servicio aún no tiene agenda publicada."}),{status:409,headers:{"content-type":"application/json"}});
+  const validation=validateFamilyPayload(body,service.category);
+  if (validation) return new Response(JSON.stringify({error:validation}),{status:400,headers:{"content-type":"application/json"}});
+  if (!env.PII_ENCRYPTION_KEY) return new Response(JSON.stringify({error:"El sistema de protección de datos aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  const channel=body.contact.channel;
+  if (channel==="email" && (!env.EMAIL || !env.EMAIL_FROM)) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  if (body.date<today) return new Response(JSON.stringify({error:"No se puede reservar una fecha pasada."}),{status:400,headers:{"content-type":"application/json"}});
+  const date=new Date(body.date+"T12:00:00Z");
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10)!==body.date) return new Response(JSON.stringify({error:"Fecha inválida."}),{status:400,headers:{"content-type":"application/json"}});
+  const weekday=date.getUTCDay()===0?7:date.getUTCDay();
+  const rule=await env.DB.prepare(`SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1
+    AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1`).bind(service.id,weekday,body.date,body.date).first();
+  if (!rule) return new Response(JSON.stringify({error:"No existe agenda publicada para esa fecha."}),{status:409,headers:{"content-type":"application/json"}});
+  const closure=await env.DB.prepare("SELECT 1 AS closed FROM service_closures WHERE service_id=? AND closed_date=?").bind(service.id,body.date).first();
+  if (closure) return new Response(JSON.stringify({error:"El servicio no atenderá en la fecha seleccionada."}),{status:409,headers:{"content-type":"application/json"}});
+  let chatId=null;
+  if (channel==="telegram") {
+    const token=body.contact.telegram_link_code||"";
+    if (!/^[A-Fa-f0-9-]{32,36}$/.test(token)) return new Response(JSON.stringify({error:"Vincule primero su cuenta de Telegram."}),{status:400,headers:{"content-type":"application/json"}});
+    const tokenHash=await sha256(token);
+    const linked=await env.DB.prepare("SELECT chat_id FROM telegram_link_tokens WHERE token_hash=? AND chat_id IS NOT NULL AND consumed_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
+    if (!linked?.chat_id) return new Response(JSON.stringify({error:"Telegram todavía no está vinculado o el enlace expiró."}),{status:409,headers:{"content-type":"application/json"}});
+    chatId=linked.chat_id;
+  }
+  const id=crypto.randomUUID(), tracking=await hmacCode(env.TRACKING_SECRET,idem), codeHash=await sha256(tracking);
+  const inserted=await env.DB.prepare(`INSERT INTO appointment_requests
+    (id,service_id,appointment_date,reference_time,status,tracking_code_hash,idempotency_key,
+     service_name_snapshot,instructions_snapshot,preparation_status_snapshot)
+    SELECT ?,?,?,?,'confirmed',?,?,?,?,?
+    WHERE (SELECT COUNT(*) FROM appointment_requests WHERE service_id=? AND appointment_date=? AND status='confirmed') < ?
+      AND NOT EXISTS (SELECT 1 FROM appointment_requests WHERE idempotency_key=?)`)
+    .bind(id,service.id,body.date,service.reference_time,codeHash,idemHash,service.name,
+      service.family_instructions||service.public_description||"",service.preparation_status,
+      service.id,body.date,rule.capacity,idemHash).run();
+  if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
+  try {
+    await saveAppointmentPrivateData(env,id,body,chatId);
+    if (channel==="telegram") {
+      await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
+    }
+    if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env));
+    else await processNotificationOutbox(env);
+  } catch (error) {
+    await env.DB.prepare("UPDATE appointment_requests SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+    return new Response(JSON.stringify({error:"No se pudo proteger o registrar la solicitud. No se ha conservado el turno; inténtelo más tarde."}),{status:503,headers:{"content-type":"application/json"}});
+  }
+  return new Response(JSON.stringify({status:"confirmed",tracking_code:tracking,notification_channel:channel,
+    appointment:{service:service.name,date:body.date,reference_time:service.reference_time,
+      instructions:service.family_instructions||service.public_description||"",preparation_status:service.preparation_status},
+    message:"Turno confirmado automáticamente. Conserve su código de seguimiento."}),
+    {status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
+}
+export async function createArchiveSummary(request, env, ctx) {
+  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"Las solicitudes públicas aún no están habilitadas."}),{status:503,headers:{"content-type":"application/json"}});
+  const body=await request.json().catch(()=>null);
+  const idem=request.headers.get("idempotency-key");
+  if (!body || !idem || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) return new Response(JSON.stringify({error:"Solicitud incompleta o inválida."}),{status:400,headers:{"content-type":"application/json"}});
+  const validation=validateFamilyPayload(body,"archivo");
+  if (validation) return new Response(JSON.stringify({error:validation}),{status:400,headers:{"content-type":"application/json"}});
+  if (!env.PII_ENCRYPTION_KEY) return new Response(JSON.stringify({error:"El sistema de protección de datos aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  const channel=body.contact.channel;
+  if (channel==="email" && (!env.EMAIL || !env.EMAIL_FROM)) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
+  const idemHash=await sha256(idem);
+  const prior=await env.DB.prepare("SELECT id FROM archive_requests WHERE idempotency_key=?").bind(idemHash).first();
+  if (prior) return new Response(JSON.stringify({status:"pending_review",message:"Solicitud ya recibida."}),{headers:{"content-type":"application/json"}});
+  let chatId=null;
+  if (channel==="telegram") {
+    const token=body.contact.telegram_link_code||"";
+    const hash=await sha256(token);
+    const linked=await env.DB.prepare("SELECT chat_id FROM telegram_link_tokens WHERE token_hash=? AND chat_id IS NOT NULL AND consumed_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(hash).first();
+    if (!linked?.chat_id) return new Response(JSON.stringify({error:"Vincule primero su cuenta de Telegram."}),{status:409,headers:{"content-type":"application/json"}});
+    chatId=linked.chat_id;
+  }
+  const id=crypto.randomUUID(),tracking=await hmacCode(env.TRACKING_SECRET,idem),trackingHash=await sha256(tracking);
+  const payload={patient:body.patient,contact:{channel,email:channel==="email"?body.contact.email:null,phone:body.contact.phone||null,telegram_chat_id:chatId},hc_number:body.hc_number||null};
+  const encrypted=await encryptPrivatePayload(env,payload);
+  await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload)
+    VALUES(?,'summary_hc','pending_review',?,?,?)`).bind(id,trackingHash,idemHash,encrypted).run();
+  if (channel==="telegram") await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
+  await env.DB.prepare(`INSERT INTO notification_outbox(id,archive_request_id,notification_type,channel,status,scheduled_at)
+    VALUES(?,?,'confirmation',?,'queued',CURRENT_TIMESTAMP)`).bind(crypto.randomUUID(),id,channel).run();
+  if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env)); else await processNotificationOutbox(env);
+  return new Response(JSON.stringify({status:"pending_review",tracking_code:tracking,message:"Solicitud recibida. Archivo debe comprobar la disponibilidad de la historia clínica; esta comunicación no constituye aprobación."}),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
+}
+async function deliverArchive(env,row) {
+  const req=await env.DB.prepare("SELECT id,status,encrypted_payload FROM archive_requests WHERE id=?").bind(row.archive_request_id).first();
+  if (!req || req.status==="cancelled") { await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run(); return; }
+  const payload=await decryptPrivatePayload(env,req.encrypted_payload);
+  const subject="Solicitud recibida · Archivo HPJRM";
+  const text="Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo. Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.";
+  if (row.channel==="email") {
+    if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
+    await env.EMAIL.send({from:env.EMAIL_FROM,to:payload.contact.email,subject,text,html:"<h2>Solicitud recibida</h2><p>Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo.</p><p>Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
+  } else {
+    if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
+    const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text})});
+    const result=await response.json().catch(()=>null); if(!response.ok||!result?.ok) throw new Error("TELEGRAM_DELIVERY_FAILED");
+  }
+  await env.DB.prepare("UPDATE notification_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=?").bind(row.id).run();
+}
+export async function manageAppointment(request,env,code,action) {
+  if (!/^[A-F0-9]{32}$/.test(code)) return new Response(JSON.stringify({error:"Código inválido."}),{status:400,headers:{"content-type":"application/json"}});
+  const body=await request.json().catch(()=>null);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body?.birth_date||"")) return new Response(JSON.stringify({error:"Indique la fecha de nacimiento para verificar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
+  const hash=await sha256(code);
+  const row=await env.DB.prepare(`SELECT a.id,a.service_id,a.appointment_date,a.status,p.encrypted_payload
+    FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.tracking_code_hash=?`).bind(hash).first();
+  if (!row) return new Response(JSON.stringify({error:"No se encontró la solicitud."}),{status:404,headers:{"content-type":"application/json"}});
+  const payload=await decryptPrivatePayload(env,row.encrypted_payload);
+  if (payload.patient.birth_date!==body.birth_date) return new Response(JSON.stringify({error:"No se pudo verificar la identidad con los datos aportados."}),{status:403,headers:{"content-type":"application/json"}});
+  if (row.status!=="confirmed") return new Response(JSON.stringify({error:"Este turno ya no está activo."}),{status:409,headers:{"content-type":"application/json"}});
+  if (action==="cancel") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE appointment_requests SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='confirmed'").bind(row.id),
+      env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id),
+      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT(appointment_id,notification_type) DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel)
+    ]);
+    return new Response(JSON.stringify({status:"cancelled",message:"El turno fue cancelado."}),{headers:{"content-type":"application/json"}});
+  }
+  if (action==="reschedule") {
+    const next=body.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(next||"") || next<=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())) return new Response(JSON.stringify({error:"Seleccione una fecha futura válida."}),{status:400,headers:{"content-type":"application/json"}});
+    const service=await env.DB.prepare("SELECT reference_time FROM service_catalog WHERE id=? AND active=1").bind(row.service_id).first();
+    const date=new Date(next+"T12:00:00Z"); const weekday=date.getUTCDay()===0?7:date.getUTCDay();
+    const rule=await env.DB.prepare("SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1 AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1").bind(row.service_id,weekday,next,next).first();
+    const closure=await env.DB.prepare("SELECT 1 FROM service_closures WHERE service_id=? AND closed_date=?").bind(row.service_id,next).first();
+    if(!service||!rule||closure) return new Response(JSON.stringify({error:"No existe disponibilidad publicada para esa fecha."}),{status:409,headers:{"content-type":"application/json"}});
+    const update=await env.DB.prepare(`UPDATE appointment_requests SET appointment_date=?,reference_time=?,updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status='confirmed' AND (SELECT COUNT(*) FROM appointment_requests
+      WHERE service_id=? AND appointment_date=? AND status='confirmed' AND id<>?) < ?`)
+      .bind(next,service.reference_time,row.id,row.service_id,next,row.id,rule.capacity).run();
+    if(!update.success||update.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT(appointment_id,notification_type) DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
+      env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id)
+    ]);
+    return new Response(JSON.stringify({status:"confirmed",date:next,message:"Turno reprogramado. Se enviará una nueva confirmación por el canal elegido."}),{headers:{"content-type":"application/json"}});
+  }
+  return new Response(JSON.stringify({error:"Acción no válida."}),{status:400,headers:{"content-type":"application/json"}});
+}
+export async function lookupFamilyRequest(db,code) {
+  const hash=await sha256(code);
+  const row=await db.prepare("SELECT status,request_type,requested_at,approved_at,due_date,decision_note_public FROM archive_requests WHERE tracking_code_hash=?").bind(hash).first();
+  if(!row) return null;
+  return {status:row.status,request_type:row.request_type,received_at:row.requested_at,approved_at:row.approved_at,due_date:row.due_date,decision:row.decision_note_public||null,note:row.status==="pending_review"?"Solicitud recibida; pendiente de revisión por Archivo. El plazo de 15 días hábiles aún no ha comenzado.":"Consulta administrativa. No contiene documentos clínicos."};
 }
