@@ -143,7 +143,7 @@ async function deliver(env, row) {
   if (row.channel==="email") {
     if (!env.EMAIL || !env.EMAIL_FROM || !payload.contact.email) throw new Error("EMAIL_SENDING_NOT_CONFIGURED");
     await env.EMAIL.send({from:env.EMAIL_FROM,to:payload.contact.email,subject,text,
-      html:"<h2>"+(reminder?"Mañana tiene un turno":"Su turno ha sido confirmado")+"</h2><p><b>Servicio:</b> "+service+"</p><p><b>Fecha:</b> "+date+"</p><p><b>Hora de referencia:</b> "+time+"</p><p>La hora indicada es de referencia. Pueden producirse demoras por dificultades técnicas, materiales u organizativas.</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
+      html:"<h2>"+htmlEscape(subject)+"</h2><p>"+htmlEscape(text).replace(/\\n/g,"<br>")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"});
   } else {
     if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
     const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
@@ -157,11 +157,13 @@ async function deliver(env, row) {
 }
 export async function processNotificationOutbox(env) {
   if (!env.DB) return;
+  await env.DB.prepare("UPDATE notification_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes')").run();
   const due=await env.DB.prepare(`SELECT id,appointment_id,archive_request_id,notification_type,channel FROM notification_outbox
     WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4
     ORDER BY scheduled_at LIMIT 30`).all();
   for (const row of due.results||[]) {
-    await env.DB.prepare("UPDATE notification_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed')").bind(row.id).run();
+    const claim=await env.DB.prepare("UPDATE notification_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed')").bind(row.id).run();
+    if (claim.meta?.changes!==1) continue;
     try { if (row.archive_request_id) await deliverArchive(env,row); else await deliver(env,row); }
     catch (error) {
       await env.DB.prepare(`UPDATE notification_outbox SET status='failed',attempt_count=attempt_count+1,
@@ -184,8 +186,9 @@ export async function scheduleTomorrowReminders(env) {
     await env.DB.prepare(`INSERT INTO notification_outbox
       (id,appointment_id,notification_type,channel,status,scheduled_at)
       VALUES(?,?,'reminder',?,'queued',CURRENT_TIMESTAMP)
-      ON CONFLICT(appointment_id,notification_type) DO UPDATE SET
-      status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0,last_error_code=NULL`)
+      ON CONFLICT DO UPDATE SET
+      status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0,last_error_code=NULL
+      WHERE notification_outbox.status IN ('cancelled','failed')`)
       .bind(crypto.randomUUID(),row.id,payload.contact.channel).run();
   }
 }
@@ -329,7 +332,7 @@ export async function manageAppointment(request,env,code,action) {
     await env.DB.batch([
       env.DB.prepare("UPDATE appointment_requests SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='confirmed'").bind(row.id),
       env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id),
-      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT(appointment_id,notification_type) DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel)
+      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'cancelled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel)
     ]);
     return new Response(JSON.stringify({status:"cancelled",message:"El turno fue cancelado."}),{headers:{"content-type":"application/json"}});
   }
@@ -347,7 +350,7 @@ export async function manageAppointment(request,env,code,action) {
       .bind(next,service.reference_time,row.id,row.service_id,next,row.id,rule.capacity).run();
     if(!update.success||update.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT(appointment_id,notification_type) DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
+      env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
       env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')").bind(row.id)
     ]);
     return new Response(JSON.stringify({status:"confirmed",date:next,message:"Turno reprogramado. Se enviará una nueva confirmación por el canal elegido."}),{headers:{"content-type":"application/json"}});
