@@ -239,6 +239,19 @@ html{scroll-behavior:smooth;scroll-padding-top:90px}body{background:linear-gradi
 @media(max-width:760px){.topbar{padding:10px 15px}.brandmark{width:49px;height:49px}.topright{font-size:9px}.navinner{overflow-x:auto;justify-content:flex-start;white-space:nowrap}.navlink{padding:13px 11px;font-size:10px}.hero.hero-photo{min-height:500px}.hero-photo-inner{min-height:500px;padding:48px 21px 125px}.hero-background img{object-position:58% center}.hero-background:before{background:linear-gradient(90deg,rgba(5,27,44,.91),rgba(8,43,66,.72)),linear-gradient(0deg,rgba(4,24,40,.58),transparent 75%)}.hero-photo h1{font-size:clamp(39px,9vw,57px)}.hero-side-stamp{left:21px;right:auto;bottom:22px;width:auto;max-width:260px;padding:12px 15px}.container{padding-left:18px;padding-right:18px}.home-intro{margin-top:32px}.home-intro-note{display:none}.sector-grid{gap:13px}.sector{min-height:265px}.sector-art{height:116px;padding:18px}.sector-art-symbol{width:66px;height:66px;border-radius:20px}.sector-art-symbol img{width:39px;height:39px}.sector h3{margin:15px 15px 6px;font-size:15px;min-height:38px}.sector p{margin:0 15px;font-size:11px;min-height:43px}.sector-bottom{margin:14px 15px 0}.home-panels{grid-template-columns:1fr}.feature-panel{padding:21px}.side-panel{padding:20px}.tracking-access{padding:15px;gap:12px}.tracking-button{font-size:10px}.footerinner{padding:24px 18px}}
 @media(max-width:420px){.topright{max-width:85px;line-height:1.4}.sector-grid{grid-template-columns:1fr 1fr}.sector{min-height:260px}.sector-art{height:104px}.sector-art-label{font-size:8px;right:10px}.sector h3{font-size:14px;min-height:42px}.sector p{font-size:10px}.sector-bottom{font-size:9px}.hero-photo h1{font-size:39px}.hero-photo p{font-size:14px}.hero-actions{gap:8px}.hero-cta{padding:0 13px;font-size:10px}.tracking-access{flex-wrap:wrap}.tracking-button{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+
+/* Buscador de accesos rápidos, inspirado en la navegación de portales institucionales */
+.service-finder{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:0 0 18px;padding:15px 17px;background:#fff;border:1px solid #dce7ed;border-radius:15px;box-shadow:0 8px 22px rgba(14,52,78,.045)}
+.service-finder-copy{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.service-finder-copy strong{font-size:13px;color:#153e5e}
+.service-finder-copy span{font-size:10px;color:#718696}
+.service-finder input{width:100%;min-width:0;min-height:45px;padding:10px 14px;border:1px solid #d5e2eb;border-radius:9px;background:#f9fbfc;color:#183348;font:inherit;font-size:13px;outline:none}
+.service-finder input:focus{border-color:#2788a9;box-shadow:0 0 0 3px #2788a91c}
+.service-finder button{min-height:45px;padding:0 16px;border:0;border-radius:9px;background:#123f61;color:#fff;font-size:11px;font-weight:800}
+.service-finder button:disabled{opacity:.45;cursor:default}
+.service-finder-status{grid-column:1/-1;min-height:14px;margin:0;color:#61798b;font-size:10px}
+.sector[hidden]{display:none!important}
+@media(max-width:560px){.service-finder{padding:13px;gap:8px}.service-finder-copy{display:block}.service-finder-copy span{display:block;margin-top:3px}.service-finder input{font-size:12px}.service-finder button{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -249,11 +262,18 @@ html{scroll-behavior:smooth;scroll-padding-top:90px}body{background:linear-gradi
 <main class="container">
 <section id="home" class="view active">
 <div class="intro home-intro reveal"><div><span class="home-kicker">Servicios digitales del HPJRM</span><h2>¿Cómo podemos ayudarle?</h2><p>Elija el área que necesita. Encontrará información, agendas disponibles y orientación para cada gestión.</p></div><span class="home-intro-note">Atención a pacientes y familias</span></div>
+<section class="service-finder reveal" role="search" aria-label="Buscar área de servicio">
+ <div class="service-finder-copy"><strong>Acceso rápido a los servicios</strong><span>Busque por tipo de gestión o palabra clave.</span></div>
+ <label class="hidden" for="serviceFinderInput">¿Qué gestión necesita realizar?</label>
+ <input id="serviceFinderInput" type="search" autocomplete="off" placeholder="Ej. consultas, análisis, historia clínica, orientación" aria-describedby="serviceFinderStatus">
+ <button id="serviceFinderClear" type="button" disabled>Limpiar</button>
+ <p id="serviceFinderStatus" class="service-finder-status" aria-live="polite">Puede explorar las cuatro áreas o escribir una palabra para encontrarlas más rápido.</p>
+</section>
 <div class="sector-grid">
-<a class="sector med reveal" href="./consultas.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-turnos-medicos.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Atención especializada</span></span><h3>Turnos médicos</h3><p>Consultas por especialidades pediátricas.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
-<a class="sector exam reveal" href="./examenes.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-examenes.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Estudios y laboratorio</span></span><h3>Exámenes complementarios</h3><p>Laboratorio y estudios de imagen.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
-<a class="sector archive reveal" href="./archivo.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-archivo.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Documentación clínica</span></span><h3>Servicios de Archivo</h3><p>Solicitudes relacionadas con historias clínicas.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
-<a class="sector support reveal" href="./soporte.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-soporte.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Comunicación directa</span></span><h3>Soporte y retroalimentación</h3><p>Consultas, sugerencias y comunicación institucional.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
+<a class="sector med reveal" data-search="turnos medicos consultas especialidades pediatria cita cita medica" href="./consultas.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-turnos-medicos.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Atención especializada</span></span><h3>Turnos médicos</h3><p>Consultas por especialidades pediátricas.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
+<a class="sector exam reveal" data-search="examenes complementarios laboratorio analisis sangre hemograma ultrasonido ecografia estudios" href="./examenes.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-examenes.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Estudios y laboratorio</span></span><h3>Exámenes complementarios</h3><p>Laboratorio y estudios de imagen.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
+<a class="sector archive reveal" data-search="archivo historia clinica resumen confeccion documentos expediente" href="./archivo.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-archivo.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Documentación clínica</span></span><h3>Servicios de Archivo</h3><p>Solicitudes relacionadas con historias clínicas.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
+<a class="sector support reveal" data-search="soporte retroalimentacion ayuda orientacion contacto comunicacion dudas sugerencias" href="./soporte.html"><span class="sector-art"><span class="sector-art-symbol"><img src="./assets/icono-soporte.svg" alt="" aria-hidden="true"></span><span class="sector-art-label">Comunicación directa</span></span><h3>Soporte y retroalimentación</h3><p>Consultas, sugerencias y comunicación institucional.</p><span class="sector-bottom">Explorar el sector <span class="arrow">→</span></span></a>
 </div>
 <section class="vbg-home-banner reveal" aria-labelledby="vbgHomeTitle">
  <div class="vbg-home-mark" aria-hidden="true">♡</div>
@@ -363,5 +383,32 @@ async function init(){
 }
 init();
 (function(){const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const items=document.querySelectorAll('.reveal');if(!reduce&&'IntersectionObserver'in window){const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -35px 0px'});items.forEach(x=>io.observe(x))}else{items.forEach(x=>x.classList.add('in-view'))}})();
+</script>
+
+<script>
+(() => {
+ const field=document.getElementById('serviceFinderInput');
+ const clear=document.getElementById('serviceFinderClear');
+ const status=document.getElementById('serviceFinderStatus');
+ const cards=[...document.querySelectorAll('.sector-grid .sector')];
+ if(!field||!clear||!status||!cards.length)return;
+ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const filter=()=>{
+  const query=normalize(field.value);
+  let visible=0;
+  cards.forEach(card=>{
+   const terms=normalize((card.dataset.search||'')+' '+card.innerText);
+   const match=!query||terms.includes(query);
+   card.hidden=!match;
+   if(match)visible++;
+  });
+  clear.disabled=!field.value;
+  status.textContent=query
+   ? (visible===1?'Se encontró un área de servicio.':visible+' áreas de servicio disponibles.')+(visible?' Seleccione la tarjeta correspondiente.':' No hay coincidencias. Pruebe con consultas, exámenes, Archivo o soporte.')
+   :'Puede explorar las cuatro áreas o escribir una palabra para encontrarlas más rápido.';
+ };
+ field.addEventListener('input',filter);
+ clear.addEventListener('click',()=>{field.value='';filter();field.focus()});
+})();
 </script>
 </body></html>
