@@ -35,7 +35,7 @@ function validPassword(value) {
 async function bootstrapAdmin(db, env) {
   const count = await db.prepare("SELECT COUNT(*) AS n FROM admin_users").first();
   if (count?.n) return;
-  if (!env.ADMIN_INITIAL_PASSWORD || env.ADMIN_INITIAL_PASSWORD.length < 14) {
+  if (!env.ADMIN_INITIAL_PASSWORD || env.ADMIN_INITIAL_PASSWORD.length < 12) {
     throw new Error("ADMIN_INITIAL_PASSWORD_NOT_CONFIGURED");
   }
   const salt = randomHex(16);
