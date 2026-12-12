@@ -567,6 +567,50 @@ export async function manageAppointment(request,env,code,action,ctx) {
   }
   return new Response(JSON.stringify({error:"Acción no válida."}),{status:400,headers:{"content-type":"application/json"}});
 }
+
+const SUPPORT_TYPES = new Set(["information","complaint","suggestion","recognition","incident","contact","satisfaction"]);
+export async function createSupportRequest(request, env) {
+  if (!env.DB || !env.PII_ENCRYPTION_KEY || !env.TRACKING_SECRET) {
+    return new Response(JSON.stringify({error:"El servicio no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
+  }
+  const body=await request.json().catch(()=>null);
+  const idem=request.headers.get("idempotency-key")||"";
+  if (!body || !SUPPORT_TYPES.has(body.type) || !body.full_name?.trim() || body.full_name.trim().length>160 ||
+      !EMAIL_RE.test(body.email||"") || body.message?.trim().length<8 || body.message.trim().length>3000 ||
+      body.consent!==true || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) {
+    return new Response(JSON.stringify({error:"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
+  }
+  const idemHash=await sha256(idem);
+  const prior=await env.DB.prepare("SELECT id FROM support_requests WHERE idempotency_key=?").bind(idemHash).first();
+  const tracking=await hmacCode(env.TRACKING_SECRET,idem);
+  if (prior) return new Response(JSON.stringify({status:"received",tracking_code:tracking,message:"La solicitud ya estaba registrada. Conserve este código para consultar su estado."}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  const id=crypto.randomUUID(),trackingHash=await sha256(tracking);
+  const payload={full_name:body.full_name.trim(),email:body.email.trim(),message:body.message.trim(),type:body.type,rating:Number.isInteger(body.rating)?Math.max(1,Math.min(5,body.rating)):null};
+  const encrypted=await encryptPrivatePayload(env,payload);
+  const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
+    .bind(id,body.type,trackingHash,idemHash,encrypted).run().catch(()=>null);
+  if (!inserted?.success) return new Response(JSON.stringify({error:"No se pudo registrar la solicitud. Inténtelo nuevamente."}),{status:503,headers:{"content-type":"application/json"}});
+  const labels={information:"Información sobre trámites",complaint:"Queja o reclamación",suggestion:"Sugerencia",recognition:"Reconocimiento o agradecimiento",incident:"Reporte de dificultad",contact:"Solicitud de contacto institucional",satisfaction:"Encuesta de satisfacción"};
+  const familyMail=renderInstitutionalEmail({preheader:"Su comunicación fue recibida por el HPJRM.",status:"Solicitud recibida",title:"Recibimos su comunicación",intro:"Su comunicación fue registrada en el canal de Soporte y retroalimentación del hospital.",details:[{label:"Tipo de solicitud",value:labels[body.type]}],trackingCode:tracking,notice:"Conserve el código de seguimiento. La recepción de esta comunicación no sustituye los canales de urgencia médica."});
+  const internalMail=renderInstitutionalEmail({preheader:"Nueva comunicación de una familia.",status:"Nueva solicitud",title:"Nueva comunicación en Soporte",intro:"El portal recibió una nueva comunicación que requiere revisión institucional.",details:[{label:"Tipo de solicitud",value:labels[body.type]},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:tracking}],notice:"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."});
+  let emailStatus="sent";
+  try { await sendInstitutionalEmail(env,{to:payload.email,subject:"Solicitud recibida · Soporte HPJRM",text:familyMail.text,html:familyMail.html}); }
+  catch { emailStatus="failed"; }
+  try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:"Nueva comunicación · Soporte HPJRM",text:internalMail.text,html:internalMail.html}); }
+  catch { emailStatus="failed"; }
+  await env.DB.prepare("UPDATE support_requests SET email_status=? WHERE id=?").bind(emailStatus,id).run();
+  await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'support_request_created','support_request',?,'success')")
+    .bind(crypto.randomUUID(),trackingHash,id).run();
+  return new Response(JSON.stringify({status:"received",tracking_code:tracking,message:"Su comunicación fue registrada. Conserve el código para consultar su estado."}),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
+}
+export async function lookupSupportRequest(db,code) {
+  if (!/^[A-F0-9]{32}$/.test(code)) return null;
+  const hash=await sha256(code);
+  const row=await db.prepare("SELECT request_type,status,requested_at FROM support_requests WHERE tracking_code_hash=?").bind(hash).first();
+  if (!row) return null;
+  return {status:row.status,type:row.request_type,received_at:row.requested_at,note:"La comunicación fue recibida por el canal de Soporte y retroalimentación."};
+}
+
 export async function lookupFamilyRequest(db,code) {
   const hash=await sha256(code);
   const row=await db.prepare("SELECT status,request_type,requested_at,approved_at,due_date,decision_note_public FROM archive_requests WHERE tracking_code_hash=?").bind(hash).first();
