@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Acceso administrativo | HPJRM en línea</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#173b55;background:#edf3f7;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 5%,#d9edf3 0,transparent 34%),linear-gradient(145deg,#eef4f8,#e7eef4)}
+button,input{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:minmax(300px,430px) 1fr}
+.brand{background:linear-gradient(155deg,#103b5b,#125b78 62%,#16879a);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;min-height:100vh}
+.brand img{width:116px;height:auto;max-height:136px;object-fit:contain;filter:drop-shadow(0 6px 14px #06263b55)}
+.brand h1{font-size:clamp(30px,4vw,46px);line-height:1.08;max-width:360px;margin:36px 0 14px;letter-spacing:-1.4px}
+.brand p{color:#d8eaf1;line-height:1.7;max-width:340px}
+.brand-foot{font-size:12px;color:#c1dbe5;line-height:1.7}
+.main{display:flex;align-items:center;justify-content:center;padding:28px}
+.panel{width:min(100%,480px);background:#fff;border:1px solid #dce7ed;border-radius:22px;box-shadow:0 22px 65px #173b5514;padding:clamp(24px,4vw,42px)}
+.kicker{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:800;color:#188096}
+h2{font-size:27px;letter-spacing:-.6px;margin:9px 0 8px;color:#153d59}
+.sub{color:#657b8c;line-height:1.6;font-size:14px;margin:0 0 26px}
+.field{display:grid;gap:7px;margin:17px 0}.field label{font-size:13px;font-weight:700;color:#294e68}
+.field input{width:100%;min-height:48px;border:1px solid #cbd9e2;border-radius:10px;padding:0 13px;background:#fbfdfe;color:#173b55;outline:none}
+.field input:focus{border-color:#188096;box-shadow:0 0 0 3px #18809620}
+.primary{border:0;border-radius:11px;min-height:49px;padding:0 18px;background:linear-gradient(100deg,#116487,#168c99);color:#fff;font-weight:800;width:100%;margin-top:12px;box-shadow:0 7px 16px #11648725}
+.primary:disabled{opacity:.65;cursor:wait}
+.message{display:none;margin:16px 0 0;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5;background:#fff1ed;color:#9c3d2b}
+.message.show{display:block}.message.ok{background:#eaf6f0;color:#176543}
+.security{display:flex;gap:9px;align-items:flex-start;margin-top:22px;color:#708391;font-size:11px;line-height:1.55}
+.security svg{flex:none;margin-top:1px}.hidden{display:none!important}
+.dashboard{width:min(100%,1100px);align-self:stretch;margin:auto;padding:24px 0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.identity{display:flex;align-items:center;gap:12px}.identity img{width:54px;height:54px;object-fit:contain}.identity strong{display:block;color:#153e5b}.identity small{color:#718494}
+.logout{border:1px solid #cfdae2;background:#fff;color:#34566d;border-radius:9px;padding:10px 14px;font-weight:700}
+.welcome{background:linear-gradient(110deg,#123e5d,#176e83);color:white;border-radius:18px;padding:26px 28px;margin-bottom:20px}
+.welcome small{color:#c5e0e8;font-weight:700;letter-spacing:1px;text-transform:uppercase}.welcome h2{color:#fff;margin:8px 0}.welcome p{color:#d8eaf0;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.stat{background:#fff;border:1px solid #dce6ed;border-radius:14px;padding:18px}.stat span{display:block;color:#708394;font-size:12px;font-weight:700}.stat strong{display:block;font-size:29px;color:#174b69;margin-top:7px}
+.section{background:#fff;border:1px solid #dce6ed;border-radius:16px;padding:20px;margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.section h3{margin:0;color:#194761}.muted{color:#6d8190;font-size:13px;line-height:1.6}
+.modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}.module{border:1px solid #e0e8ee;border-radius:12px;padding:16px;background:#fbfdfe}.module strong{display:block;color:#1a4c68;margin-bottom:5px}.module span{font-size:12px;color:#718392;line-height:1.5}
+.table-wrap{overflow:auto;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #e8eef2}th{font-size:11px;color:#708392;text-transform:uppercase;letter-spacing:.6px;background:#f7fafc}td{color:#294d65}.status{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf5f5;color:#167184;font-size:11px;font-weight:800}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.brand{min-height:auto;padding:22px 24px}.brand img{width:72px}.brand h1{font-size:27px;margin:16px 0 7px}.brand p{margin:0;font-size:13px}.brand-foot{display:none}.main{padding:22px 16px}.dashboard{padding:8px 0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.modules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:25px}.modules{grid-template-columns:1fr}.topbar{align-items:flex-start}.identity img{width:44px;height:44px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="brand">
+<div><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"><h1>Centro de gestión institucional</h1><p>Herramientas administrativas del Portal HPJRM en línea para la gestión de servicios y atención a las familias.</p></div>
+<div class="brand-foot">Hospital Pediátrico Docente José Ramón Martínez Álvarez<br>Guanajay · Artemisa · Cuba<br>Guardianes de la Salud de los niños Artemiseños</div>
+</aside>
+<main class="main">
+<section id="loginPanel" class="panel">
+<div class="kicker">Área restringida</div><h2>Acceso administrativo</h2><p class="sub">Introduzca las credenciales autorizadas para acceder al sistema institucional.</p>
+<form id="loginForm" autocomplete="on">
+<div class="field"><label for="username">Usuario</label><input id="username" name="username" autocomplete="username" required value="admin"></div>
+<div class="field"><label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+<button class="primary" id="loginButton" type="submit">Entrar al panel</button>
+</form><div id="loginMessage" class="message" role="alert"></div>
+<div class="security"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span>Conexión cifrada. El acceso queda registrado y se cierra automáticamente tras un período de inactividad.</span></div>
+</section>
+<section id="passwordPanel" class="panel hidden">
+<div class="kicker">Protección de la cuenta</div><h2>Actualice su contraseña</h2><p class="sub">Por seguridad, debe sustituir la contraseña inicial antes de utilizar el panel.</p>
+<form id="passwordForm">
+<div class="field"><label for="currentPassword">Contraseña actual</label><input id="currentPassword" type="password" autocomplete="current-password" required></div>
+<div class="field"><label for="newPassword">Nueva contraseña</label><input id="newPassword" type="password" autocomplete="new-password" minlength="14" required><small class="muted">Mínimo 14 caracteres, con mayúsculas, minúsculas, números y símbolos.</small></div>
+<div class="field"><label for="confirmPassword">Repita la nueva contraseña</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="14" required></div>
+<button class="primary" id="changeButton" type="submit">Guardar nueva contraseña</button>
+</form><div id="passwordMessage" class="message" role="alert"></div>
+</section>
+<section id="dashboard" class="dashboard hidden">
+<div class="topbar"><div class="identity"><img src="./assets/logo-hpjrm.svg" alt=""><div><strong>HPJRM en línea</strong><small>Panel de administración · Usuario <span id="adminName">admin</span></small></div></div><button id="logoutButton" class="logout" type="button">Cerrar sesión</button></div>
+<div class="welcome"><small>Centro de mando</small><h2>Gestión del portal institucional</h2><p>Resumen general de los servicios y las solicitudes registradas.</p></div>
+<div class="stats">
+<div class="stat"><span>Turnos registrados</span><strong id="statAppointments">…</strong></div>
+<div class="stat"><span>Gestiones de Archivo</span><strong id="statArchive">…</strong></div>
+<div class="stat"><span>Comunicaciones pendientes</span><strong id="statSupport">…</strong></div>
+<div class="stat"><span>Servicios activos</span><strong id="statServices">…</strong></div>
+</div>
+<div class="section"><div class="section-head"><h3>Áreas administrativas</h3><span class="status">Acceso protegido</span></div><div class="modules">
+<div class="module"><strong>Agendas y servicios</strong><span>Especialidades, exámenes, cupos, horarios y publicación.</span></div>
+<div class="module"><strong>Turnos médicos</strong><span>Revisión, control, cancelación y reprogramación.</span></div>
+<div class="module"><strong>Exámenes complementarios</strong><span>Disponibilidad, capacidad y preparación.</span></div>
+<div class="module"><strong>Archivo</strong><span>Solicitudes de historia clínica y resúmenes.</span></div>
+<div class="module"><strong>Soporte y retroalimentación</strong><span>Quejas, sugerencias, incidencias y respuestas.</span></div>
+<div class="module"><strong>Catálogo de historias clínicas</strong><span>Acceso restringido y trazabilidad administrativa.</span></div>
+<div class="module"><strong>Notificaciones</strong><span>Comunicaciones automáticas y avisos institucionales.</span></div>
+<div class="module"><strong>Auditoría</strong><span>Registro de accesos y operaciones administrativas.</span></div>
+<div class="module"><strong>Configuración</strong><span>Parámetros generales y controles de publicación.</span></div>
+</div></div>
+<div class="section"><div class="section-head"><h3>Catálogo institucional</h3><span class="muted">Datos actuales de la base institucional</span></div><div id="catalogMessage" class="muted">Cargando catálogo…</div><div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Área</th><th>Estado</th><th>Hora de referencia</th></tr></thead><tbody id="catalogRows"></tbody></table></div></div>
+</section>
+</main></div>
+<script>
+'use strict';
+const API='https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev';
+const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem('hpjrm_admin_token')||'';
+async function api(path,options={}){const response=await fetch(API+path,{...options,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...(options.headers||{})},cache:'no-store'});const data=await response.json().catch(()=>({error:'Respuesta no válida del servidor.'}));if(!response.ok)throw new Error(data.error||'No se pudo completar la operación.');return data}
+function message(id,text,ok=false){const box=$(id);box.textContent=text;box.className='message show'+(ok?' ok':'')}
+function show(id){['loginPanel','passwordPanel','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+async function openDashboard(){show('dashboard');$('adminName').textContent='admin';try{const [overview,catalog]=await Promise.all([api('/api/admin/overview'),api('/api/admin/catalog')]);$('statAppointments').textContent=overview.appointments.total??0;$('statArchive').textContent=overview.archive.total??0;$('statSupport').textContent=overview.support.pending??0;$('statServices').textContent=(overview.services.active??0)+' / '+(overview.services.total??0);$('catalogMessage').textContent='Catálogo recuperado correctamente. '+catalog.services.length+' servicios registrados.';$('catalogRows').replaceChildren();const names={consulta:'Consulta médica',examen:'Examen',archivo:'Archivo',soporte:'Soporte'};catalog.services.forEach(s=>{const tr=document.createElement('tr');[s.name,names[s.category]||s.category].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const status=document.createElement('td');status.textContent=s.active?'Publicado':'No publicado';tr.append(status);const time=document.createElement('td');time.textContent=s.reference_time||'No definida';tr.append(time);$('catalogRows').append(tr)})}catch(error){if(/sesión|caducado/i.test(error.message)){token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel');message('loginMessage',error.message);return}$('catalogMessage').textContent=error.message}}
+$('loginForm').addEventListener('submit',async event=>{event.preventDefault();$('loginButton').disabled=true;$('loginMessage').className='message';try{const data=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});token=data.token;sessionStorage.setItem('hpjrm_admin_token',token);$('password').value='';if(data.must_change_password)show('passwordPanel');else await openDashboard()}catch(error){message('loginMessage',error.message)}finally{$('loginButton').disabled=false}});
+$('passwordForm').addEventListener('submit',async event=>{event.preventDefault();if($('newPassword').value!==$('confirmPassword').value){message('passwordMessage','Las contraseñas nuevas no coinciden.');return}$('changeButton').disabled=true;try{const data=await api('/api/admin/change-password',{method:'POST',body:JSON.stringify({current_password:$('currentPassword').value,new_password:$('newPassword').value})});message('passwordMessage',data.message,true);$('passwordForm').reset();await openDashboard()}catch(error){message('passwordMessage',error.message)}finally{$('changeButton').disabled=false}});
+$('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin/logout',{method:'POST',body:'{}'})}catch{}token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel')});
+(async()=>{if(!token)return;try{const me=await api('/api/admin/me');if(me.must_change_password)show('passwordPanel');else await openDashboard()}catch{token='';sessionStorage.removeItem('hpjrm_admin_token')}})();
+</script>
+</body></html>

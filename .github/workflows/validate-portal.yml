@@ -17,6 +17,7 @@ jobs:
       - name: Check Worker and shared form scripts
         run: |
           node --input-type=module --check < worker/src/family.js
+          node --input-type=module --check < worker/src/admin.js
           node --input-type=module --check < worker/src/index.js
           node --check assets/solicitudes.js
           node --check assets/soporte.js
@@ -35,6 +36,9 @@ jobs:
           db.executescript(Path("database/migrations/0009_archive_weekdays_mon_fri.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0010_portal_public_switch.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0011_support_requests.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0012_admin_access.sql").read_text(encoding="utf-8"))
+          assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_users'").fetchone() == (1,)
+          assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_sessions'").fetchone() == (1,)
           assert db.execute("SELECT value FROM portal_settings WHERE key='public_booking_enabled'").fetchone() == ("false",)
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='support_requests'").fetchone() == (1,)
           db.execute("""INSERT INTO appointment_requests
@@ -55,7 +59,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html", "soporte.html"):
+          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html", "soporte.html", "admin.html"):
               source = Path(page).read_text(encoding="utf-8")
               blocks = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", source)
               for number, block in enumerate(blocks):
