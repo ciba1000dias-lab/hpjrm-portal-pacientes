@@ -122,9 +122,94 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
 function htmlEscape(s) {
   return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+const EMAIL_BRAND = {
+  logoUrl: "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes/assets/logo-hpjrm.svg",
+  portal: "HPJRM en línea",
+  hospital: "Hospital Pediátrico Docente José Ramón Martínez Álvarez",
+  location: "Guanajay, Artemisa, Cuba",
+  motto: "Guardianes de la Salud de los niños Artemiseños",
+  reply: "hpjrmenlinea@gmail.com"
+};
+
+export function renderInstitutionalEmail({ preheader, status, title, intro, details = [], trackingCode = "", instructions = "", notice = "" }) {
+  const safe = htmlEscape;
+  const detailRows = details.map(item =>
+    '<tr><td style="padding:11px 14px;border-bottom:1px solid #e7edf2;color:#5c7182;font-size:13px;width:38%;">' +
+    safe(item.label) + '</td><td style="padding:11px 14px;border-bottom:1px solid #e7edf2;color:#173b56;font-size:14px;font-weight:700;">' +
+    safe(item.value) + '</td></tr>'
+  ).join("");
+  const detailsBlock = detailRows
+    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2eaf0;border-radius:12px;border-collapse:separate;background:#ffffff;">' + detailRows + '</table>'
+    : "";
+  const trackingBlock = trackingCode
+    ? '<div style="margin:20px 0;padding:17px 18px;text-align:center;background:#eef6fa;border:1px dashed #9dbbca;border-radius:12px;">' +
+      '<div style="font-size:12px;color:#547083;margin-bottom:7px;">CÓDIGO DE SEGUIMIENTO</div>' +
+      '<div style="font-family:Arial,sans-serif;font-size:21px;letter-spacing:2px;font-weight:700;color:#125b78;word-break:break-all;">' + safe(trackingCode) + '</div>' +
+      '<div style="font-size:12px;color:#5c7182;margin-top:8px;">Guárdelo para consultar el estado de su solicitud.</div></div>'
+    : "";
+  const instructionsBlock = instructions
+    ? '<div style="margin-top:18px;padding:15px 16px;background:#f5f8fa;border-left:4px solid #2b8298;border-radius:7px;">' +
+      '<div style="font-size:13px;font-weight:700;color:#174d69;margin-bottom:6px;">Información del servicio</div>' +
+      '<div style="font-size:14px;line-height:1.65;color:#385366;white-space:pre-line;">' + safe(instructions) + '</div></div>'
+    : "";
+  const noticeBlock = notice
+    ? '<div style="margin-top:18px;padding:14px 16px;background:#fff8e9;border:1px solid #f0dfb8;border-radius:9px;color:#72551e;font-size:13px;line-height:1.6;">' + safe(notice) + '</div>'
+    : "";
+  const html =
+    '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;padding:0;background:#edf2f6;font-family:Arial,Helvetica,sans-serif;color:#183b55;">' +
+    '<div style="display:none;font-size:1px;color:#edf2f6;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">' + safe(preheader || title) + '</div>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#edf2f6;"><tr><td align="center" style="padding:26px 12px;">' +
+    '<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;">' +
+    '<tr><td bgcolor="#123d5a" style="padding:22px 25px;background:#123d5a;">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>' +
+    '<td width="82" valign="middle" style="width:82px;padding-right:16px;"><img src="' + EMAIL_BRAND.logoUrl + '" width="68" alt="Logotipo oficial del HPJRM" style="display:block;width:68px;height:auto;max-height:88px;border:0;outline:none;text-decoration:none;"></td>' +
+    '<td valign="middle"><div style="font-size:21px;line-height:1.2;font-weight:700;color:#ffffff;">' + EMAIL_BRAND.portal + '</div>' +
+    '<div style="font-size:12px;line-height:1.5;color:#d9e8f0;margin-top:5px;">' + EMAIL_BRAND.hospital + '</div>' +
+    '<div style="font-size:11px;line-height:1.4;color:#b9d7e3;margin-top:5px;font-style:italic;">' + EMAIL_BRAND.motto + '</div></td>' +
+    '</tr></table></td></tr>' +
+    '<tr><td style="padding:29px 28px 25px;">' +
+    '<div style="display:inline-block;padding:6px 10px;background:#e8f3f6;border-radius:20px;color:#17647b;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;">' + safe(status || "Información institucional") + '</div>' +
+    '<h1 style="margin:15px 0 10px;font-size:23px;line-height:1.3;color:#173e5a;">' + safe(title) + '</h1>' +
+    '<p style="margin:0 0 21px;font-size:15px;line-height:1.7;color:#40596b;">' + safe(intro) + '</p>' +
+    detailsBlock + trackingBlock + instructionsBlock + noticeBlock +
+    '<p style="margin:24px 0 0;font-size:14px;line-height:1.65;color:#40596b;">Atentamente,<br><strong style="color:#173e5a;">Equipo de HPJRM en línea</strong></p>' +
+    '</td></tr>' +
+    '<tr><td bgcolor="#f4f7f9" style="padding:19px 25px;text-align:center;background:#f4f7f9;border-top:1px solid #e5ebef;">' +
+    '<div style="font-size:12px;line-height:1.6;color:#486173;font-weight:700;">' + EMAIL_BRAND.hospital + '</div>' +
+    '<div style="font-size:11px;line-height:1.6;color:#6b7f8d;">' + EMAIL_BRAND.location + '</div>' +
+    '<div style="font-size:11px;line-height:1.6;color:#17647b;font-style:italic;margin-top:5px;">' + EMAIL_BRAND.motto + '</div>' +
+    '<div style="font-size:10px;line-height:1.5;color:#8796a0;margin-top:10px;">Mensaje automático. No responda a este correo para gestionar turnos.</div>' +
+    '</td></tr></table></td></tr></table></body></html>';
+  const textLines = [
+    EMAIL_BRAND.portal,
+    EMAIL_BRAND.hospital,
+    EMAIL_BRAND.motto,
+    "",
+    status || "Información institucional",
+    title,
+    "",
+    intro,
+    ...details.map(item => item.label + ": " + item.value),
+    trackingCode ? "Código de seguimiento: " + trackingCode : "",
+    instructions ? "Información del servicio: " + instructions : "",
+    notice,
+    "",
+    "Equipo de HPJRM en línea",
+    EMAIL_BRAND.location
+  ].filter(Boolean);
+  return { html, text: textLines.join("\n") };
+}
+
 export async function sendInstitutionalEmail(env, message) {
-  if (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "hpjrmenlinea@gmail.com") {
+  if (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== EMAIL_BRAND.reply) {
     throw new Error("GMAIL_RELAY_NOT_CONFIGURED");
+  }
+  if (!message?.to || !message?.subject || !message?.text || !message?.html) {
+    throw new Error("EMAIL_MESSAGE_INCOMPLETE");
+  }
+  if (message.subject.length > 180 || message.text.length > 20000 || message.html.length > 50000) {
+    throw new Error("EMAIL_MESSAGE_TOO_LARGE");
   }
   const endpoint = new URL(env.GMAIL_RELAY_URL);
   if (endpoint.protocol !== "https:") throw new Error("GMAIL_RELAY_URL_MUST_USE_HTTPS");
@@ -137,7 +222,7 @@ export async function sendInstitutionalEmail(env, message) {
       to: message.to,
       subject: message.subject,
       text: message.text,
-      html: message.html || ""
+      html: message.html
     })
   });
   const result = await response.json().catch(() => null);
@@ -145,37 +230,51 @@ export async function sendInstitutionalEmail(env, message) {
 }
 async function deliver(env, row) {
   const appointment=await env.DB.prepare(`SELECT a.id,a.status,a.appointment_date,a.reference_time,a.service_name_snapshot,
-    p.encrypted_payload FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.id=?`).bind(row.appointment_id).first();
+    a.instructions_snapshot,p.encrypted_payload FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.id=?`).bind(row.appointment_id).first();
   if (!appointment || (appointment.status!=="confirmed" && row.notification_type!=="cancelled")) {
     await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run();
     return;
   }
   const payload=await decryptPrivatePayload(env,appointment.encrypted_payload);
-  const service=htmlEscape(appointment.service_name_snapshot);
-  const date=htmlEscape(appointment.appointment_date);
-  const time=htmlEscape(appointment.reference_time||"08:00");
   const reminder=row.notification_type==="reminder";
   const cancelled=row.notification_type==="cancelled";
   const rescheduled=row.notification_type==="rescheduled";
+  const dateLabel=new Intl.DateTimeFormat("es-CU",{dateStyle:"long",timeZone:"UTC"}).format(new Date(appointment.appointment_date+"T12:00:00Z"));
+  const time=appointment.reference_time||"08:00";
+  const service=appointment.service_name_snapshot;
   const subject=cancelled?"Turno cancelado · HPJRM":rescheduled?"Turno reprogramado · HPJRM":reminder?"Recordatorio de turno · HPJRM":"Turno confirmado · HPJRM";
-  const text=(cancelled?"Su turno ha sido cancelado.":rescheduled?"Su turno ha sido reprogramado.":reminder?"Le recordamos que mañana tiene un turno en el HPJRM.":"Su turno ha sido confirmado en el HPJRM.")+
-    "\nServicio: "+appointment.service_name_snapshot+"\nFecha: "+appointment.appointment_date+
-    "\nHora de referencia: "+(appointment.reference_time||"08:00")+
-    (reminder?"":"\nCódigo de seguimiento: "+(payload.tracking_code||""))+
-    "\nLa hora indicada es de referencia y pueden producirse demoras por dificultades técnicas, materiales u organizativas.";
+  const title=cancelled?"Su turno ha sido cancelado":rescheduled?"Su turno ha sido reprogramado":reminder?"Mañana tiene un turno en el HPJRM":"Su turno está confirmado";
+  const intro=cancelled
+    ?"Le informamos que el turno indicado a continuación ha sido cancelado. Si necesita una nueva fecha, consulte la agenda disponible en el Portal HPJRM en línea."
+    :rescheduled
+    ?"La reprogramación de su turno se ha registrado correctamente. Estos son los nuevos datos de la atención."
+    :reminder
+    ?"Le recordamos que mañana está prevista su atención en el Hospital Pediátrico Docente José Ramón Martínez Álvarez."
+    :"Su solicitud de turno fue procesada correctamente. La atención quedó registrada con los siguientes datos.";
+  const notice="La hora indicada es de referencia. Pueden producirse demoras por dificultades técnicas, materiales u organizativas. Conserve este mensaje y su código de seguimiento.";
+  const details=[
+    {label:"Servicio",value:service},
+    {label:"Fecha",value:dateLabel},
+    {label:"Hora de referencia",value:time}
+  ];
+  const rendered=renderInstitutionalEmail({
+    preheader:subject+" | "+service+" | "+dateLabel,
+    status:cancelled?"Turno cancelado":rescheduled?"Turno actualizado":reminder?"Recordatorio de atención":"Turno confirmado",
+    title,
+    intro,
+    details,
+    trackingCode:reminder?"":(payload.tracking_code||""),
+    instructions:appointment.instructions_snapshot||"",
+    notice
+  });
   if (row.channel==="email") {
     if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
-    await sendInstitutionalEmail(env, {
-      to: payload.contact.email,
-      subject,
-      text,
-      html: "<h2>"+htmlEscape(subject)+"</h2><p>"+htmlEscape(text).replace(/\\n/g,"<br>")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"
-    });
+    await sendInstitutionalEmail(env,{to:payload.contact.email,subject,text:rendered.text,html:rendered.html});
   } else {
     if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
     const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
       method:"POST",headers:{"content-type":"application/json"},
-      body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text,disable_web_page_preview:true})
+      body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text:rendered.text,disable_web_page_preview:true})
     });
     const result=await response.json().catch(()=>null);
     if (!response.ok || !result?.ok) throw new Error("TELEGRAM_DELIVERY_FAILED");
@@ -340,22 +439,35 @@ export async function createArchiveSummary(request, env, ctx) {
 }
 async function deliverArchive(env,row) {
   const req=await env.DB.prepare("SELECT id,status,encrypted_payload FROM archive_requests WHERE id=?").bind(row.archive_request_id).first();
-  if (!req || req.status==="cancelled") { await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run(); return; }
+  if (!req || req.status==="cancelled") {
+    await env.DB.prepare("UPDATE notification_outbox SET status='cancelled' WHERE id=?").bind(row.id).run();
+    return;
+  }
   const payload=await decryptPrivatePayload(env,req.encrypted_payload);
   const subject="Solicitud recibida · Archivo HPJRM";
-  const text="Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo. Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.\nCódigo de seguimiento: "+(payload.tracking_code||"");
+  const title="Recibimos su solicitud de Archivo";
+  const intro="La solicitud de resumen de historia clínica fue registrada y está pendiente de revisión por el Departamento de Archivo del hospital.";
+  const notice="Esta confirmación no significa que la historia clínica esté disponible ni que la solicitud haya sido aprobada. El plazo de 15 días hábiles comenzará únicamente después de que Archivo compruebe la disponibilidad de la historia y confirme la aceptación del trámite.";
+  const rendered=renderInstitutionalEmail({
+    preheader:"Su solicitud de resumen de historia clínica fue recibida.",
+    status:"Solicitud recibida · Pendiente de revisión",
+    title,
+    intro,
+    details:[{label:"Trámite",value:"Resumen de historia clínica"},{label:"Estado",value:"Pendiente de revisión por Archivo"}],
+    trackingCode:payload.tracking_code||"",
+    notice
+  });
   if (row.channel==="email") {
     if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
-    await sendInstitutionalEmail(env, {
-      to: payload.contact.email,
-      subject,
-      text,
-      html: "<h2>Solicitud recibida</h2><p>Su solicitud de resumen de historia clínica fue recibida y está pendiente de revisión por el Departamento de Archivo.</p><p>Esta confirmación no significa que la historia esté disponible ni que la solicitud haya sido aprobada.</p><p><b>Código de seguimiento:</b> "+htmlEscape(payload.tracking_code||"")+"</p><p>Hospital Pediátrico Docente José Ramón Martínez Álvarez · Guanajay, Artemisa.</p>"
-    });
+    await sendInstitutionalEmail(env,{to:payload.contact.email,subject,text:rendered.text,html:rendered.html});
   } else {
     if (!env.TELEGRAM_BOT_TOKEN || !payload.contact.telegram_chat_id) throw new Error("TELEGRAM_NOT_CONFIGURED");
-    const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text})});
-    const result=await response.json().catch(()=>null); if(!response.ok||!result?.ok) throw new Error("TELEGRAM_DELIVERY_FAILED");
+    const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
+      method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({chat_id:payload.contact.telegram_chat_id,text:rendered.text,disable_web_page_preview:true})
+    });
+    const result=await response.json().catch(()=>null);
+    if (!response.ok || !result?.ok) throw new Error("TELEGRAM_DELIVERY_FAILED");
   }
   await env.DB.prepare("UPDATE notification_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=?").bind(row.id).run();
 }
