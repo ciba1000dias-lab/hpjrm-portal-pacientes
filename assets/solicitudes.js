@@ -10,7 +10,7 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const button=(text,cls="")=>{const b=el("button","family-btn "+cls,text);b.type="button";return b};
 const field=(label,type="text",required=false)=>{const wrap=el("label","family-field");wrap.append(el("span","",label));const input=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")input.type=type;input.required=required;wrap.append(input);return{wrap,input}};
 const selectField=(label,values)=>{const wrap=el("label","family-field");wrap.append(el("span","",label));const input=document.createElement("select");input.required=true;input.append(new Option("Seleccione…",""));values.forEach(v=>input.append(new Option(v.label,v.value)));wrap.append(input);return{wrap,input}};
-const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const today=()=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t)?.value;return g("year")+"-"+g("month")+"-"+g("day")};
 const key=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,"0")).join("");
 const age=b=>{if(!b)return"Se calculará automáticamente.";const d=new Date(b+"T12:00:00"),n=new Date();if(Number.isNaN(d.getTime())||d>n)return"Fecha no válida.";let y=n.getFullYear()-d.getFullYear(),m=n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;if(m<0){y--;m+=12}return y>0?y+" años y "+m+" meses":m+" meses"};
 function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=false}){
