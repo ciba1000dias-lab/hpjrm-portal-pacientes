@@ -110,6 +110,7 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
       full_name:body.guardian.full_name.trim(),
       relationship:body.guardian.relationship
     },
+    no_existing_hc:body.no_existing_hc===true,
     contact:{
       channel:body.contact.channel,
       email:body.contact.channel==="email"?body.contact.email.trim():null,
@@ -391,7 +392,7 @@ export async function createPrivateAppointment(request, env, ctx) {
       AND NOT EXISTS (SELECT 1 FROM appointment_requests WHERE idempotency_key=?)`)
     .bind(id,service.id,body.date,appointmentTime,slotStart,codeHash,idemHash,service.name,
       service.family_instructions||service.public_description||"",service.preparation_status,
-      service.id,body.date,rule.capacity,slotStart,service.id,body.date,slotStart,idemHash).run();
+      service.id,body.date,rule.capacity,slotStart,service.id,body.date,slotStart,idemHash).run().catch(()=>({success:false,meta:{changes:0}}));
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
     await saveAppointmentPrivateData(env,id,body,chatId,tracking);
@@ -510,7 +511,9 @@ export async function manageAppointment(request,env,code,action,ctx) {
   }
   if (action==="reschedule") {
     const next=body.date;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(next||"") || next<=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())) return new Response(JSON.stringify({error:"Seleccione una fecha futura válida."}),{status:400,headers:{"content-type":"application/json"}});
+    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const maxDate=new Date(today+"T12:00:00Z");maxDate.setUTCMonth(maxDate.getUTCMonth()+6);maxDate.setUTCDate(maxDate.getUTCDate()-1);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(next||"") || next<=today || next>maxDate.toISOString().slice(0,10)) return new Response(JSON.stringify({error:"Seleccione una fecha futura dentro de los próximos seis meses."}),{status:400,headers:{"content-type":"application/json"}});
     const service=await env.DB.prepare("SELECT reference_time,schedule_mode FROM service_catalog WHERE id=? AND active=1").bind(row.service_id).first();
     const date=new Date(next+"T12:00:00Z"); const weekday=date.getUTCDay()===0?7:date.getUTCDay();
     const validSlots=Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
@@ -524,7 +527,7 @@ export async function manageAppointment(request,env,code,action,ctx) {
       WHERE id=? AND status='confirmed' AND (SELECT COUNT(*) FROM appointment_requests
       WHERE service_id=? AND appointment_date=? AND status='confirmed' AND id<>?) < ?
       AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM appointment_requests WHERE service_id=? AND appointment_date=? AND slot_start=? AND status='confirmed' AND id<>?))`)
-      .bind(next,nextTime,nextSlot,row.id,row.service_id,next,row.id,rule.capacity,nextSlot,row.service_id,next,nextSlot,row.id).run();
+      .bind(next,nextTime,nextSlot,row.id,row.service_id,next,row.id,rule.capacity,nextSlot,row.service_id,next,nextSlot,row.id).run().catch(()=>({success:false,meta:{changes:0}}));
     if(!update.success||update.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
     await env.DB.batch([
       env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
