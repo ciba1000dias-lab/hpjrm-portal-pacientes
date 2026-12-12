@@ -35,14 +35,14 @@ function validPassword(value) {
 async function bootstrapAdmin(db, env) {
   const count = await db.prepare("SELECT COUNT(*) AS n FROM admin_users").first();
   if (count?.n) return;
-  if (!env.ADMIN_INITIAL_PASSWORD || env.ADMIN_INITIAL_PASSWORD.length < 12) {
+  if (!env.ADMIN_INITIAL_PASSWORD || env.ADMIN_INITIAL_PASSWORD.length < 10) {
     throw new Error("ADMIN_INITIAL_PASSWORD_NOT_CONFIGURED");
   }
   const salt = randomHex(16);
   const hash = await passwordHash(env.ADMIN_INITIAL_PASSWORD, salt);
   await db.prepare(`INSERT OR IGNORE INTO admin_users
     (id, username, email, password_salt, password_hash, must_change_password, active)
-    VALUES (?, 'admin', 'hpjrmenlinea@gmail.com', ?, ?, 1, 1)`)
+    VALUES (?, 'hpjrm', 'hpjrmenlinea@gmail.com', ?, ?, 1, 1)`)
     .bind(crypto.randomUUID(), salt, hash).run();
 }
 async function audit(db, userId, action, outcome = "success", resourceType = "admin") {
