@@ -392,7 +392,7 @@ init();
  const status=document.getElementById('serviceFinderStatus');
  const cards=[...document.querySelectorAll('.sector-grid .sector')];
  if(!field||!clear||!status||!cards.length)return;
- const normalize=value=>value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const filter=()=>{
   const query=normalize(field.value);
   let visible=0;
