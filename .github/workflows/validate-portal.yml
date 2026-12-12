@@ -1,0 +1,34 @@
+name: Validate portal and Worker syntax
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/reservas-formularios-integrados]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker and shared form scripts
+        run: |
+          node --input-type=module --check < worker/src/family.js
+          node --input-type=module --check < worker/src/index.js
+          node --check assets/solicitudes.js
+      - name: Check inline scripts in portal pages
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html"):
+              source = Path(page).read_text(encoding="utf-8")
+              blocks = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", source)
+              for number, block in enumerate(blocks):
+                  if block.strip():
+                      Path(f"/tmp/{page}-{number}.js").write_text(block, encoding="utf-8")
+          PY
+          for script in /tmp/*.js; do node --check "$script"; done
