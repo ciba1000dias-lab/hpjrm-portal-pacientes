@@ -131,7 +131,7 @@ function htmlEscape(s) {
   return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 const EMAIL_BRAND = {
-  logoUrl: "https://raw.githubusercontent.com/ciba1000dias-lab/hpjrm-portal-pacientes/feat/solicitudes-notificaciones-seguras/assets/logo-hpjrm.svg",
+  logoUrl: "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes/assets/logo-hpjrm.svg",
   portal: "HPJRM en línea",
   hospital: "Hospital Pediátrico Docente José Ramón Martínez Álvarez",
   location: "Guanajay, Artemisa, Cuba",
