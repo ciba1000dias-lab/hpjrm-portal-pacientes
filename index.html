@@ -234,7 +234,7 @@ function renderServiceList(category,targetId){
 }
 function renderArchive(){
  const root=$('archivoList');root.replaceChildren();
- const items=[{name:'Confección de historia clínica',desc:'Para pacientes que no tienen historia clínica previa en el hospital.',status:'Días de atención por confirmar',note:'Se planifican seis turnos de diez minutos desde las 10:00 a. m. La agenda aún no está publicada.'},{name:'Resumen de historia clínica',desc:'Solicitud administrativa con entrega presencial en el Departamento de Archivo.',status:'Plazo de referencia: 15 días hábiles',note:'Procedimiento y disponibilidad de recepción pendientes de publicación.'}];
+ const items=[{name:'Confección de historia clínica',desc:'Para pacientes que no tienen historia clínica previa en el hospital.',status:'Lunes a viernes · 10:00 a. m. a 11:00 a. m.',note:'Seis horarios diarios de diez minutos: de 10:00 a. m. a 11:00 a. m.'},{name:'Resumen de historia clínica',desc:'Solicitud administrativa con entrega presencial en el Departamento de Archivo.',status:'Plazo de referencia: 15 días hábiles',note:'El plazo comienza tras la aceptación de la solicitud por Archivo. La entrega del resumen es presencial.'}];
  items.forEach((s,i)=>{const card=el('div','service');const top=el('div','service-top');top.append(el('div','service-icon',i===0?'▤':'▧'),el('h3','',s.name));card.append(top,el('p','',s.desc));const tags=el('div','tags');tags.append(el('span','tag pending',s.status));card.append(tags,el('p','',s.note));root.append(card)});
 }
 async function loadCalendar(s){
@@ -246,7 +246,7 @@ async function selectService(s){
  state.service=s;state.date=null;state.calendarMap=new Map();state.calendarMessage='Consultando agenda…';const t=cubaToday().split('-').map(Number);state.month=new Date(t[0],t[1]-1,1);
  $('agendaTitle').textContent='Agenda · '+s.name;$('facts').replaceChildren();
  [['Categoría',categoryNames[s.category]||s.category],['Modalidad',s.schedule_mode==='fixed_slots'?'Horarios específicos':'Turno por fecha'],['Hora de referencia',displayTime(s.reference_time)]].forEach(([a,b])=>{const row=el('div','fact');row.append(el('span','',a),el('strong','',b));$('facts').append(row)});
- $('instructions').textContent=s.family_instructions||'Indicaciones pendientes de validación institucional.';$('picked').classList.remove('visible');$('agenda').classList.add('visible');renderCalendar();$('agenda').scrollIntoView({behavior:'smooth',block:'start'});
+ $('instructions').textContent=s.family_instructions||'Consulte las indicaciones específicas que aparecen al seleccionar el servicio.';$('picked').classList.remove('visible');$('agenda').classList.add('visible');renderCalendar();$('agenda').scrollIntoView({behavior:'smooth',block:'start'});
  try{await loadCalendar(s)}catch(e){state.calendarMap=new Map();state.calendarMessage='No fue posible consultar la agenda. No se muestran fechas disponibles. Inténtelo más tarde.'}
  renderCalendar();
 }
