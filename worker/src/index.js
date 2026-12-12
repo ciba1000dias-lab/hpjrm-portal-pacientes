@@ -1,4 +1,4 @@
-import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -294,11 +294,19 @@ export default {
         if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) {
           return cors(json({ error: "No autorizado." }, 401));
         }
+        const testMail = renderInstitutionalEmail({
+          preheader: "Prueba técnica de la integración de correo institucional.",
+          status: "Prueba técnica",
+          title: "Integración de correo verificada",
+          intro: "El Worker de staging se comunicó correctamente con el servicio institucional de Gmail.",
+          details: [{ label: "Recorrido", value: "Worker → Apps Script → Gmail" }],
+          notice: "Este mensaje es una prueba técnica. No corresponde a una solicitud ni contiene datos de pacientes."
+        });
         await sendInstitutionalEmail(env, {
           to: "hpjrmenlinea@gmail.com",
           subject: "Prueba de integración Worker | HPJRM en línea",
-          text: "El Worker de staging se comunicó correctamente con el relay institucional de Gmail.",
-          html: "<div style=\"font-family:Arial,sans-serif;padding:20px\"><h2 style=\"color:#176b87\">HPJRM en línea</h2><p>Prueba de integración Worker → Apps Script → Gmail completada.</p></div>"
+          text: testMail.text,
+          html: testMail.html
         });
         return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
       }
