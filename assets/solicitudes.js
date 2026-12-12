@@ -1,6 +1,7 @@
 (() => {
 "use strict";
 const API="https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev";
+let bookingEnabled=false;
 const municipalities=["Bahía Honda","Mariel","Guanajay","Caimito","Bauta","Artemisa","San Antonio de los Baños","Güira de Melena","Alquízar","Candelaria","San Cristóbal","Otra provincia"];
 const style=document.createElement("style");
 style.textContent=`.family-booking{margin-top:16px;padding:18px;border:1px solid #d9e5ef;border-radius:16px;background:#f8fbfe;color:#183b59}.family-booking h3{margin:0 0 6px;font-size:19px}.family-booking p{line-height:1.5}.family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.family-field{display:flex;flex-direction:column;gap:5px;margin:8px 0;font-size:13px;font-weight:650}.family-field input,.family-field select,.family-field textarea{width:100%;min-height:44px;box-sizing:border-box;border:1px solid #c8d7e4;border-radius:9px;padding:11px;background:#fff;color:#193b58;font:inherit;font-weight:400}.family-field textarea{min-height:76px;resize:vertical}.family-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.family-btn{min-height:44px;border:0;border-radius:10px;padding:11px 15px;background:#1769aa;color:white;font-weight:700;cursor:pointer}.family-btn.secondary{background:#e7eff6;color:#174b76}.family-btn:disabled{opacity:.45;cursor:not-allowed}.family-hint{font-size:12px;color:#5b7083;font-weight:400}.family-error{color:#8f2525;background:#fff1f0;padding:10px;border-radius:9px;margin-top:10px}.family-success{color:#145b42;background:#eaf7f0;padding:14px;border-radius:10px;margin-top:12px;overflow-wrap:anywhere}.family-check{display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:12px;line-height:1.45}.family-check input{width:20px;height:20px;flex:none;margin:0}.family-slot{border:1px solid #c8d7e4;border-radius:12px;padding:12px;background:#fff;margin:10px 0}.family-slot legend{font-size:13px;font-weight:700;padding:0 5px}@media(max-width:640px){.family-grid{grid-template-columns:1fr}.family-booking{padding:14px}}`;
@@ -74,15 +75,17 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
 }
 function attach(target,service,date,slots=[]){
  if(!target||!service||!date)return;target.querySelector(".family-booking-trigger")?.remove();target.querySelector(".family-booking")?.remove();
- const trigger=button(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno");trigger.classList.add("family-booking-trigger");
- trigger.addEventListener("click",()=>{target.querySelector(".family-booking")?.remove();target.append(buildForm({service,date,slots}));trigger.disabled=true});target.append(trigger);
+ const trigger=button(bookingEnabled?(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno"):"Reservas en fase de validación","secondary");
+ trigger.classList.add("family-booking-trigger");trigger.disabled=!bookingEnabled;
+ if(bookingEnabled)trigger.addEventListener("click",()=>{target.querySelector(".family-booking")?.remove();target.append(buildForm({service,date,slots}));trigger.disabled=true});
+ target.append(trigger);
 }
 function attachArchive(root,services=[],onSelect){
  if(!root||root.dataset.archiveForms==="1")return;root.dataset.archiveForms="1";const cards=[...root.children];if(!cards.length)return;
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
  if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint","Archivo publicará seis horarios de diez minutos desde las 10:00 a. m. en los días habilitados. La agenda no se considera disponible hasta su publicación."))}
- if(secondDetail){const b=button("Solicitar resumen de historia clínica");b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
+ if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Solicitudes en fase de validación",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
  if(!root||root.dataset.trackingForm==="1")return;root.dataset.trackingForm="1";
@@ -97,5 +100,5 @@ function attachTracking(root){
  async function manage(action){error.hidden=true;if(!dob.input.value){error.hidden=false;error.textContent="Indique la fecha de nacimiento para verificar la solicitud.";return}if(action==="reschedule"&&!date.input.value){error.hidden=false;error.textContent="Seleccione la nueva fecha.";return}try{const c=code.input.value.trim().toUpperCase(),r=await fetch(API+"/api/requests/"+c+"/"+action,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({birth_date:dob.input.value,date:date.input.value})}),d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");result.hidden=false;result.textContent=d.message+(d.date?" Nueva fecha: "+d.date:"");cancel.disabled=true;reschedule.disabled=true}catch(e){error.hidden=false;error.textContent=e.message}}
  const actions=el("div","family-actions");actions.append(lookup,cancel,reschedule);panel.append(code.wrap,dob.wrap,date.wrap,actions,error,result);root.append(panel);
 }
-window.HPJRMBooking={attach,attachArchive,attachTracking};
+window.HPJRMBooking={attach,attachArchive,attachTracking,setEnabled:value=>{bookingEnabled=value===true}};
 })();
