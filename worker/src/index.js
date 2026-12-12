@@ -1,3 +1,4 @@
+import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -15,7 +16,7 @@ const json = (data, status = 200, extraHeaders = {}) =>
 const corsHeaders = {
   "access-control-allow-origin": "https://ciba1000dias-lab.github.io",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, idempotency-key",
+  "access-control-allow-headers": "content-type, idempotency-key, authorization",
 };
 
 function isoDate(value) {
@@ -314,6 +315,12 @@ export default {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/api/admin/login" && request.method === "POST") return cors(await adminLogin(request, env));
+      if (url.pathname === "/api/admin/me" && request.method === "GET") return cors(await adminMe(request, env));
+      if (url.pathname === "/api/admin/logout" && request.method === "POST") return cors(await adminLogout(request, env));
+      if (url.pathname === "/api/admin/change-password" && request.method === "POST") return cors(await adminChangePassword(request, env));
+      if (url.pathname === "/api/admin/overview" && request.method === "GET") return cors(await adminOverview(request, env));
+      if (url.pathname === "/api/admin/catalog" && request.method === "GET") return cors(await adminCatalog(request, env));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
         if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
           return cors(json({ error: "Ruta no disponible." }, 404));
