@@ -159,6 +159,42 @@
 
 .hero-cta{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .navlink{text-decoration:none;display:inline-flex;align-items:center}
+
+/* Portada institucional: jerarquía visual, fotografía y accesos familiares */
+.home-intro{align-items:center;margin:34px 0 19px}
+.home-kicker{display:inline-block;margin-bottom:7px;color:#168b94;font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.home-intro h2{font-size:clamp(25px,3vw,32px);letter-spacing:-.035em}
+.home-intro p{font-size:13px;max-width:680px;line-height:1.65}
+.home-intro-note{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #d9e8ef;border-radius:999px;background:#fff;color:#49677c;font-size:11px;font-weight:750;white-space:nowrap}
+.home-intro-note:before{content:"";width:8px;height:8px;border-radius:50%;background:#29a779;box-shadow:0 0 0 4px #29a7791c}
+.sector-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+.sector{padding:0!important;min-height:0!important;overflow:hidden;border-radius:18px!important;background:#fff!important;border:1px solid #dfe8ee!important;box-shadow:0 9px 25px #153b5b10!important}
+.sector-photo{height:145px!important;margin:0!important;border-radius:0!important;object-fit:cover;transition:transform .35s ease}
+.sector:hover .sector-photo{transform:scale(1.035)}
+.sector-icon{position:absolute;top:119px;left:17px;width:53px;height:53px;margin:0!important;border:4px solid #fff!important;border-radius:15px!important;box-shadow:0 4px 12px #173e5d18}
+.sector h3{padding:35px 17px 0;margin:0 0 7px!important;font-size:17px!important;min-height:62px}
+.sector p{padding:0 17px;margin:0!important;min-height:43px;font-size:11px!important;line-height:1.5}
+.sector-bottom{margin:0 17px 17px;padding-top:14px!important;border-top:1px solid #edf1f4;width:calc(100% - 34px);font-size:11px}
+.tracking-access{display:flex;align-items:center;gap:16px;margin:20px 0 18px;padding:17px 19px;border:1px solid #cfe2eb;border-radius:16px;background:linear-gradient(105deg,#edf6fa 0%,#fff 75%);box-shadow:0 7px 20px #173e5d08}
+.tracking-symbol{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:14px;background:#dceef3;color:#176b83;font-size:30px;font-weight:500}
+.tracking-copy{display:flex;flex-direction:column;min-width:0}
+.tracking-copy>span{color:#16858c;font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.tracking-copy strong{margin-top:2px;color:#173f60;font-size:15px}
+.tracking-copy small{margin-top:3px;color:#6b8191;font-size:11px}
+.tracking-button{margin-left:auto;min-height:44px;padding:10px 15px;border:0;border-radius:10px;background:#1769aa;color:#fff;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 6px 14px #1769aa25}
+.tracking-button span{margin-left:8px;font-size:16px}
+.tracking-button:hover{background:#12578e}
+.quicknote{margin-top:17px}
+.home-panels{margin-top:27px}
+.feature-panel{position:relative;overflow:hidden}
+.feature-panel:after{content:"";position:absolute;width:170px;height:170px;right:-80px;bottom:-100px;border:1px solid #d6e8ef;border-radius:50%;box-shadow:0 0 0 22px #d6e8ef30,0 0 0 44px #d6e8ef20;pointer-events:none}
+.info-card{border-top:3px solid #d9eaf1}
+.info-card:nth-child(2){border-top-color:#cce9e2}
+.info-card:nth-child(3){border-top-color:#f0dfc8}
+@media(max-width:900px){.sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.home-intro{align-items:flex-start;flex-direction:column;gap:10px;margin:25px 0 16px}.home-intro-note{font-size:10px}.sector-grid{gap:12px}.sector-photo{height:125px!important}.sector-icon{top:99px;left:12px;width:49px;height:49px}.sector h3{padding:32px 13px 0;font-size:15px!important;min-height:57px}.sector p{padding:0 13px;min-height:48px;font-size:10px!important}.sector-bottom{margin:0 13px 14px;width:calc(100% - 26px);font-size:10px}.tracking-access{align-items:flex-start;gap:11px;padding:14px}.tracking-symbol{width:40px;height:40px;font-size:25px}.tracking-copy strong{font-size:13px}.tracking-copy small{font-size:10px;line-height:1.45}.tracking-button{align-self:center;padding:10px 11px;font-size:10px}.tracking-button span{margin-left:4px}}
+@media(max-width:390px){.sector-grid{grid-template-columns:1fr}.sector-photo{height:155px!important}.sector-icon{top:129px}.sector h3{min-height:0;padding-top:34px}.sector p{min-height:0;padding-bottom:15px}.tracking-access{flex-wrap:wrap}.tracking-button{margin-left:51px}}
+
 </style>
 </head>
 <body>
@@ -167,13 +203,14 @@
 <section class="hero hero-photo"><div class="hero-background"><img src="./assets/FB_IMG_1796937406970.jpg" alt="Lobby y recepción del Hospital Pediátrico Docente José Ramón Martínez Álvarez"></div><div class="hero-inner hero-photo-inner"><div class="hero-copy"><div class="eyebrow">Portal institucional · Guanajay, Artemisa</div><h1>El hospital, más cerca de <em>su familia.</em></h1><p>Consulte servicios, revise las agendas disponibles y encuentre orientación para realizar sus gestiones con el HPJRM desde su teléfono.</p><div class="hero-actions"><a class="hero-cta primary" href="./consultas.html">Consultar turnos <span>→</span></a><a class="hero-cta secondary" href="./soporte.html">Necesito orientación</a></div><div class="hero-note"><span class="pulse"></span> Acceso público · Sin registro de usuario</div></div></div></section>
 <main class="container">
 <section id="home" class="view active">
-<div class="intro"><div><h2>¿Qué necesita gestionar?</h2><p>Seleccione el área correspondiente. Dentro de cada sector encontrará los servicios y la información para su solicitud.</p></div></div>
+<div class="intro home-intro"><div><span class="home-kicker">Servicios digitales del HPJRM</span><h2>¿Cómo podemos ayudarle?</h2><p>Acceda a los servicios del hospital, consulte la información necesaria y gestione sus solicitudes desde cualquier dispositivo.</p></div><span class="home-intro-note">Atención a pacientes y familias</span></div>
 <div class="sector-grid">
 <a class="sector med" href="./consultas.html"><img class="sector-photo" src="./assets/consulta-generica.svg" alt="Ilustración genérica de un consultorio pediátrico sin personas"><span class="sector-icon"><img src="./assets/icono-turnos-medicos.svg" alt="" aria-hidden="true"></span><h3>Turnos médicos</h3><p>Consultas por especialidades pediátricas.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 <a class="sector exam" href="./examenes.html"><img class="sector-photo" src="./assets/FB_IMG_1796937278367.jpg" alt="Personal del laboratorio realizando un estudio"><span class="sector-icon"><img src="./assets/icono-examenes.svg" alt="" aria-hidden="true"></span><h3>Turnos para exámenes complementarios</h3><p>Laboratorio y estudios de imagen.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 <a class="sector archive" href="./archivo.html"><img class="sector-photo" src="./assets/FB_IMG_1796937370584.jpg" alt="Área de Archivo e historias clínicas del hospital"><span class="sector-icon"><img src="./assets/icono-archivo.svg" alt="" aria-hidden="true"></span><h3>Servicios de Archivo</h3><p>Solicitudes relacionadas con historias clínicas.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 <a class="sector support" href="./soporte.html"><img class="sector-photo" src="./assets/soporte-generico.svg" alt="Ilustración genérica de un canal de soporte institucional sin personas"><span class="sector-icon"><img src="./assets/icono-soporte.svg" alt="" aria-hidden="true"></span><h3>Soporte y retroalimentación</h3><p>Consultas, sugerencias y comunicación institucional.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 </div>
+<div class="tracking-access"><div class="tracking-symbol" aria-hidden="true">⌕</div><div class="tracking-copy"><span>¿Ya realizó una solicitud?</span><strong>Consulte el estado de sus trámites</strong><small>Introduzca el código de seguimiento que recibió en su correo de confirmación.</small></div><button type="button" id="openTracking" class="tracking-button">Mis solicitudes <span aria-hidden="true">→</span></button></div>
 <div class="quicknote"><strong>Importante:</strong> este portal no es un canal de urgencias médicas. Ante una emergencia, acuda directamente al servicio de urgencias.</div>
 <div class="home-panels">
  <article class="feature-panel"><div class="panel-kicker">Un hospital más cerca de las familias</div><h3>Gestione desde su teléfono, con información clara.</h3><p>Consulte los servicios publicados, revise las agendas disponibles y conozca qué necesita antes de realizar una gestión con el hospital.</p><div class="guide-steps"><div class="guide-step"><strong>01 · Elija el servicio</strong><span>Acceda al área que necesita.</span></div><div class="guide-step"><strong>02 · Revise la información</strong><span>Consulte horarios e indicaciones.</span></div><div class="guide-step"><strong>03 · Prepare su gestión</strong><span>Siga las instrucciones publicadas.</span></div></div></article>
@@ -214,6 +251,7 @@ const categoryNames={consulta:'Consultas médicas',examen:'Exámenes complementa
 const viewNames={consultas:'Turnos médicos',examenes:'Exámenes complementarios',archivo:'Servicios de Archivo',soporte:'Soporte y retroalimentación'};
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??'';return n}
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');document.querySelectorAll('.navlink').forEach(b=>b.classList.toggle('selected',b.dataset.view===name||(!b.dataset.view&&name==='home')));$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
+document.getElementById('openTracking')?.addEventListener('click',()=>{showView('soporte');window.setTimeout(()=>document.getElementById('requestTracking')?.scrollIntoView({behavior:'smooth',block:'center'}),140)});
 
 function cubaToday(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t)?.value;return g('year')+'-'+g('month')+'-'+g('day')}
 function sixMonthRange(){const [y,m,d]=cubaToday().split('-').map(Number);const end=new Date(Date.UTC(y,m-1+6,d-1));return {from:cubaToday(),to:end.toISOString().slice(0,10)}}
