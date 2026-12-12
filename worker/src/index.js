@@ -1,4 +1,4 @@
-import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -49,6 +49,12 @@ async function trackingCode(secret, idempotencyKey) {
   );
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(idempotencyKey)));
   return [...signature.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 function cors(response) {
   const headers = new Headers(response.headers);
@@ -280,6 +286,22 @@ export default {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
+        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
+          return cors(json({ error: "Ruta no disponible." }, 404));
+        }
+        const supplied = request.headers.get("x-hpjrm-email-test-token") || "";
+        if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) {
+          return cors(json({ error: "No autorizado." }, 401));
+        }
+        await sendInstitutionalEmail(env, {
+          to: "hpjrmenlinea@gmail.com",
+          subject: "Prueba de integración Worker | HPJRM en línea",
+          text: "El Worker de staging se comunicó correctamente con el relay institucional de Gmail.",
+          html: "<div style=\"font-family:Arial,sans-serif;padding:20px\"><h2 style=\"color:#176b87\">HPJRM en línea</h2><p>Prueba de integración Worker → Apps Script → Gmail completada.</p></div>"
+        });
+        return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
+      }
       if (url.pathname === "/api/health" && request.method === "GET") {
         return cors(json({ status: "ok", mode: env.APP_MODE || "unconfigured" }));
       }
