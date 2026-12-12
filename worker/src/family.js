@@ -122,7 +122,7 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
 function htmlEscape(s) {
   return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-async function sendInstitutionalEmail(env, message) {
+export async function sendInstitutionalEmail(env, message) {
   if (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "hpjrmenlinea@gmail.com") {
     throw new Error("GMAIL_RELAY_NOT_CONFIGURED");
   }
