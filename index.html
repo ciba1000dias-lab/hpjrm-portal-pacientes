@@ -270,7 +270,7 @@ function chooseDate(key,b){
 $('prev').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar()});
 $('next').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar()});
 async function init(){
- try{const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});if(!response.ok)throw new Error();const data=await response.json();if(!Array.isArray(data))throw new Error();state.services=data;renderServiceList('consulta','consultasList');renderServiceList('examen','examenesList');renderArchive();window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);window.HPJRMBooking?.attachTracking($('requestTracking'))}
+ try{const health=await fetch(API_BASE+'/api/health',{cache:'no-store'});const config=await health.json();window.HPJRMBooking?.setEnabled(config.booking_enabled===true);const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});if(!response.ok)throw new Error();const data=await response.json();if(!Array.isArray(data))throw new Error();state.services=data;renderServiceList('consulta','consultasList');renderServiceList('examen','examenesList');renderArchive();window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);window.HPJRMBooking?.attachTracking($('requestTracking'))}
  catch(e){['consultasList','examenesList'].forEach(id=>$(id).append(el('div','empty-state','No fue posible conectar con el catálogo institucional. Revise su conexión e inténtelo nuevamente.')));renderArchive();window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);window.HPJRMBooking?.attachTracking($('requestTracking'))}
 }
 init();
