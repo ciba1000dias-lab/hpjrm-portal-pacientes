@@ -576,7 +576,7 @@ export async function createSupportRequest(request, env) {
   const body=await request.json().catch(()=>null);
   const idem=request.headers.get("idempotency-key")||"";
   if (!body || !SUPPORT_TYPES.has(body.type) || !body.full_name?.trim() || body.full_name.trim().length>160 ||
-      !EMAIL_RE.test(body.email||"") || body.message?.trim().length<8 || body.message.trim().length>3000 ||
+      !EMAIL_RE.test(body.email||"") || typeof body.message!=="string" || body.message.trim().length<8 || body.message.trim().length>3000 ||
       body.consent!==true || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) {
     return new Response(JSON.stringify({error:"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
   }
