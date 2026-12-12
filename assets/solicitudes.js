@@ -67,7 +67,7 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
    success.append(el("p","",result.message||"La solicitud se procesó correctamente."));
    if(result.appointment){const a=result.appointment;success.append(el("p","",a.service+" · "+a.date+" · "+(a.reference_time||"Hora pendiente")));if(a.instructions)success.append(el("p","",a.instructions))}
    if(result.tracking_code){success.append(el("p","","Código de seguimiento: "+result.tracking_code));const cp=button("Copiar código","secondary");cp.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.tracking_code);cp.textContent="Código copiado"}catch{cp.textContent="Seleccione y copie el código"}});success.append(cp)}
-   success.append(el("p","family-hint","Conserve el código. También recibirá una comunicación en el correo indicado. Revise el correo no deseado si no aparece en la bandeja de entrada."));
+   success.append(el("p","family-hint","Conserve el código. También recibirá una comunicación en el correo indicado. Si no encuentra el correo de confirmación en la bandeja de entrada principal, revise las carpetas Spam o Correo no deseado y, si corresponde, la pestaña Promociones."));
    panel.append(success);
   }catch(e){error.hidden=false;error.textContent=e.message;submit.disabled=false;submit.textContent=archive?"Enviar solicitud a Archivo":isNew?"Reservar horario de Archivo":"Confirmar solicitud"}
  });
