@@ -16,7 +16,7 @@ VALUES
 ('eritrosedimentacion','Eritrosedimentación','examen',0,'08:00','date_only',5,'Examen de laboratorio: eritrosedimentación.','Se ha indicado ayuno; duración y excepciones pendientes de validación por Laboratorio.','pending',130),
 ('ultrasonido-abdominal','Ultrasonido abdominal','examen',0,'08:00','date_only',5,'Estudio de ultrasonido abdominal.','Preparación según edad y protocolo pendiente de validación por el servicio.','pending',140),
 ('ultrasonido-transfontanelar','Ultrasonido transfontanelar','examen',0,'10:00','date_only',5,'Estudio de ultrasonido transfontanelar.','Indicaciones específicas pendientes de validación por el servicio.','pending',150),
-('confeccion-hc','Confección de historia clínica','archivo',0,'10:00','fixed_slots',6,'Solicitud presencial de confección de historia clínica para pacientes que no tienen historia clínica previa.','Se planifican seis turnos de diez minutos desde las 10:00. Días de atención pendientes de confirmación.','pending',200),
+('confeccion-hc','Confección de historia clínica','archivo',1,'10:00','fixed_slots',6,'Solicitud presencial de confección de historia clínica para pacientes que no tienen historia clínica previa.','Se ofrecen seis turnos diariamente, todos los días de la semana, desde las 10:00 a. m., con intervalos de diez minutos.','pending',200),
 ('resumen-hc','Resumen de historia clínica','archivo',0,'08:00','date_only',NULL,'Solicitud administrativa de resumen de historia clínica. Plazo de referencia: 15 días hábiles.','Entrega presencial en Archivo. Requisitos y procedimiento pendientes de validación.','pending',210);
 
 INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,enabled)
