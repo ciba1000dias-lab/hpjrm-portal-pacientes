@@ -149,7 +149,7 @@ Se creó una base D1 independiente llamada `hpjrm-portal-pacientes-dev` en la re
 - El número de historia clínica, cuando la familia lo conoce, se cifra y se incorpora a un catálogo deduplicado mediante HMAC; no se almacena en texto claro.
 - Confirmaciones, cancelaciones, reprogramaciones y recordatorios utilizan el relay institucional de Gmail y la plantilla HTML común con logotipo y lema.
 - La solicitud de resumen de historia clínica queda pendiente de revisión por Archivo. La confección de HC solo se ofrece cuando la familia confirma que no existe una historia previa.
-- La confección de HC ofrece seis turnos todos los días de la semana, desde las 10:00 a. m., uno cada diez minutos.
+- La confección de HC ofrece seis turnos de lunes a viernes, desde las 10:00 a. m., uno cada diez minutos.
 - Los servicios sin ayuno usan 10:00 a. m. como hora de referencia. Eritrosedimentación y ultrasonido abdominal conservan 08:00 a. m. por su preparación con ayuno.
 - Las migraciones 0005_fixed_slot_uniqueness.sql, 0006_service_reference_times.sql y 0007_family_hc_catalog.sql protegen los cupos fijos, alinean horarios y crean el catálogo cifrado de HC.
 - La publicación de reservas continúa bloqueada con PUBLIC_BOOKING_ENABLED=false. El Worker de staging está actualizado; la interfaz y las reservas no se consideran listas para producción hasta completar las pruebas de correo y reserva.
