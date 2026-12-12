@@ -195,6 +195,19 @@
 @media(max-width:620px){.home-intro{align-items:flex-start;flex-direction:column;gap:10px;margin:25px 0 16px}.home-intro-note{font-size:10px}.sector-grid{gap:12px}.sector-photo{height:125px!important}.sector-icon{top:99px;left:12px;width:49px;height:49px}.sector h3{padding:32px 13px 0;font-size:15px!important;min-height:57px}.sector p{padding:0 13px;min-height:48px;font-size:10px!important}.sector-bottom{margin:0 13px 14px;width:calc(100% - 26px);font-size:10px}.tracking-access{align-items:flex-start;gap:11px;padding:14px}.tracking-symbol{width:40px;height:40px;font-size:25px}.tracking-copy strong{font-size:13px}.tracking-copy small{font-size:10px;line-height:1.45}.tracking-button{align-self:center;padding:10px 11px;font-size:10px}.tracking-button span{margin-left:4px}}
 @media(max-width:390px){.sector-grid{grid-template-columns:1fr}.sector-photo{height:155px!important}.sector-icon{top:129px}.sector h3{min-height:0;padding-top:34px}.sector p{min-height:0;padding-bottom:15px}.tracking-access{flex-wrap:wrap}.tracking-button{margin-left:51px}}
 
+
+/* Espacio institucional libre de violencias basadas en género */
+.vbg-home-banner{display:flex;align-items:center;gap:15px;margin:20px 0;padding:17px 19px;border:1px solid #e5d8e2;border-radius:17px;background:linear-gradient(105deg,#f8f0f6,#fff 78%);box-shadow:0 7px 20px #55364b0a}
+.vbg-home-mark{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:15px;background:#f0e3ed;color:#81506f;font-size:29px}
+.vbg-home-copy{display:flex;flex-direction:column;min-width:0}
+.vbg-home-copy>span{font-size:9px;letter-spacing:.13em;text-transform:uppercase;font-weight:850;color:#8a5c7b}
+.vbg-home-copy strong{font-size:14px;color:#4d3548;margin-top:2px}
+.vbg-home-copy small{font-size:11px;color:#786879;margin-top:3px;line-height:1.45}
+.vbg-home-link{margin-left:auto;white-space:nowrap;text-decoration:none;border-radius:10px;padding:11px 14px;background:#754b6d;color:#fff;font-size:11px;font-weight:800}
+.vbg-home-link span{margin-left:7px;font-size:15px}
+@media(max-width:620px){.vbg-home-banner{align-items:flex-start;gap:11px;padding:14px}.vbg-home-mark{width:40px;height:40px;font-size:24px}.vbg-home-copy strong{font-size:12px}.vbg-home-copy small{font-size:10px}.vbg-home-link{align-self:center;padding:10px;font-size:10px}}
+@media(max-width:420px){.vbg-home-banner{flex-wrap:wrap}.vbg-home-link{margin-left:51px}}
+
 </style>
 </head>
 <body>
@@ -210,6 +223,11 @@
 <a class="sector archive" href="./archivo.html"><img class="sector-photo" src="./assets/FB_IMG_1796937370584.jpg" alt="Área de Archivo e historias clínicas del hospital"><span class="sector-icon"><img src="./assets/icono-archivo.svg" alt="" aria-hidden="true"></span><h3>Servicios de Archivo</h3><p>Solicitudes relacionadas con historias clínicas.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 <a class="sector support" href="./soporte.html"><img class="sector-photo" src="./assets/soporte-generico.svg" alt="Ilustración genérica de un canal de soporte institucional sin personas"><span class="sector-icon"><img src="./assets/icono-soporte.svg" alt="" aria-hidden="true"></span><h3>Soporte y retroalimentación</h3><p>Consultas, sugerencias y comunicación institucional.</p><span class="sector-bottom">Entrar al sector <span class="arrow">→</span></span></a>
 </div>
+<section class="vbg-home-banner" aria-labelledby="vbgHomeTitle">
+ <div class="vbg-home-mark" aria-hidden="true">♡</div>
+ <div class="vbg-home-copy"><span>Compromiso institucional</span><strong id="vbgHomeTitle">HPJRM, espacio declarado libre de violencias basadas en género</strong><small>Un espacio de respeto, escucha, atención y acompañamiento sin discriminación.</small></div>
+ <a href="./violencia.html" class="vbg-home-link">Conocer el espacio <span aria-hidden="true">→</span></a>
+</section>
 <div class="tracking-access"><div class="tracking-symbol" aria-hidden="true">⌕</div><div class="tracking-copy"><span>¿Ya realizó una solicitud?</span><strong>Consulte el estado de sus trámites</strong><small>Introduzca el código de seguimiento que recibió en su correo de confirmación.</small></div><button type="button" id="openTracking" class="tracking-button">Mis solicitudes <span aria-hidden="true">→</span></button></div>
 <div class="quicknote"><strong>Importante:</strong> este portal no es un canal de urgencias médicas. Ante una emergencia, acuda directamente al servicio de urgencias.</div>
 <div class="home-panels">
