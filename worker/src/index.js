@@ -75,6 +75,7 @@ async function listServices(db) {
     SELECT id, name, category, reference_time, schedule_mode, public_description,
            family_instructions, preparation_status
     FROM service_catalog
+    WHERE active = 1
     ORDER BY sort_order, name
   `).all();
 }
