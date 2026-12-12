@@ -84,7 +84,7 @@ function attachArchive(root,services=[],onSelect){
  if(!root||root.dataset.archiveForms==="1")return;root.dataset.archiveForms="1";const cards=[...root.children];if(!cards.length)return;
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
- if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint","Archivo publicará seis horarios de diez minutos desde las 10:00 a. m. en los días habilitados. La agenda no se considera disponible hasta su publicación."))}
+ if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint",bookingEnabled?"Se ofrecen seis horarios diarios de diez minutos, de lunes a viernes, entre las 10:00 y las 11:00 a. m. Seleccione una fecha para consultar los cupos.":"La agenda de confección de historia clínica no está disponible temporalmente."))}
  if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
