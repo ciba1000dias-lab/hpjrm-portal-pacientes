@@ -38,7 +38,7 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
  }
  let noHC=null,hc=null;
  if(isNew){const l=el("label","family-check");noHC=document.createElement("input");noHC.type="checkbox";noHC.required=true;l.append(noHC,document.createTextNode("Confirmo que el paciente nunca ha estado ingresado ni tiene historia clínica previa en el HPJRM."));form.append(l)}
- if(archive){hc=field("Número de historia clínica (si lo conoce)","text",false);hc.input.maxLength=40;form.append(hc.wrap)}
+ if(!isNew){hc=field("Número de historia clínica (si lo conoce)","text",false);hc.input.maxLength=40;form.append(hc.wrap)}
  let slot=null;
  if(service?.schedule_mode==="fixed_slots"){slot=selectField("Horario disponible",slots.map(x=>({label:x,value:x})));form.append(slot.wrap)}
  form.append(el("h3","","Canal de confirmación"));
