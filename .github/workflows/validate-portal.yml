@@ -55,7 +55,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html"):
+          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html", "soporte.html"):
               source = Path(page).read_text(encoding="utf-8")
               blocks = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", source)
               for number, block in enumerate(blocks):
