@@ -1,4 +1,4 @@
-import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -374,6 +374,15 @@ export default {
       if (url.pathname === "/api/archive/summary" && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         return cors(await createArchiveSummary(request, env, ctx));
+      }
+      if (url.pathname === "/api/support" && request.method === "POST") {
+        return cors(await createSupportRequest(request, env));
+      }
+      const supportParts=url.pathname.split("/");
+      if (request.method === "GET" && supportParts.length===4 && supportParts[1]==="api" && supportParts[2]==="support" && /^[A-Fa-f0-9]{32}$/.test(supportParts[3])) {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        const support=await lookupSupportRequest(env.DB,supportParts[3].toUpperCase());
+        return cors(support ? json(support) : json({error:"No se encontró una solicitud con ese código."},404));
       }
       const manageParts=url.pathname.split("/");
       const manageMatch=manageParts.length===5 && manageParts[1]==="api" && manageParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(manageParts[3]) && ["cancel","reschedule"].includes(manageParts[4]) ? [null,manageParts[3],manageParts[4]] : null;
