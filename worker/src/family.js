@@ -18,6 +18,7 @@ export function validateFamilyPayload(body, serviceCategory) {
   if (!p.address?.trim() || p.address.trim().length > 300) return "Indique la dirección particular.";
   if (!MUNICIPALITIES.has(p.municipality)) return "Seleccione un municipio válido.";
   if (c.phone && !/^\+?[0-9\s()-]{7,20}$/.test(c.phone)) return "Revise el número de teléfono.";
+  if (body.hc_number && (typeof body.hc_number!=="string" || !/^[A-Za-z0-9][A-Za-z0-9 .\/-]{0,39}$/.test(body.hc_number.trim()))) return "Revise el número de historia clínica.";
   if (!["email","telegram"].includes(c.channel)) return "Seleccione un canal de notificación.";
   if (c.channel === "email" && !EMAIL_RE.test(c.email || "")) return "Indique un correo electrónico válido.";
   if (serviceCategory === "consulta") {
@@ -51,6 +52,20 @@ export async function decryptPrivatePayload(env, value) {
   const key = await crypto.subtle.importKey("raw", unbase64(env.PII_ENCRYPTION_KEY), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:unbase64(ivText)}, key, unbase64(dataText));
   return JSON.parse(new TextDecoder().decode(plain));
+}
+
+async function recordHcCatalog(env,hcNumber,sourceType,sourceId) {
+  const normalized=String(hcNumber||"").trim().toUpperCase().replace(/\s+/g," ");
+  if(!normalized) return;
+  if(!env.PII_ENCRYPTION_KEY) throw new Error("PII_ENCRYPTION_KEY_MISSING");
+  const key=await crypto.subtle.importKey("raw",unbase64(env.PII_ENCRYPTION_KEY),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(normalized)));
+  const digest=[...signature].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const encrypted=await encryptPrivatePayload(env,{hc_number:normalized});
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO family_hc_catalog(hc_number_hash,encrypted_hc_number) VALUES(?,?) ON CONFLICT(hc_number_hash) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP").bind(digest,encrypted),
+    env.DB.prepare("INSERT OR IGNORE INTO family_hc_catalog_sources(id,hc_number_hash,source_type,source_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),digest,sourceType,sourceId)
+  ]);
 }
 export async function resolveTelegramLink(db, code) {
   if (!/^[A-Fa-f0-9-]{32,36}$/.test(code || "")) return null;
@@ -111,6 +126,7 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
       relationship:body.guardian.relationship
     },
     no_existing_hc:body.no_existing_hc===true,
+    hc_number:body.hc_number?.trim()||null,
     contact:{
       channel:body.contact.channel,
       email:body.contact.channel==="email"?body.contact.email.trim():null,
@@ -396,6 +412,7 @@ export async function createPrivateAppointment(request, env, ctx) {
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
     await saveAppointmentPrivateData(env,id,body,chatId,tracking);
+    await recordHcCatalog(env,body.hc_number,"appointment",id);
     await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'appointment_created','appointment',?,'success')")
       .bind(crypto.randomUUID(),codeHash,id).run();
     if (channel==="telegram") {
@@ -446,6 +463,8 @@ export async function createArchiveSummary(request, env, ctx) {
   const inserted=await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload,requested_local_date)
     VALUES(?,'summary_hc','pending_review',?,?,?,?)`).bind(id,trackingHash,idemHash,encrypted,localDate).run().catch(()=>null);
   if(!inserted?.success) return new Response(JSON.stringify({error:"El cupo diario para solicitudes de resumen de historia clínica ya está ocupado."}),{status:429,headers:{"content-type":"application/json"}});
+  try { await recordHcCatalog(env,body.hc_number,"archive_summary",id); }
+  catch { await env.DB.prepare("DELETE FROM archive_requests WHERE id=?").bind(id).run(); return new Response(JSON.stringify({error:"No se pudo actualizar el catálogo protegido de historias clínicas. Inténtelo más tarde."}),{status:503,headers:{"content-type":"application/json"}}); }
   if (channel==="telegram") await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
   await env.DB.prepare(`INSERT INTO notification_outbox(id,archive_request_id,notification_type,channel,status,scheduled_at)
     VALUES(?,?,'confirmation',?,'queued',CURRENT_TIMESTAMP)`).bind(crypto.randomUUID(),id,channel).run();
