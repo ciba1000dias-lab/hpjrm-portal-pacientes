@@ -1,3 +1,14 @@
+export async function publicBookingIsEnabled(env) {
+  if (env.PUBLIC_BOOKING_ENABLED === "true") return true;
+  if (!env.DB) return false;
+  try {
+    const setting = await env.DB.prepare("SELECT value FROM portal_settings WHERE key='public_booking_enabled'").first();
+    return setting?.value === "true";
+  } catch {
+    return false;
+  }
+}
+
 const MUNICIPALITIES = new Set([
   "Bahía Honda","Mariel","Guanajay","Caimito","Bauta","Artemisa",
   "San Antonio de los Baños","Güira de Melena","Alquízar","Candelaria",
@@ -354,7 +365,7 @@ async function hmacCode(secret, keyText) {
   return [...sig.slice(0,16)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
 }
 export async function createPrivateAppointment(request, env, ctx) {
-  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"El servicio de reservas no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
+  if (!(await publicBookingIsEnabled(env))) return new Response(JSON.stringify({error:"El servicio de reservas no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
   const body=await request.json().catch(()=>null);
   if (!body || typeof body.service_id!=="string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date||""))
     return new Response(JSON.stringify({error:"Solicitud incompleta o inválida."}),{status:400,headers:{"content-type":"application/json"}});
@@ -431,7 +442,7 @@ export async function createPrivateAppointment(request, env, ctx) {
     {status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
 export async function createArchiveSummary(request, env, ctx) {
-  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"Las solicitudes públicas aún no están habilitadas."}),{status:503,headers:{"content-type":"application/json"}});
+  if (!(await publicBookingIsEnabled(env))) return new Response(JSON.stringify({error:"El servicio no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
   const body=await request.json().catch(()=>null);
   const idem=request.headers.get("idempotency-key");
   if (!body || !idem || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) return new Response(JSON.stringify({error:"Solicitud incompleta o inválida."}),{status:400,headers:{"content-type":"application/json"}});
@@ -455,8 +466,6 @@ export async function createArchiveSummary(request, env, ctx) {
   const localParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=t=>localParts.find(p=>p.type===t)?.value;
   const localDate=part("year")+"-"+part("month")+"-"+part("day");
-  const daily=await env.DB.prepare("SELECT id FROM archive_requests WHERE request_type='summary_hc' AND requested_local_date=?").bind(localDate).first();
-  if(daily) return new Response(JSON.stringify({error:"El cupo diario para solicitudes de resumen de historia clínica ya está ocupado. Inténtelo otro día."}),{status:429,headers:{"content-type":"application/json"}});
   const id=crypto.randomUUID(),tracking=await hmacCode(env.TRACKING_SECRET,idem),trackingHash=await sha256(tracking);
   const payload={patient:{full_name:body.patient.full_name.trim(),birth_date:body.patient.birth_date,address:body.patient.address.trim(),municipality:body.patient.municipality},guardian:{full_name:body.guardian.full_name.trim(),relationship:body.guardian.relationship},contact:{channel,email:channel==="email"?body.contact.email.trim():null,phone:body.contact.phone?.trim()||null,telegram_chat_id:chatId},hc_number:body.hc_number||null,tracking_code:tracking};
   const encrypted=await encryptPrivatePayload(env,payload);
