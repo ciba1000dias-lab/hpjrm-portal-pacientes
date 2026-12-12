@@ -477,6 +477,15 @@ export async function createArchiveSummary(request, env, ctx) {
   if (channel==="telegram") await env.DB.prepare("UPDATE telegram_link_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE token_hash=?").bind(await sha256(body.contact.telegram_link_code)).run();
   await env.DB.prepare(`INSERT INTO notification_outbox(id,archive_request_id,notification_type,channel,status,scheduled_at)
     VALUES(?,?,'confirmation',?,'queued',CURRENT_TIMESTAMP)`).bind(crypto.randomUUID(),id,channel).run();
+  const internalNotice=renderInstitutionalEmail({
+    preheader:"Nueva solicitud de resumen de historia clínica.",
+    status:"Nueva solicitud recibida",
+    title:"Solicitud de Archivo pendiente de revisión",
+    intro:"Una familia registró una solicitud de resumen de historia clínica desde el portal.",
+    details:[{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:tracking}],
+    notice:"La solicitud requiere comprobación de disponibilidad por el Departamento de Archivo. El plazo de 15 días hábiles comienza tras la aceptación del trámite."
+  });
+  try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:"Nueva solicitud de Archivo · HPJRM",text:internalNotice.text,html:internalNotice.html}); } catch {}
   await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'archive_summary_requested','archive_request',?,'success')")
     .bind(crypto.randomUUID(),trackingHash,id).run();
   if (ctx?.waitUntil) ctx.waitUntil(processNotificationOutbox(env)); else await processNotificationOutbox(env);
