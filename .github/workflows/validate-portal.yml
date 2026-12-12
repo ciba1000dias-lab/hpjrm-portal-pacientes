@@ -26,7 +26,7 @@ jobs:
           import re
           for page in ("index.html", "consultas.html", "examenes.html", "archivo.html"):
               source = Path(page).read_text(encoding="utf-8")
-              blocks = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", source)
+              blocks = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", source)
               for number, block in enumerate(blocks):
                   if block.strip():
                       Path(f"/tmp/{page}-{number}.js").write_text(block, encoding="utf-8")
