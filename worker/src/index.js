@@ -159,7 +159,7 @@ async function calendar(db, serviceId, from, to) {
 
 async function createAppointment(request, env) {
   if (env.PUBLIC_BOOKING_ENABLED !== "true") {
-    return json({ error: "Las reservas públicas aún no están habilitadas. Esta API está en fase de pruebas." }, 503);
+    return json({ error: "El servicio de reservas no está disponible en este momento." }, 503);
   }
   const body = await request.json().catch(() => null);
   if (!body || typeof body.service_id !== "string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !parseDate(body.date)) {
