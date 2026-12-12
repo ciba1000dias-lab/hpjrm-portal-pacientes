@@ -1,4 +1,4 @@
-import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -338,7 +338,8 @@ export default {
         return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
       }
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return cors(json({ status: "ok", mode: env.APP_MODE || "unconfigured", booking_enabled: env.PUBLIC_BOOKING_ENABLED === "true" }));
+        const bookingEnabled = await publicBookingIsEnabled(env);
+        return cors(json({ status: "ok", mode: bookingEnabled ? "public" : (env.APP_MODE || "unconfigured"), booking_enabled: bookingEnabled }));
       }
       if (url.pathname === "/api/services" && request.method === "GET") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
