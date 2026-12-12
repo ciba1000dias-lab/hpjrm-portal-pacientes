@@ -1,3 +1,5 @@
+import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
+
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -11,7 +13,7 @@ const json = (data, status = 200, extraHeaders = {}) =>
   });
 
 const corsHeaders = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": "https://ciba1000dias-lab.github.io",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, idempotency-key",
 };
@@ -47,6 +49,12 @@ async function trackingCode(secret, idempotencyKey) {
   );
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(idempotencyKey)));
   return [...signature.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 function cors(response) {
   const headers = new Headers(response.headers);
@@ -274,10 +282,34 @@ async function lookupAppointment(db, code) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
+        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
+          return cors(json({ error: "Ruta no disponible." }, 404));
+        }
+        const supplied = request.headers.get("x-hpjrm-email-test-token") || "";
+        if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) {
+          return cors(json({ error: "No autorizado." }, 401));
+        }
+        const testMail = renderInstitutionalEmail({
+          preheader: "Prueba técnica de la integración de correo institucional.",
+          status: "Prueba técnica",
+          title: "Integración de correo verificada",
+          intro: "El Worker de staging se comunicó correctamente con el servicio institucional de Gmail.",
+          details: [{ label: "Recorrido", value: "Worker → Apps Script → Gmail" }],
+          notice: "Este mensaje es una prueba técnica. No corresponde a una solicitud ni contiene datos de pacientes."
+        });
+        await sendInstitutionalEmail(env, {
+          to: "hpjrmenlinea@gmail.com",
+          subject: "Prueba de integración Worker | HPJRM en línea",
+          text: testMail.text,
+          html: testMail.html
+        });
+        return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
+      }
       if (url.pathname === "/api/health" && request.method === "GET") {
         return cors(json({ status: "ok", mode: env.APP_MODE || "unconfigured" }));
       }
@@ -297,16 +329,46 @@ export default {
       }
       if (url.pathname === "/api/appointments" && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
-        return cors(await createAppointment(request, env));
+        return cors(await createPrivateAppointment(request, env, ctx));
       }
-      const trackingMatch = url.pathname.match(/^\/api\/requests\/([A-Fa-f0-9]{32})$/);
+      if (url.pathname === "/api/telegram/link" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await createTelegramLink(request, env));
+      }
+      if (url.pathname === "/api/telegram/link-status" && request.method === "GET") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await telegramLinkStatus(url, env));
+      }
+      if (url.pathname === "/api/telegram/webhook" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await telegramWebhook(request, env));
+      }
+      if (url.pathname === "/api/archive/summary" && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await createArchiveSummary(request, env, ctx));
+      }
+      const manageParts=url.pathname.split("/");
+      const manageMatch=manageParts.length===5 && manageParts[1]==="api" && manageParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(manageParts[3]) && ["cancel","reschedule"].includes(manageParts[4]) ? [null,manageParts[3],manageParts[4]] : null;
+      if (manageMatch && request.method === "POST") {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        return cors(await manageAppointment(request,env,manageMatch[1].toUpperCase(),manageMatch[2],ctx));
+      }
+      const trackingParts=url.pathname.split("/");
+      const trackingMatch=trackingParts.length===4 && trackingParts[1]==="api" && trackingParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(trackingParts[3]) ? [null,trackingParts[3]] : null;
       if (trackingMatch && request.method === "GET") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
-        return cors(await lookupAppointment(env.DB, trackingMatch[1].toUpperCase()));
+        const archive=await lookupFamilyRequest(env.DB,trackingMatch[1].toUpperCase());
+        return cors(archive ? json(archive) : await lookupAppointment(env.DB, trackingMatch[1].toUpperCase()));
       }
       return cors(json({ error: "Ruta no encontrada." }, 404));
     } catch {
       return cors(json({ error: "No se pudo completar la operación. Intente nuevamente." }, 500));
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil((async () => {
+      await scheduleTomorrowReminders(env);
+      await processNotificationOutbox(env);
+    })());
   },
 };
