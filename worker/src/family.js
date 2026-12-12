@@ -8,6 +8,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function validateFamilyPayload(body, serviceCategory) {
   const p = body?.patient || {};
   const c = body?.contact || {};
+  const g = body?.guardian || {};
+  if (!g.full_name?.trim() || g.full_name.trim().length > 160) return "Indique el nombre de la madre, padre o persona responsable.";
+  if (!["madre","padre","tutor","otro"].includes(g.relationship)) return "Seleccione el vínculo de la persona responsable.";
   if (!p.full_name?.trim() || p.full_name.trim().length > 160) return "Indique el nombre y los apellidos del paciente.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.birth_date || "")) return "Indique una fecha de nacimiento válida.";
   const birth = new Date(p.birth_date + "T12:00:00Z");
@@ -102,6 +105,10 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
       birth_date:body.patient.birth_date,
       address:body.patient.address.trim(),
       municipality:body.patient.municipality
+    },
+    guardian:{
+      full_name:body.guardian.full_name.trim(),
+      relationship:body.guardian.relationship
     },
     contact:{
       channel:body.contact.channel,
@@ -341,6 +348,7 @@ export async function createPrivateAppointment(request, env, ctx) {
   if (replay) return new Response(JSON.stringify({status:"confirmed",tracking_code:await hmacCode(env.TRACKING_SECRET,idem),appointment:{service:replay.service_name_snapshot,date:replay.appointment_date,reference_time:replay.reference_time},message:"Solicitud ya procesada."}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
   const service=await env.DB.prepare("SELECT id,name,active,category,reference_time,schedule_mode,public_description,family_instructions,preparation_status FROM service_catalog WHERE id=?").bind(body.service_id).first();
   if (!service || !service.active) return new Response(JSON.stringify({error:"Este servicio aún no tiene agenda publicada."}),{status:409,headers:{"content-type":"application/json"}});
+  if (service.id==="confeccion-hc" && body.no_existing_hc!==true) return new Response(JSON.stringify({error:"La confección de historia clínica solo puede solicitarse si el paciente no tiene una historia previa en el HPJRM."}),{status:400,headers:{"content-type":"application/json"}});
   const validation=validateFamilyPayload(body,service.category);
   if (validation) return new Response(JSON.stringify({error:validation}),{status:400,headers:{"content-type":"application/json"}});
   if (!env.PII_ENCRYPTION_KEY) return new Response(JSON.stringify({error:"El sistema de protección de datos aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
@@ -348,12 +356,18 @@ export async function createPrivateAppointment(request, env, ctx) {
   if (channel==="email" && (!env.GMAIL_RELAY_URL || !env.GMAIL_RELAY_SECRET || env.EMAIL_FROM !== "hpjrmenlinea@gmail.com")) return new Response(JSON.stringify({error:"El envío institucional de correo aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   if (channel==="telegram" && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_BOT_USERNAME)) return new Response(JSON.stringify({error:"Telegram aún no está configurado."}),{status:503,headers:{"content-type":"application/json"}});
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  if (body.date<today) return new Response(JSON.stringify({error:"No se puede reservar una fecha pasada."}),{status:400,headers:{"content-type":"application/json"}});
+  const todayDate=new Date(today+"T12:00:00Z");
+  const maxDate=new Date(todayDate); maxDate.setUTCMonth(maxDate.getUTCMonth()+6); maxDate.setUTCDate(maxDate.getUTCDate()-1);
+  if (body.date<today || body.date>maxDate.toISOString().slice(0,10)) return new Response(JSON.stringify({error:"Seleccione una fecha dentro de los próximos seis meses."}),{status:400,headers:{"content-type":"application/json"}});
   const date=new Date(body.date+"T12:00:00Z");
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10)!==body.date) return new Response(JSON.stringify({error:"Fecha inválida."}),{status:400,headers:{"content-type":"application/json"}});
   const weekday=date.getUTCDay()===0?7:date.getUTCDay();
   const rule=await env.DB.prepare(`SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1
     AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1`).bind(service.id,weekday,body.date,body.date).first();
+  const validSlots=Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
+  const slotStart=service.schedule_mode==="fixed_slots"?(body.slot_start||""):null;
+  if (service.schedule_mode==="fixed_slots" && !validSlots.includes(slotStart)) return new Response(JSON.stringify({error:"Seleccione uno de los horarios disponibles de Archivo."}),{status:400,headers:{"content-type":"application/json"}});
+  if (service.schedule_mode!=="fixed_slots" && body.slot_start) return new Response(JSON.stringify({error:"Este servicio no utiliza horarios individuales."}),{status:400,headers:{"content-type":"application/json"}});
   if (!rule) return new Response(JSON.stringify({error:"No existe agenda publicada para esa fecha."}),{status:409,headers:{"content-type":"application/json"}});
   const closure=await env.DB.prepare("SELECT 1 AS closed FROM service_closures WHERE service_id=? AND closed_date=?").bind(service.id,body.date).first();
   if (closure) return new Response(JSON.stringify({error:"El servicio no atenderá en la fecha seleccionada."}),{status:409,headers:{"content-type":"application/json"}});
@@ -367,15 +381,17 @@ export async function createPrivateAppointment(request, env, ctx) {
     chatId=linked.chat_id;
   }
   const id=crypto.randomUUID(), tracking=await hmacCode(env.TRACKING_SECRET,idem), codeHash=await sha256(tracking);
+  const appointmentTime=slotStart||service.reference_time;
   const inserted=await env.DB.prepare(`INSERT INTO appointment_requests
-    (id,service_id,appointment_date,reference_time,status,tracking_code_hash,idempotency_key,
+    (id,service_id,appointment_date,reference_time,slot_start,status,tracking_code_hash,idempotency_key,
      service_name_snapshot,instructions_snapshot,preparation_status_snapshot)
-    SELECT ?,?,?,?,'confirmed',?,?,?,?,?
+    SELECT ?,?,?,?,?, 'confirmed',?,?,?,?,?
     WHERE (SELECT COUNT(*) FROM appointment_requests WHERE service_id=? AND appointment_date=? AND status='confirmed') < ?
+      AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM appointment_requests WHERE service_id=? AND appointment_date=? AND slot_start=? AND status='confirmed'))
       AND NOT EXISTS (SELECT 1 FROM appointment_requests WHERE idempotency_key=?)`)
-    .bind(id,service.id,body.date,service.reference_time,codeHash,idemHash,service.name,
+    .bind(id,service.id,body.date,appointmentTime,slotStart,codeHash,idemHash,service.name,
       service.family_instructions||service.public_description||"",service.preparation_status,
-      service.id,body.date,rule.capacity,idemHash).run();
+      service.id,body.date,rule.capacity,slotStart,service.id,body.date,slotStart,idemHash).run();
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
     await saveAppointmentPrivateData(env,id,body,chatId,tracking);
@@ -391,7 +407,7 @@ export async function createPrivateAppointment(request, env, ctx) {
     return new Response(JSON.stringify({error:"No se pudo proteger o registrar la solicitud. No se ha conservado el turno; inténtelo más tarde."}),{status:503,headers:{"content-type":"application/json"}});
   }
   return new Response(JSON.stringify({status:"confirmed",tracking_code:tracking,notification_channel:channel,
-    appointment:{service:service.name,date:body.date,reference_time:service.reference_time,
+    appointment:{service:service.name,date:body.date,reference_time:appointmentTime,slot_start:slotStart,
       instructions:service.family_instructions||service.public_description||"",preparation_status:service.preparation_status},
     message:"Turno confirmado automáticamente. Conserve su código de seguimiento."}),
     {status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
@@ -476,7 +492,7 @@ export async function manageAppointment(request,env,code,action,ctx) {
   const body=await request.json().catch(()=>null);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(body?.birth_date||"")) return new Response(JSON.stringify({error:"Indique la fecha de nacimiento para verificar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
   const hash=await sha256(code);
-  const row=await env.DB.prepare(`SELECT a.id,a.service_id,a.appointment_date,a.status,p.encrypted_payload
+  const row=await env.DB.prepare(`SELECT a.id,a.service_id,a.appointment_date,a.status,a.slot_start,p.encrypted_payload
     FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.tracking_code_hash=?`).bind(hash).first();
   if (!row) return new Response(JSON.stringify({error:"No se encontró la solicitud."}),{status:404,headers:{"content-type":"application/json"}});
   const payload=await decryptPrivatePayload(env,row.encrypted_payload);
@@ -495,15 +511,20 @@ export async function manageAppointment(request,env,code,action,ctx) {
   if (action==="reschedule") {
     const next=body.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(next||"") || next<=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())) return new Response(JSON.stringify({error:"Seleccione una fecha futura válida."}),{status:400,headers:{"content-type":"application/json"}});
-    const service=await env.DB.prepare("SELECT reference_time FROM service_catalog WHERE id=? AND active=1").bind(row.service_id).first();
+    const service=await env.DB.prepare("SELECT reference_time,schedule_mode FROM service_catalog WHERE id=? AND active=1").bind(row.service_id).first();
     const date=new Date(next+"T12:00:00Z"); const weekday=date.getUTCDay()===0?7:date.getUTCDay();
+    const validSlots=Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
+    const nextSlot=service?.schedule_mode==="fixed_slots"?(body.slot_start||""):null;
+    if(service?.schedule_mode==="fixed_slots"&&!validSlots.includes(nextSlot)) return new Response(JSON.stringify({error:"Seleccione un horario válido de Archivo."}),{status:400,headers:{"content-type":"application/json"}});
     const rule=await env.DB.prepare("SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1 AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1").bind(row.service_id,weekday,next,next).first();
     const closure=await env.DB.prepare("SELECT 1 FROM service_closures WHERE service_id=? AND closed_date=?").bind(row.service_id,next).first();
     if(!service||!rule||closure) return new Response(JSON.stringify({error:"No existe disponibilidad publicada para esa fecha."}),{status:409,headers:{"content-type":"application/json"}});
-    const update=await env.DB.prepare(`UPDATE appointment_requests SET appointment_date=?,reference_time=?,updated_at=CURRENT_TIMESTAMP
+    const nextTime=nextSlot||service.reference_time;
+    const update=await env.DB.prepare(`UPDATE appointment_requests SET appointment_date=?,reference_time=?,slot_start=?,updated_at=CURRENT_TIMESTAMP
       WHERE id=? AND status='confirmed' AND (SELECT COUNT(*) FROM appointment_requests
-      WHERE service_id=? AND appointment_date=? AND status='confirmed' AND id<>?) < ?`)
-      .bind(next,service.reference_time,row.id,row.service_id,next,row.id,rule.capacity).run();
+      WHERE service_id=? AND appointment_date=? AND status='confirmed' AND id<>?) < ?
+      AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM appointment_requests WHERE service_id=? AND appointment_date=? AND slot_start=? AND status='confirmed' AND id<>?))`)
+      .bind(next,nextTime,nextSlot,row.id,row.service_id,next,row.id,rule.capacity,nextSlot,row.service_id,next,nextSlot,row.id).run();
     if(!update.success||update.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
     await env.DB.batch([
       env.DB.prepare("INSERT INTO notification_outbox(id,appointment_id,notification_type,channel,status) VALUES(?,?,'rescheduled',?,'queued') ON CONFLICT DO UPDATE SET status='queued',scheduled_at=CURRENT_TIMESTAMP,attempt_count=0").bind(crypto.randomUUID(),row.id,payload.contact.channel),
