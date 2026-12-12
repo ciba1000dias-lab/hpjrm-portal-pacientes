@@ -63,9 +63,9 @@ async function login(request, env) {
   }
   await bootstrapAdmin(env.DB, env);
   const ipHash = await digest(requestIp(request));
-  const lock = await env.DB.prepare(`SELECT failed_attempts, locked_until FROM admin_login_attempts
+  const lock = await env.DB.prepare(`SELECT failed_attempts, (locked_until > CURRENT_TIMESTAMP) AS locked FROM admin_login_attempts
     WHERE username = ? AND ip_hash = ?`).bind(username, ipHash).first();
-  if (lock?.locked_until && lock.locked_until > new Date().toISOString().replace("T", " ").slice(0, 19)) {
+  if (lock?.locked) {
     return json({ error: "Acceso temporalmente bloqueado. Inténtelo más tarde." }, 429);
   }
   const user = await env.DB.prepare("SELECT id, username, password_salt, password_hash, must_change_password, active FROM admin_users WHERE username = ?").bind(username).first();
