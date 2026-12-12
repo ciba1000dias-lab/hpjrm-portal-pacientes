@@ -19,6 +19,28 @@ jobs:
           node --input-type=module --check < worker/src/family.js
           node --input-type=module --check < worker/src/index.js
           node --check assets/solicitudes.js
+      - name: Validate SQLite schema and fixed-slot uniqueness
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("database/schema.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0005_fixed_slot_uniqueness.sql").read_text(encoding="utf-8"))
+          db.execute("INSERT INTO service_catalog(id,name,category,active) VALUES('confeccion-hc','Confección HC','archivo',1)")
+          db.execute("""INSERT INTO appointment_requests
+            (id,service_id,appointment_date,reference_time,slot_start,tracking_code_hash,idempotency_key,service_name_snapshot)
+            VALUES('a1','confeccion-hc','2026-12-14','10:00','10:00','hash-a','idem-a','Confección HC')""")
+          try:
+              db.execute("""INSERT INTO appointment_requests
+                (id,service_id,appointment_date,reference_time,slot_start,tracking_code_hash,idempotency_key,service_name_snapshot)
+                VALUES('a2','confeccion-hc','2026-12-14','10:00','10:00','hash-b','idem-b','Confección HC')""")
+          except sqlite3.IntegrityError:
+              pass
+          else:
+              raise SystemExit("Fixed time slot accepted duplicate reservations")
+          print("SQLite schema and fixed-slot uniqueness validated")
+          PY
       - name: Check inline scripts in portal pages
         run: |
           python - <<'PY'
