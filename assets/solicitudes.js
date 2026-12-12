@@ -42,8 +42,8 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
  let slot=null;
  if(service?.schedule_mode==="fixed_slots"){slot=selectField("Horario disponible",slots.map(x=>({label:x,value:x})));form.append(slot.wrap)}
  form.append(el("h3","","Canal de confirmación"));
- const cg=el("div","family-grid"),email=field("Correo electrónico donde recibirá la confirmación","email",true),phone=field("Teléfono de contacto (opcional)","tel",false);
- email.input.autocomplete="email";email.input.maxLength=254;phone.input.autocomplete="tel";phone.input.maxLength=20;cg.append(email.wrap,phone.wrap);form.append(cg);
+ const cg=el("div","family-grid"),email=field("Correo electrónico donde recibirá la confirmación","email",true);
+ email.input.autocomplete="email";email.input.maxLength=254;cg.append(email.wrap);form.append(cg);
  const consentLabel=el("label","family-check"),consent=document.createElement("input");consent.type="checkbox";consent.required=true;consentLabel.append(consent,document.createTextNode("Autorizo el uso de estos datos para gestionar esta solicitud y enviar comunicaciones relacionadas con el trámite."));form.append(consentLabel);
  form.append(el("p","family-hint","Los datos personales se transmiten cifrados y no se muestran en la agenda pública. La familia no necesita llevar la historia clínica original."));
  const error=el("div","family-error","");error.hidden=true;form.append(error);
@@ -55,7 +55,7 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
   if(slot&&!slot.input.value){error.hidden=false;error.textContent="Seleccione uno de los horarios disponibles.";return}
   const payload={patient:{full_name:name.input.value.trim(),birth_date:dob.input.value,address:address.input.value.trim(),municipality:municipality.input.value},
    guardian:{full_name:guardian.input.value.trim(),relationship:relation.input.value},
-   contact:{channel:"email",email:email.input.value.trim(),phone:phone.input.value.trim()||null},
+   contact:{channel:"email",email:email.input.value.trim()},
    reason:reason?.input.value.trim()||null,has_referral:referral?referral.yes.checked:false,no_existing_hc:isNew,hc_number:hc?.input.value.trim()||null};
   if(service&&!archive){payload.service_id=service.id;payload.date=date;if(slot)payload.slot_start=slot.input.value}
   submit.disabled=true;submit.textContent="Enviando solicitud…";
