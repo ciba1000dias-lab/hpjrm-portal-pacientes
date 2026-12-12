@@ -354,7 +354,7 @@ async function hmacCode(secret, keyText) {
   return [...sig.slice(0,16)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
 }
 export async function createPrivateAppointment(request, env, ctx) {
-  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"Las reservas públicas aún no están habilitadas. Esta API está en fase de pruebas."}),{status:503,headers:{"content-type":"application/json"}});
+  if (env.PUBLIC_BOOKING_ENABLED!=="true") return new Response(JSON.stringify({error:"El servicio de reservas no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
   const body=await request.json().catch(()=>null);
   if (!body || typeof body.service_id!=="string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date||""))
     return new Response(JSON.stringify({error:"Solicitud incompleta o inválida."}),{status:400,headers:{"content-type":"application/json"}});
