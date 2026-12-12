@@ -10,13 +10,23 @@ SET active=1,
 WHERE id='confeccion-hc';
 
 INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
-SELECT 'confeccion-hc', day_number, 6, '2026-12-12', NULL, 1
-FROM (
-  SELECT 1 AS day_number UNION ALL SELECT 2 UNION ALL SELECT 3
-  UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
-)
-WHERE NOT EXISTS (
-  SELECT 1 FROM service_schedule_rules r
-  WHERE r.service_id='confeccion-hc' AND r.weekday=day_number
-    AND r.starts_on='2026-12-12' AND r.ends_on IS NULL
-);
+SELECT 'confeccion-hc',1,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=1 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',2,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=2 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',3,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=3 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',4,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=4 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',5,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=5 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',6,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=6 AND starts_on='2026-12-12' AND ends_on IS NULL);
+INSERT INTO service_schedule_rules (service_id,weekday,capacity,starts_on,ends_on,enabled)
+SELECT 'confeccion-hc',7,6,'2026-12-12',NULL,1
+WHERE NOT EXISTS (SELECT 1 FROM service_schedule_rules WHERE service_id='confeccion-hc' AND weekday=7 AND starts_on='2026-12-12' AND ends_on IS NULL);
