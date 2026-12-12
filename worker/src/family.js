@@ -263,6 +263,25 @@ export async function sendInstitutionalEmail(env, message) {
   const result = await response.json().catch(() => null);
   if (!response.ok || result?.ok !== true) throw new Error("GMAIL_RELAY_DELIVERY_FAILED");
 }
+
+function familyPersonalDetails(payload) {
+  const patient=payload?.patient||{},guardian=payload?.guardian||{},contact=payload?.contact||{};
+  const relations={madre:"Madre",padre:"Padre",tutor:"Tutor legal",otro:"Otro familiar o responsable"};
+  const rows=[
+    {label:"Nombre del paciente",value:patient.full_name},
+    {label:"Fecha de nacimiento",value:patient.birth_date},
+    {label:"Dirección particular",value:patient.address},
+    {label:"Municipio",value:patient.municipality},
+    {label:"Adulto responsable",value:guardian.full_name},
+    {label:"Vínculo",value:relations[guardian.relationship]||guardian.relationship},
+    {label:"Correo de contacto",value:contact.email},
+    {label:"Teléfono de contacto",value:contact.phone},
+    {label:"Número de historia clínica",value:payload?.hc_number}
+  ];
+  return rows.filter(item=>String(item.value||"").trim()).map(item=>({...item,value:String(item.value).trim()}));
+}
+const FAMILY_ATTENDANCE_NOTICE="Para la atención presencial, el paciente debe acudir acompañado por un adulto familiar o tutor responsable. Lleve la tarjeta de menor o el carné de identidad, según corresponda.";
+
 async function deliver(env, row) {
   const appointment=await env.DB.prepare(`SELECT a.id,a.status,a.appointment_date,a.reference_time,a.service_name_snapshot,
     a.instructions_snapshot,p.encrypted_payload FROM appointment_requests a JOIN appointment_private_data p ON p.appointment_id=a.id WHERE a.id=?`).bind(row.appointment_id).first();
@@ -297,10 +316,10 @@ async function deliver(env, row) {
     status:cancelled?"Turno cancelado":rescheduled?"Turno actualizado":reminder?"Recordatorio de atención":"Turno confirmado",
     title,
     intro,
-    details,
+    details:[...familyPersonalDetails(payload),...details],
     trackingCode:reminder?"":(payload.tracking_code||""),
     instructions:appointment.instructions_snapshot||"",
-    notice
+    notice:notice+"\n\n"+FAMILY_ATTENDANCE_NOTICE
   });
   if (row.channel==="email") {
     if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
@@ -507,9 +526,9 @@ async function deliverArchive(env,row) {
     status:"Solicitud recibida · Pendiente de revisión",
     title,
     intro,
-    details:[{label:"Trámite",value:"Resumen de historia clínica"},{label:"Estado",value:"Pendiente de revisión por Archivo"}],
+    details:[...familyPersonalDetails(payload),{label:"Trámite",value:"Resumen de historia clínica"},{label:"Estado",value:"Pendiente de revisión por Archivo"}],
     trackingCode:payload.tracking_code||"",
-    notice
+    notice:notice+"\n\n"+FAMILY_ATTENDANCE_NOTICE
   });
   if (row.channel==="email") {
     if (!payload.contact.email) throw new Error("EMAIL_RECIPIENT_MISSING");
