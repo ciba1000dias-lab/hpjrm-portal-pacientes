@@ -75,7 +75,7 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
 }
 function attach(target,service,date,slots=[]){
  if(!target||!service||!date)return;target.querySelector(".family-booking-trigger")?.remove();target.querySelector(".family-booking")?.remove();
- const trigger=button(bookingEnabled?(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno"):"Reservas en fase de validación","secondary");
+ const trigger=button(bookingEnabled?(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno"):"Reservas no disponibles temporalmente","secondary");
  trigger.classList.add("family-booking-trigger");trigger.disabled=!bookingEnabled;
  if(bookingEnabled)trigger.addEventListener("click",()=>{target.querySelector(".family-booking")?.remove();target.append(buildForm({service,date,slots}));trigger.disabled=true});
  target.append(trigger);
@@ -85,7 +85,7 @@ function attachArchive(root,services=[],onSelect){
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
  if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint","Archivo publicará seis horarios de diez minutos desde las 10:00 a. m. en los días habilitados. La agenda no se considera disponible hasta su publicación."))}
- if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Solicitudes en fase de validación",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
+ if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
  if(!root||root.dataset.trackingForm==="1")return;root.dataset.trackingForm="1";
