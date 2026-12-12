@@ -2,12 +2,12 @@
  * Puente de correo institucional HPJRM.
  *
  * Despliegue: Aplicación web, ejecutar como el propietario de la cuenta
- * docenciahpjrm@gmail.com. El acceso público solo queda protegido por el
+ * hpjrmenlinea@gmail.com. El acceso público solo queda protegido por el
  * secreto compartido; no se debe publicar ni registrar ese secreto.
  *
  * Propiedades del proyecto (Configuración del proyecto > Propiedades de secuencia):
  *   HPJRM_RELAY_SECRET = mismo secreto configurado en Cloudflare Worker
- *   HPJRM_EXPECTED_SENDER = docenciahpjrm@gmail.com
+ *   HPJRM_EXPECTED_SENDER = hpjrmenlinea@gmail.com
  */
 function doPost(e) {
   try {
@@ -20,7 +20,7 @@ function doPost(e) {
     if (!expectedSecret || !constantTimeEqual(String(data.secret || ""), expectedSecret)) {
       return jsonOutput({ ok: false, error: "UNAUTHORIZED" });
     }
-    if (!expectedSender || expectedSender !== "docenciahpjrm@gmail.com" ||
+    if (!expectedSender || expectedSender !== "hpjrmenlinea@gmail.com" ||
         actualSender !== expectedSender || String(data.from || "").toLowerCase() !== expectedSender) {
       return jsonOutput({ ok: false, error: "SENDER_NOT_AUTHORIZED" });
     }
@@ -38,7 +38,7 @@ function doPost(e) {
     GmailApp.sendEmail(to, subject, text, {
       htmlBody: html || undefined,
       name: "HPJRM en línea",
-      replyTo: "docenciahpjrm@gmail.com"
+      replyTo: "hpjrmenlinea@gmail.com"
     });
     return jsonOutput({ ok: true });
   } catch (err) {
