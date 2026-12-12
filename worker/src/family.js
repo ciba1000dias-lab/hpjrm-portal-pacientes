@@ -28,7 +28,6 @@ export function validateFamilyPayload(body, serviceCategory) {
   if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0,10) !== p.birth_date || birth > new Date()) return "La fecha de nacimiento no es válida.";
   if (!p.address?.trim() || p.address.trim().length > 300) return "Indique la dirección particular.";
   if (!MUNICIPALITIES.has(p.municipality)) return "Seleccione un municipio válido.";
-  if (c.phone && !/^\+?[0-9\s()-]{7,20}$/.test(c.phone)) return "Revise el número de teléfono.";
   if (body.hc_number && (typeof body.hc_number!=="string" || !/^[A-Za-z0-9][A-Za-z0-9 .\/-]{0,39}$/.test(body.hc_number.trim()))) return "Revise el número de historia clínica.";
   if (!["email","telegram"].includes(c.channel)) return "Seleccione un canal de notificación.";
   if (c.channel === "email" && !EMAIL_RE.test(c.email || "")) return "Indique un correo electrónico válido.";
@@ -141,7 +140,6 @@ export async function saveAppointmentPrivateData(env, appointmentId, body, chatI
     contact:{
       channel:body.contact.channel,
       email:body.contact.channel==="email"?body.contact.email.trim():null,
-      phone:body.contact.phone?.trim()||null,
       telegram_chat_id:chatId||null
     },
     reason:body.reason?.trim()||null,
@@ -275,7 +273,6 @@ function familyPersonalDetails(payload) {
     {label:"Adulto responsable",value:guardian.full_name},
     {label:"Vínculo",value:relations[guardian.relationship]||guardian.relationship},
     {label:"Correo de contacto",value:contact.email},
-    {label:"Teléfono de contacto",value:contact.phone},
     {label:"Número de historia clínica",value:payload?.hc_number}
   ];
   return rows.filter(item=>String(item.value||"").trim()).map(item=>({...item,value:String(item.value).trim()}));
@@ -486,7 +483,7 @@ export async function createArchiveSummary(request, env, ctx) {
   const part=t=>localParts.find(p=>p.type===t)?.value;
   const localDate=part("year")+"-"+part("month")+"-"+part("day");
   const id=crypto.randomUUID(),tracking=await hmacCode(env.TRACKING_SECRET,idem),trackingHash=await sha256(tracking);
-  const payload={patient:{full_name:body.patient.full_name.trim(),birth_date:body.patient.birth_date,address:body.patient.address.trim(),municipality:body.patient.municipality},guardian:{full_name:body.guardian.full_name.trim(),relationship:body.guardian.relationship},contact:{channel,email:channel==="email"?body.contact.email.trim():null,phone:body.contact.phone?.trim()||null,telegram_chat_id:chatId},hc_number:body.hc_number||null,tracking_code:tracking};
+  const payload={patient:{full_name:body.patient.full_name.trim(),birth_date:body.patient.birth_date,address:body.patient.address.trim(),municipality:body.patient.municipality},guardian:{full_name:body.guardian.full_name.trim(),relationship:body.guardian.relationship},contact:{channel,email:channel==="email"?body.contact.email.trim():null,telegram_chat_id:chatId},hc_number:body.hc_number||null,tracking_code:tracking};
   const encrypted=await encryptPrivatePayload(env,payload);
   const inserted=await env.DB.prepare(`INSERT INTO archive_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload,requested_local_date)
     VALUES(?,'summary_hc','pending_review',?,?,?,?)`).bind(id,trackingHash,idemHash,encrypted,localDate).run().catch(()=>null);
