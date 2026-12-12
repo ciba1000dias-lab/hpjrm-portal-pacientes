@@ -57,4 +57,9 @@ CREATE TABLE IF NOT EXISTS appointment_requests (
 CREATE INDEX IF NOT EXISTS idx_appointments_service_date
   ON appointment_requests(service_id, appointment_date, status);
 
+-- Un único turno confirmado por horario fijo de Archivo.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_fixed_slot
+  ON appointment_requests(service_id, appointment_date, slot_start)
+  WHERE slot_start IS NOT NULL AND status='confirmed';
+
 -- Las reglas se insertan solo cuando el hospital autorice la publicación.
