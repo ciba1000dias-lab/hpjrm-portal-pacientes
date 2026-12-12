@@ -92,7 +92,7 @@ async function calendar(db, serviceId, from, to) {
 
   const [rules, closures, counts] = await Promise.all([
     db.prepare(`
-      SELECT weekday, capacity FROM service_schedule_rules
+      SELECT weekday, capacity, starts_on, ends_on FROM service_schedule_rules
       WHERE service_id = ? AND enabled = 1
         AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)
     `).bind(serviceId, to, from).all(),
