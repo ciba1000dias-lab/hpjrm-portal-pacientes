@@ -1,4 +1,4 @@
-import { createPrivateAppointment, createArchiveSummary, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -100,17 +100,22 @@ async function calendar(db, serviceId, from, to) {
       WHERE service_id = ? AND closed_date BETWEEN ? AND ?
     `).bind(serviceId, from, to).all(),
     db.prepare(`
-      SELECT appointment_date, COUNT(*) AS used
+      SELECT appointment_date, slot_start, COUNT(*) AS used
       FROM appointment_requests
       WHERE service_id = ? AND appointment_date BETWEEN ? AND ?
         AND status = 'confirmed'
-      GROUP BY appointment_date
+      GROUP BY appointment_date, slot_start
     `).bind(serviceId, from, to).all(),
   ]);
 
   const ruleRows = rules.results || [];
   const closed = new Set((closures.results || []).map((r) => r.closed_date));
-  const used = new Map((counts.results || []).map((r) => [r.appointment_date, r.used]));
+  const used = new Map();
+  const usedBySlot = new Map();
+  for (const row of counts.results || []) {
+    used.set(row.appointment_date, (used.get(row.appointment_date) || 0) + row.used);
+    if (row.slot_start) usedBySlot.set(row.appointment_date + "|" + row.slot_start, row.used);
+  }
   const dates = [];
   for (let d = parseDate(from), last = parseDate(to); d <= last; d = addDays(d, 1)) {
     const date = d.toISOString().slice(0, 10);
@@ -123,21 +128,38 @@ async function calendar(db, serviceId, from, to) {
       dates.push({ date, status: "unavailable" });
       continue;
     }
-    const remaining = Math.max(0, capacity - (used.get(date) || 0));
-    dates.push({
-      date,
-      status: remaining === 0 ? "full" : "available",
-      remaining,
-      reference_time: service.reference_time,
-      schedule_mode: service.schedule_mode,
-    });
+    if (service.schedule_mode === "fixed_slots") {
+      const slotCount = Math.min(6, capacity);
+      const slots = Array.from({length:slotCount},(_,n)=>{
+        const [hour,minute]=service.reference_time.split(":").map(Number);
+        const total=hour*60+minute+n*10;
+        return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
+      }).filter(slot => !usedBySlot.has(date+"|"+slot));
+      dates.push({
+        date,
+        status: slots.length ? "available" : "full",
+        remaining: slots.length,
+        slots,
+        reference_time: service.reference_time,
+        schedule_mode: service.schedule_mode,
+      });
+    } else {
+      const remaining = Math.max(0, capacity - (used.get(date) || 0));
+      dates.push({
+        date,
+        status: remaining === 0 ? "full" : "available",
+        remaining,
+        reference_time: service.reference_time,
+        schedule_mode: service.schedule_mode,
+      });
+    }
   }
   return { service_id: serviceId, dates };
 }
 
 async function createAppointment(request, env) {
   if (env.PUBLIC_BOOKING_ENABLED !== "true") {
-    return json({ error: "Las reservas públicas aún no están habilitadas. Esta API está en fase de pruebas." }, 503);
+    return json({ error: "El servicio de reservas no está disponible en este momento." }, 503);
   }
   const body = await request.json().catch(() => null);
   if (!body || typeof body.service_id !== "string" || !/^[a-z0-9-]{2,40}$/.test(body.service_id) || !parseDate(body.date)) {
@@ -264,16 +286,21 @@ async function lookupAppointment(db, code) {
   if (!/^[A-F0-9]{32}$/.test(code)) return json({ error: "Código inválido." }, 400);
   const codeHash = await sha256(code);
   const row = await db.prepare(`
-    SELECT service_name_snapshot, appointment_date, reference_time, status,
-           instructions_snapshot, preparation_status_snapshot, created_at
-    FROM appointment_requests WHERE tracking_code_hash = ?
+    SELECT a.service_id, s.schedule_mode, a.service_name_snapshot, a.appointment_date,
+           a.reference_time, a.slot_start, a.status, a.instructions_snapshot,
+           a.preparation_status_snapshot, a.created_at
+    FROM appointment_requests a JOIN service_catalog s ON s.id=a.service_id
+    WHERE a.tracking_code_hash = ?
   `).bind(codeHash).first();
   if (!row) return json({ error: "No se encontró una solicitud con ese código." }, 404);
   return json({
     status: row.status,
+    service_id: row.service_id,
+    schedule_mode: row.schedule_mode,
     service: row.service_name_snapshot,
     date: row.appointment_date,
     reference_time: row.reference_time,
+    slot_start: row.slot_start,
     instructions: row.instructions_snapshot,
     preparation_status: row.preparation_status_snapshot,
     received_at: row.created_at,
@@ -311,7 +338,8 @@ export default {
         return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
       }
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return cors(json({ status: "ok", mode: env.APP_MODE || "unconfigured" }));
+        const bookingEnabled = await publicBookingIsEnabled(env);
+        return cors(json({ status: "ok", mode: bookingEnabled ? "public" : (env.APP_MODE || "unconfigured"), booking_enabled: bookingEnabled }));
       }
       if (url.pathname === "/api/services" && request.method === "GET") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
@@ -346,6 +374,15 @@ export default {
       if (url.pathname === "/api/archive/summary" && request.method === "POST") {
         if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
         return cors(await createArchiveSummary(request, env, ctx));
+      }
+      if (url.pathname === "/api/support" && request.method === "POST") {
+        return cors(await createSupportRequest(request, env));
+      }
+      const supportParts=url.pathname.split("/");
+      if (request.method === "GET" && supportParts.length===4 && supportParts[1]==="api" && supportParts[2]==="support" && /^[A-Fa-f0-9]{32}$/.test(supportParts[3])) {
+        if (!env.DB) return cors(json({ error: "Base de datos no configurada." }, 503));
+        const support=await lookupSupportRequest(env.DB,supportParts[3].toUpperCase());
+        return cors(support ? json(support) : json({error:"No se encontró una solicitud con ese código."},404));
       }
       const manageParts=url.pathname.split("/");
       const manageMatch=manageParts.length===5 && manageParts[1]==="api" && manageParts[2]==="requests" && /^[A-Fa-f0-9]{32}$/.test(manageParts[3]) && ["cancel","reschedule"].includes(manageParts[4]) ? [null,manageParts[3],manageParts[4]] : null;
