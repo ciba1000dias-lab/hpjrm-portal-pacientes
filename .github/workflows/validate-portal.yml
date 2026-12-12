@@ -31,4 +31,5 @@ jobs:
                   if block.strip():
                       Path(f"/tmp/{page}-{number}.js").write_text(block, encoding="utf-8")
           PY
-          for script in /tmp/*.js; do node --check "$script"; done
+          ls -la /tmp/*.js
+          for script in /tmp/*.js; do echo "Checking $script"; node --check "$script"; done
