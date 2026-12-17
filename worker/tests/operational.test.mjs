@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { interpretOperationalInstruction } from "../src/operational.js";
+import { readFile } from "node:fs/promises";
+const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
+const { interpretOperationalInstruction } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 
 const services = [
   { id: "fisiatria", name: "Fisiatría" },
