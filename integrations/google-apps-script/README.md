@@ -46,14 +46,14 @@ El archivo `OperationalInbox.gs` incorpora un lector programado de Gmail. Despu�
 3. Ejecutar manualmente `setupOperationalInbox()` una sola vez desde Apps Script, con la cuenta `hpjrmenlinea@gmail.com`, y conceder los permisos de Gmail de solo lectura y conexión externa.
 4. Comprobar en Activadores que existe `pollOperationalInbox` cada cinco minutos.
 
-La función registra como punto de inicio el momento de instalación; no procesa mensajes anteriores. No marca los correos como leídos ni busca en Spam o Papelera.
+La función registra como punto de inicio el momento de instalación; no procesa mensajes anteriores. Consulta la bandeja de entrada con paginación, no marca los correos como leídos ni busca en Spam o Papelera. La idempotencia del Worker evita registrar dos veces el mismo ID de mensaje.
 
 ### Alcance y seguridad de esta fase
 
-- El Worker verifica el secreto del puente, los resultados SPF/DKIM/DMARC de los encabezados de autenticación de Google y la autorización del remitente.
+- El Worker valida el secreto del puente, exige una cabecera superior `Authentication-Results` de Google y comprueba SPF, DKIM y DMARC con alineación exacta entre `header.from` y el dominio del remitente. Esta comprobación es una barrera técnica adicional, no sustituye la verificación independiente de titularidad de la cuenta.
 - La cuenta maestra `rodneyjauregui@gmail.com` queda declarada en la migración `0014_operational_master_sender.sql`.
 - El registro es idempotente por ID de mensaje.
-- El cuerpo del correo se procesa en memoria y no se conserva en D1. Esta fase solo registra recepción/autorización; no interpreta instrucciones, no modifica agendas y no notifica pacientes.
+- El cuerpo del correo se procesa en memoria; D1 conserva hash, metadatos e interpretación estructurada, no el texto completo. Las instrucciones reconocidas generan propuestas en estado `simulated` y eventos de auditoría. No modifican agendas, no reprograman ni notifican pacientes.
 - La migración `0013` y `0014` debe aplicarse a D1 antes de que el receptor pueda aceptar mensajes.
 - El receptor no se considera operativo hasta completar autorización OAuth, configuración de secretos, migraciones y una prueba controlada.
 
