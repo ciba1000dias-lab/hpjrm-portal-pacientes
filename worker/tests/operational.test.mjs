@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
-const { interpretOperationalInstruction } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const { interpretOperationalInstruction, authenticatedByGoogle } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 
 const services = [
   { id: "fisiatria", name: "Fisiatría" },
@@ -65,4 +65,19 @@ test("exige capacidad expresada con unidad", () => {
   assert.equal(result.intent, "set_capacity");
   assert.equal(result.capacity, 3);
   assert.equal(result.status, "simulated");
+});
+
+test("acepta autenticación de Google con DMARC alineado al remitente", () => {
+  const header = "Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=NONE) header.from=gmail.com";
+  assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), true);
+});
+
+test("rechaza cabecera de autenticación sin servidor Google", () => {
+  const header = "Authentication-Results: attacker.example; dkim=pass; spf=pass; dmarc=pass header.from=gmail.com";
+  assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), false);
+});
+
+test("rechaza DMARC pass de un dominio distinto al remitente", () => {
+  const header = "Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass header.from=attacker.example";
+  assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), false);
 });
