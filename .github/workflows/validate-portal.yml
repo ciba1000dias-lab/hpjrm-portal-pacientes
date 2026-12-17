@@ -22,7 +22,8 @@ jobs:
           node --input-type=module --check < worker/src/mcp.js
           node --input-type=module --check < worker/src/operational.js
           node --input-type=module --check < worker/src/operational_admin.js
-          node --test worker/tests/operational.test.mjs
+          node --input-type=module --check < worker/src/operational_reschedule.js
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
       - name: Validate SQLite schema and fixed-slot uniqueness
