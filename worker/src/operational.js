@@ -111,12 +111,16 @@ function extractAddress(value) {
 
 // La cabecera de autenticación es solo una señal. La autorización de remitentes
 // permanece desactivada hasta completar la verificación independiente de identidad.
-function authenticatedByGoogle(value) {
-  const header = String(value || "");
+export function authenticatedByGoogle(value, sender) {
+  const header = String(value || "").replace(/\r?\n[ \t]+/g, " ").trim();
   if (!/^Authentication-Results:\s*mx\.google\.com;/i.test(header)) return false;
-  return /\bspf=pass\b/i.test(header) &&
-    /\bdkim=pass\b/i.test(header) &&
-    /\bdmarc=pass\b/i.test(header);
+  // Require DMARC pass and exact From-domain alignment with the parsed sender.
+  // Exact alignment is deliberately conservative for the first release.
+  const senderDomain = String(sender || "").toLowerCase().split("@").pop();
+  const dmarc = header.match(/\bdmarc=pass\b[^;]*\bheader\.from=([a-z0-9.-]+)\b/i);
+  return Boolean(senderDomain && dmarc && dmarc[1].toLowerCase() === senderDomain) &&
+    /\bspf=pass\b/i.test(header) &&
+    /\bdkim=pass\b/i.test(header);
 }
 
 export async function ingestOperationalMessage(request, env) {
