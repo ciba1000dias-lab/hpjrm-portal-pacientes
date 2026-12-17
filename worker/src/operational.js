@@ -67,8 +67,8 @@ export function interpretOperationalInstruction({ subject = "", body = "", servi
   const service = detectService(text, services);
   const normalized = normalize(text);
   const indefinite = /\b(hasta nuevo aviso|hasta nueva orden|sin fecha de reapertura|indefinidamente)\b/.test(normalized);
-  const fromMatch = text.match(/\\b(?:desde|a partir del|del)\\b([\\s\\S]{0,100})/i);
-  const toMatch = text.match(/\\bhasta\\b([\\s\\S]{0,100})/i);
+  const fromMatch = text.match(/\b(?:desde|a partir del|del)\b([\s\S]{0,100})/i);
+  const toMatch = text.match(/\bhasta\b([\s\S]{0,100})/i);
   const fromDate = fromMatch ? parseDatePhrase(fromMatch[1], referenceDate) : null;
   const toDate = toMatch ? parseDatePhrase(toMatch[1], referenceDate) : null;
   const hasDateLanguage = /\b(desde|a partir del|hasta|entre|del)\b/.test(normalized);
@@ -80,7 +80,7 @@ export function interpretOperationalInstruction({ subject = "", body = "", servi
   if (intent === "close_service" && !indefinite && !dateTo) needs.push("Indique la fecha final o escriba «hasta nuevo aviso».");
   if (intent === "specialist_absence" && !dateTo) needs.push("Indique hasta qué fecha dura la ausencia.");
   if (intent === "reopen_service" && !fromDate) needs.push("Indique desde qué fecha debe reabrirse el servicio.");
-  if (intent === "set_capacity" && !/\b\d+\b/.test(normalized)) needs.push("Indique la nueva capacidad numérica.");
+  if (intent === "set_capacity" && !/\b(?:a|en|de)\s+\d+\s*(?:turnos|plazas|cupos|pacientes)\b/.test(normalized)) needs.push("Indique la nueva capacidad, por ejemplo: 3 plazas por día.");
   const confidence = needs.length === 0 ? 95 : Math.max(15, 70 - needs.length * 18);
   return {
     intent,
@@ -89,7 +89,7 @@ export function interpretOperationalInstruction({ subject = "", body = "", servi
     date_from: dateFrom,
     date_to: dateTo,
     indefinite,
-    capacity: intent === "set_capacity" ? Number(normalized.match(/\b\d+\b/)?.[0] || 0) || null : null,
+    capacity: intent === "set_capacity" ? Number(normalized.match(/\b(?:a|en|de)\s+(\d+)\s*(?:turnos|plazas|cupos|pacientes)\b/)?.[1] || 0) || null : null,
     confidence,
     status: needs.length ? "needs_clarification" : "simulated",
     clarification: needs,
