@@ -64,7 +64,7 @@ const TOOLS = [
   },
 ];
 
-function response(payload, status = 200) {
+function response(payload, status = 200, protocolVersion = "2025-03-26") {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
@@ -72,6 +72,7 @@ function response(payload, status = 200) {
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
+      "mcp-protocol-version": protocolVersion,
     },
   });
 }
@@ -141,29 +142,36 @@ async function callTool(name, args, env, listServices, calendar, dateWindow) {
 }
 
 export async function handleMcpRequest(request, env, listServices, calendar, dateWindow) {
+  const requestedProtocol = request.headers.get("mcp-protocol-version");
+  if (requestedProtocol && !MCP_PROTOCOL_VERSIONS.includes(requestedProtocol)) {
+    return reply({ error: "Versión de protocolo MCP no compatible." }, 400);
+  }
+  const reply = (payload, status = 200, version = requestedProtocol || "2025-03-26") =>
+    response(payload, status, version);
+
   if (request.method !== "POST") {
-    return response({ error: "Este endpoint MCP acepta solicitudes POST. Las herramientas disponibles son de solo lectura." }, 405);
+    return reply({ error: "Este endpoint MCP acepta solicitudes POST. Las herramientas disponibles son de solo lectura." }, 405);
   }
 
   const contentType = request.headers.get("content-type") || "";
   if (!contentType.toLowerCase().includes("application/json")) {
-    return response({ error: "Content-Type debe ser application/json." }, 415);
+    return reply({ error: "Content-Type debe ser application/json." }, 415);
   }
 
   const raw = await request.text();
-  if (raw.length > 65536) return response({ error: "Solicitud demasiado grande." }, 413);
+  if (raw.length > 65536) return reply({ error: "Solicitud demasiado grande." }, 413);
 
   let message;
   try {
     message = JSON.parse(raw);
   } catch {
-    return response(rpcError(null, -32700, "Parse error"), 400);
+    return reply(rpcError(null, -32700, "Parse error"), 400);
   }
 
   if (!message || typeof message !== "object" || Array.isArray(message) || message.jsonrpc !== "2.0" ||
       typeof message.method !== "string" ||
       (message.id !== undefined && !(typeof message.id === "string" || (typeof message.id === "number" && Number.isFinite(message.id))))) {
-    return response(rpcError(message?.id ?? null, -32600, "Invalid Request"), 400);
+    return reply(rpcError(message?.id ?? null, -32600, "Invalid Request"), 400);
   }
 
   const hasId = Object.prototype.hasOwnProperty.call(message, "id");
@@ -175,7 +183,7 @@ export async function handleMcpRequest(request, env, listServices, calendar, dat
   if (message.method === "initialize") {
     const requested = message.params?.protocolVersion;
     const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : "2025-03-26";
-    return response({
+    return reply({
       jsonrpc: "2.0",
       id: message.id,
       result: {
@@ -184,27 +192,27 @@ export async function handleMcpRequest(request, env, listServices, calendar, dat
         serverInfo: SERVER_INFO,
         instructions: "Servidor público de solo lectura del Portal HPJRM. Permite consultar servicios, indicaciones y disponibilidad. No crea, modifica ni cancela turnos. No proporciona datos personales ni historias clínicas. La disponibilidad no constituye una reserva."
       },
-    });
+    }, 200, protocolVersion);
   }
 
-  if (message.method === "ping") return response({ jsonrpc: "2.0", id: message.id, result: {} });
+  if (message.method === "ping") return reply({ jsonrpc: "2.0", id: message.id, result: {} });
 
   if (message.method === "tools/list") {
-    return response({ jsonrpc: "2.0", id: message.id, result: { tools: TOOLS } });
+    return reply({ jsonrpc: "2.0", id: message.id, result: { tools: TOOLS } });
   }
 
   if (message.method === "tools/call") {
     const name = message.params?.name;
     const args = message.params?.arguments || {};
-    if (typeof name !== "string") return response(rpcError(message.id, -32602, "Missing tool name"));
+    if (typeof name !== "string") return reply(rpcError(message.id, -32602, "Missing tool name"));
     try {
       const result = await callTool(name, args, env, listServices, calendar, dateWindow);
-      if (result === null) return response(rpcError(message.id, -32602, "Unknown tool"));
-      return response({ jsonrpc: "2.0", id: message.id, result });
+      if (result === null) return reply(rpcError(message.id, -32602, "Unknown tool"));
+      return reply({ jsonrpc: "2.0", id: message.id, result });
     } catch {
-      return response({ jsonrpc: "2.0", id: message.id, result: toolFailure("No se pudo consultar el servicio. Inténtelo nuevamente.") });
+      return reply({ jsonrpc: "2.0", id: message.id, result: toolFailure("No se pudo consultar el servicio. Inténtelo nuevamente.") });
     }
   }
 
-  return response(rpcError(message.id, -32601, "Method not found"));
+  return reply(rpcError(message.id, -32601, "Method not found"));
 }
