@@ -87,6 +87,12 @@ h2{font-size:27px;letter-spacing:-.6px;margin:9px 0 8px;color:#153d59}
 <div class="module"><strong>Auditoría</strong><span>Registro de accesos y operaciones administrativas.</span></div>
 <div class="module"><strong>Configuración</strong><span>Parámetros generales y controles de publicación.</span></div>
 </div></div>
+<div class="section" id="operationalSection">
+<div class="section-head"><h3>Puesto de Mando · Instrucciones por correo</h3><span class="status">Solo revisión</span></div>
+<p class="muted">Propuestas recibidas por el buzón institucional. Aprobar aquí no ejecuta cambios de agenda ni modifica turnos.</p>
+<div id="operationalSummary" class="muted">Cargando propuestas operativas…</div>
+<div class="table-wrap"><table><thead><tr><th>Recibido</th><th>Remitente</th><th>Operación</th><th>Servicio</th><th>Período</th><th>Estado</th><th>Revisión</th></tr></thead><tbody id="operationalRows"></tbody></table></div>
+</div>
 <div class="section"><div class="section-head"><h3>Catálogo institucional</h3><span class="muted">Datos actuales de la base institucional</span></div><div id="catalogMessage" class="muted">Cargando catálogo…</div><div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Área</th><th>Estado</th><th>Hora de referencia</th></tr></thead><tbody id="catalogRows"></tbody></table></div></div>
 </section>
 </main></div>
@@ -98,7 +104,31 @@ let token=sessionStorage.getItem('hpjrm_admin_token')||'';
 async function api(path,options={}){const response=await fetch(API+path,{...options,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...(options.headers||{})},cache:'no-store'});const data=await response.json().catch(()=>({error:'Respuesta no válida del servidor.'}));if(!response.ok)throw new Error(data.error||'No se pudo completar la operación.');return data}
 function message(id,text,ok=false){const box=$(id);box.textContent=text;box.className='message show'+(ok?' ok':'')}
 function show(id){['loginPanel','passwordPanel','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
-async function openDashboard(){show('dashboard');$('adminName').textContent='HPJRM';try{const [overview,catalog]=await Promise.all([api('/api/admin/overview'),api('/api/admin/catalog')]);$('statAppointments').textContent=overview.appointments.total??0;$('statArchive').textContent=overview.archive.total??0;$('statSupport').textContent=overview.support.pending??0;$('statServices').textContent=(overview.services.active??0)+' / '+(overview.services.total??0);$('catalogMessage').textContent='Catálogo recuperado correctamente. '+catalog.services.length+' servicios registrados.';$('catalogRows').replaceChildren();const names={consulta:'Consulta médica',examen:'Examen',archivo:'Archivo',soporte:'Soporte'};catalog.services.forEach(s=>{const tr=document.createElement('tr');[s.name,names[s.category]||s.category].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const status=document.createElement('td');status.textContent=s.active?'Publicado':'No publicado';tr.append(status);const time=document.createElement('td');time.textContent=s.reference_time||'No definida';tr.append(time);$('catalogRows').append(tr)})}catch(error){if(/sesión|caducado/i.test(error.message)){token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel');message('loginMessage',error.message);return}$('catalogMessage').textContent=error.message}}
+async function loadOperational(){
+ const summary=$('operationalSummary'), rows=$('operationalRows');
+ try{
+  const data=await api('/api/admin/operational/overview');
+  summary.textContent=data.actions.length+' propuestas · '+data.pending_senders+' remitentes pendientes de verificación. Las propuestas aprobadas siguen sin ejecutarse.';
+  rows.replaceChildren();
+  if(!data.actions.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.textContent='No hay propuestas registradas.';tr.append(td);rows.append(tr);return}
+  data.actions.forEach(a=>{
+   const tr=document.createElement('tr');
+   const period=a.indefinite?'Hasta nuevo aviso':([a.date_from,a.date_to].filter(Boolean).join(' a ')||'Sin fecha definida');
+   const values=[new Date(a.received_at).toLocaleString('es-CU'),a.sender_email,a.action_type,a.service_name||a.service_id||'No identificado',period,a.status==='simulated'?'Pendiente de revisión':a.status==='ready'?'Aprobada, no ejecutada':a.status==='rejected'?'Rechazada':a.status];
+   values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+   const review=document.createElement('td');
+   if(a.status==='simulated'){
+    const approve=document.createElement('button');approve.type='button';approve.className='logout';approve.textContent='Aprobar';
+    approve.addEventListener('click',async()=>{approve.disabled=true;try{await api('/api/admin/operational/actions/'+encodeURIComponent(a.id)+'/approve',{method:'POST',body:'{}'});await loadOperational()}catch(e){summary.textContent=e.message;approve.disabled=false}});
+    const reject=document.createElement('button');reject.type='button';reject.className='logout';reject.textContent='Rechazar';reject.style.marginLeft='6px';
+    reject.addEventListener('click',async()=>{reject.disabled=true;try{await api('/api/admin/operational/actions/'+encodeURIComponent(a.id)+'/reject',{method:'POST',body:'{}'});await loadOperational()}catch(e){summary.textContent=e.message;reject.disabled=false}});
+    review.append(approve,reject);
+   }else{review.textContent='Sin acción disponible'}
+   tr.append(review);rows.append(tr);
+  });
+ }catch(error){summary.textContent='No se pudo consultar el módulo operativo: '+error.message;rows.replaceChildren()}
+}
+async function openDashboard(){show('dashboard');$('adminName').textContent='HPJRM';try{const [overview,catalog]=await Promise.all([api('/api/admin/overview'),api('/api/admin/catalog')]);$('statAppointments').textContent=overview.appointments.total??0;$('statArchive').textContent=overview.archive.total??0;$('statSupport').textContent=overview.support.pending??0;$('statServices').textContent=(overview.services.active??0)+' / '+(overview.services.total??0);$('catalogMessage').textContent='Catálogo recuperado correctamente. '+catalog.services.length+' servicios registrados.';$('catalogRows').replaceChildren();const names={consulta:'Consulta médica',examen:'Examen',archivo:'Archivo',soporte:'Soporte'};catalog.services.forEach(s=>{const tr=document.createElement('tr');[s.name,names[s.category]||s.category].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const status=document.createElement('td');status.textContent=s.active?'Publicado':'No publicado';tr.append(status);const time=document.createElement('td');time.textContent=s.reference_time||'No definida';tr.append(time);$('catalogRows').append(tr)})}catch(error){if(/sesión|caducado/i.test(error.message)){token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel');message('loginMessage',error.message);return}$('catalogMessage').textContent=error.message}await loadOperational()}
 $('loginForm').addEventListener('submit',async event=>{event.preventDefault();$('loginButton').disabled=true;$('loginMessage').className='message';try{const data=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});token=data.token;sessionStorage.setItem('hpjrm_admin_token',token);$('password').value='';if(data.must_change_password)show('passwordPanel');else await openDashboard()}catch(error){message('loginMessage',error.message)}finally{$('loginButton').disabled=false}});
 $('passwordForm').addEventListener('submit',async event=>{event.preventDefault();if($('newPassword').value!==$('confirmPassword').value){message('passwordMessage','Las contraseñas nuevas no coinciden.');return}$('changeButton').disabled=true;try{const data=await api('/api/admin/change-password',{method:'POST',body:JSON.stringify({current_password:$('currentPassword').value,new_password:$('newPassword').value})});message('passwordMessage',data.message,true);$('passwordForm').reset();await openDashboard()}catch(error){message('passwordMessage',error.message)}finally{$('changeButton').disabled=false}});
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin/logout',{method:'POST',body:'{}'})}catch{}token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel')});
