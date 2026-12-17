@@ -2,6 +2,99 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
 
+const normalize = (value) => String(value || "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+const MONTHS = {
+  enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+  julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10,
+  noviembre: 11, diciembre: 12
+};
+
+function isoDate(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+function parseDatePhrase(text, referenceDate) {
+  const iso = text.match(/\b(20\d{2})-(0[1-9]|1[0-2])-([0-2]\d|3[01])\b/);
+  if (iso) return isoDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const named = text.match(/\b([0-3]?\d)\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+(20\d{2}))?\b/);
+  if (named) {
+    const month = MONTHS[named[2]];
+    let year = named[3] ? Number(named[3]) : Number(referenceDate.slice(0, 4));
+    const candidate = isoDate(year, month, Number(named[1]));
+    if (!candidate) return null;
+    if (!named[3] && candidate < referenceDate) year += 1;
+    return isoDate(year, month, Number(named[1]));
+  }
+  return null;
+}
+
+function detectIntent(text) {
+  const t = normalize(text);
+  if (/\b(suspender|suspension|cerrar|cierre|cancelar la agenda|no asignar|no dar turnos|interrumpir)\b/.test(t)) return "close_service";
+  if (/\b(reabrir|reactivar|restablecer|reanudar|abrir nuevamente|retomar)\b/.test(t)) return "reopen_service";
+  if (/\b(capacidad|cupo|plazas|turnos disponibles|aumentar|reducir)\b/.test(t) && /\b(capacidad|cupo|plazas|turnos)\b/.test(t)) return "set_capacity";
+  if (/\b(vacaciones|ausencia|salio|salió|licencia|fuera de servicio|no estara|no estará)\b/.test(t)) return "specialist_absence";
+  return null;
+}
+
+function detectService(text, services) {
+  const normalized = normalize(text);
+  const matches = services.map(service => ({
+    id: service.id,
+    name: service.name,
+    terms: [service.name, service.id.replace(/-/g, " ")]
+  })).map(service => ({
+    ...service,
+    score: service.terms.reduce((best, term) => {
+      const n = normalize(term);
+      return n && (normalized.includes(n) || n.includes(normalized)) ? Math.max(best, n.length) : best;
+    }, 0)
+  })).filter(x => x.score > 2).sort((a, b) => b.score - a.score);
+  if (!matches.length) return null;
+  if (matches.length > 1 && matches[0].score === matches[1].score && matches[0].id !== matches[1].id) return null;
+  return { id: matches[0].id, name: matches[0].name };
+}
+
+export function interpretOperationalInstruction({ subject = "", body = "", services = [], receivedAt }) {
+  const text = (subject + "\n" + body).slice(0, 14000);
+  const referenceDate = (receivedAt || new Date().toISOString()).slice(0, 10);
+  const intent = detectIntent(text);
+  const service = detectService(text, services);
+  const normalized = normalize(text);
+  const indefinite = /\b(hasta nuevo aviso|hasta nueva orden|sin fecha de reapertura|indefinidamente)\b/.test(normalized);
+  const fromDate = parseDatePhrase(text, referenceDate);
+  const toDate = parseDatePhrase(text.slice(Math.max(0, text.toLowerCase().indexOf("hasta"))), referenceDate);
+  const hasDateLanguage = /\b(desde|a partir del|hasta|entre|del)\b/.test(normalized);
+  const dateFrom = fromDate || (intent === "close_service" || intent === "specialist_absence" ? referenceDate : null);
+  const dateTo = indefinite ? null : toDate;
+  const needs = [];
+  if (!intent) needs.push("No se pudo identificar una operación inequívoca.");
+  if (!service) needs.push("No se pudo identificar un único servicio.");
+  if (intent === "close_service" && !indefinite && !dateTo) needs.push("Indique la fecha final o escriba «hasta nuevo aviso».");
+  if (intent === "specialist_absence" && !dateTo) needs.push("Indique hasta qué fecha dura la ausencia.");
+  if (intent === "reopen_service" && !fromDate) needs.push("Indique desde qué fecha debe reabrirse el servicio.");
+  if (intent === "set_capacity" && !/\b\d+\b/.test(normalized)) needs.push("Indique la nueva capacidad numérica.");
+  const confidence = needs.length === 0 ? 95 : Math.max(15, 70 - needs.length * 18);
+  return {
+    intent,
+    service_id: service?.id || null,
+    service_name: service?.name || null,
+    date_from: dateFrom,
+    date_to: dateTo,
+    indefinite,
+    capacity: intent === "set_capacity" ? Number(normalized.match(/\b\d+\b/)?.[0] || 0) || null : null,
+    confidence,
+    status: needs.length ? "needs_clarification" : "simulated",
+    clarification: needs,
+    safety_note: "Interpretación preliminar. No modifica agendas ni turnos."
+  };
+}
+
 function constantTimeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
@@ -14,6 +107,8 @@ function extractAddress(value) {
   return (match?.[1] || match?.[2] || "").trim().toLowerCase();
 }
 
+// La cabecera de autenticación es solo una señal. La autorización de remitentes
+// permanece desactivada hasta completar la verificación independiente de identidad.
 function authenticatedByGoogle(value) {
   const header = String(value || "");
   if (!/^Authentication-Results:\s*mx\.google\.com;/i.test(header)) return false;
@@ -42,10 +137,7 @@ export async function ingestOperationalMessage(request, env) {
     return json({ error: "Invalid message fields." }, 400);
   }
 
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sender + "\n" + subject + "\n" + instruction));
-  const messageHash = [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, "0")).join("");
   const authPassed = authenticatedByGoogle(body.authentication_results);
-  const authStatus = authPassed ? "verified" : "rejected";
   const authorized = authPassed ? await env.DB.prepare(`
     SELECT role, service_scope_json, permissions_json
     FROM operational_authorized_senders
@@ -53,25 +145,41 @@ export async function ingestOperationalMessage(request, env) {
       AND verification_status = 'verified' AND revoked_at IS NULL
   `).bind(sender).first() : null;
 
-  const status = !authPassed ? "unauthorized" : (authorized ? "received" : "unauthorized");
-  const result = await env.DB.prepare(`
-    INSERT OR IGNORE INTO operational_inbox_messages
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sender + "\n" + subject + "\n" + instruction));
+  const messageHash = [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, "0")).join("");
+  const existing = await env.DB.prepare("SELECT message_id FROM operational_inbox_messages WHERE message_id=?").bind(messageId).first();
+  if (existing) return json({ accepted: true, duplicate: true, status: "duplicate" }, 202);
+
+  let interpretation = null;
+  let status = "unauthorized";
+  let errorCode = !authPassed ? "EMAIL_AUTHENTICATION_FAILED" : "SENDER_NOT_AUTHORIZED";
+  if (authorized) {
+    const services = await env.DB.prepare("SELECT id, name FROM service_catalog WHERE active=1").all();
+    interpretation = interpretOperationalInstruction({
+      subject, body: instruction, services: services.results || [], receivedAt
+    });
+    status = interpretation.status;
+    errorCode = null;
+  }
+
+  await env.DB.prepare(`
+    INSERT INTO operational_inbox_messages
       (message_id, thread_id, sender_email, sender_authentication, received_at,
-       message_hash, processing_status, error_code)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       message_hash, processing_status, intent, service_id, date_from, date_to,
+       confidence, interpretation_json, error_code, processed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
   `).bind(
-    messageId, String(body.thread_id || "").slice(0, 200), sender, authStatus,
-    receivedAt, messageHash, status,
-    !authPassed ? "EMAIL_AUTHENTICATION_FAILED" : (!authorized ? "SENDER_NOT_AUTHORIZED" : null)
+    messageId, String(body.thread_id || "").slice(0, 200), sender,
+    authPassed ? "verified" : "rejected", receivedAt, messageHash, status,
+    interpretation?.intent || null, interpretation?.service_id || null,
+    interpretation?.date_from || null, interpretation?.date_to || null,
+    interpretation?.confidence ?? null,
+    interpretation ? JSON.stringify(interpretation) : null, errorCode
   ).run();
 
-  // La primera entrega solo registra la recepción. El cuerpo no se conserva en D1
-  // ni se ejecuta ninguna modificación de agenda en esta fase.
   return json({
-    accepted: true,
-    duplicate: result.meta?.changes === 0,
-    status,
+    accepted: true, duplicate: false, status,
     sender_authorized: Boolean(authorized),
-    authentication_passed: authPassed
+    interpretation
   }, 202);
 }
