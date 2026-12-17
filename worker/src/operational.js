@@ -139,7 +139,7 @@ export async function ingestOperationalMessage(request, env) {
     return json({ error: "Invalid message fields." }, 400);
   }
 
-  const authPassed = authenticatedByGoogle(body.authentication_results);
+  const authPassed = authenticatedByGoogle(body.authentication_results, sender);
   const authorized = authPassed ? await env.DB.prepare(`
     SELECT role, service_scope_json, permissions_json
     FROM operational_authorized_senders
