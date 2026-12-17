@@ -178,3 +178,57 @@ La primera versión debe ser de simulación y lectura de agenda. No debe modific
 - Política de conservación de auditoría.
 - Proveedor de IA y ubicación/procesamiento de los mensajes.
 - Procedimiento para comunicar cierres urgentes y reaperturas.
+
+## Modelo de administración central y registro de autorizados
+
+La administración de remitentes autorizados estará bajo control del administrador principal del sistema:
+
+- Buzón institucional receptor y emisor: `hpjrmenlinea@gmail.com`.
+- Administrador principal designado: Rodney Jáuregui Alonso.
+- Correo principal del administrador: `rodneyjauregui@gmail.com`.
+- Cuenta piloto inicial: `rodneyjauregui@gmail.com`.
+
+El administrador principal será quien registre, modifique, suspenda o revoque las direcciones autorizadas. El registro incluirá, como mínimo, dirección de correo, nombre del responsable, cargo, servicio o ámbito, permisos concretos, fecha de alta, estado y fecha de revocación cuando corresponda.
+
+La dirección principal del administrador no concede automáticamente permisos ilimitados a los demás remitentes. Cada persona tendrá permisos explícitos y limitados a su ámbito. El administrador principal podrá supervisar el conjunto de servicios y autorizar cambios que requieran escalamiento.
+
+La incorporación de una dirección debe incluir una verificación de control del buzón, por ejemplo un desafío de confirmación enviado a esa dirección y validado antes de activar permisos. La mera inclusión manual de una dirección no debe bastar para considerar autenticado a su titular.
+
+En cada correo entrante se comprobará la dirección real del remitente y las señales de autenticación disponibles del mensaje. No se confiará exclusivamente en el nombre visible, la firma, el campo Reply-To ni en un texto que afirme una identidad. Los mensajes con autenticación insuficiente, remitente suplantado, reenvío ambiguo o discrepancias se pondrán en revisión y no producirán cambios automáticos.
+
+## Puesto de Mando: resumen diario de actividad
+
+El sistema generará y enviará al administrador principal un resumen diario de actividad operativa. Destinatario inicial: `rodneyjauregui@gmail.com`. El resumen se enviará desde el buzón institucional `hpjrmenlinea@gmail.com`, una vez configurado y probado el servicio de notificaciones.
+
+El informe incluirá:
+- cantidad de correos recibidos de remitentes autorizados y no autorizados;
+- remitente, servicio y fecha/hora de cada instrucción modificativa;
+- interpretación resumida del mensaje original;
+- cambio propuesto y alcance temporal;
+- resultado: ejecutado en modo autorizado, simulado, pendiente de aprobación, aclaración solicitada, rechazado o fallido;
+- cambios efectivamente confirmados por el servidor;
+- solicitudes que podrían afectar turnos ya concedidos;
+- instrucciones duplicadas, ambiguas o con problemas de autenticación;
+- incidencias técnicas y operaciones que requieren intervención del administrador.
+
+El resumen diferenciará claramente entre una instrucción recibida, una interpretación de IA, una propuesta y una modificación realmente aplicada. Nunca presentará como ejecutado un cambio que el servidor no haya confirmado.
+
+El informe diario será un resumen de gestión, no un volcado de correos. Se minimizará la información personal y no incluirá datos identificables de pacientes. Las incidencias críticas o solicitudes de aprobación no esperarán al resumen diario: generarán una notificación inmediata al administrador.
+
+Zona horaria: `America/Havana`. La hora exacta de envío se configurará al implementar y probar la automatización. El resumen diario deberá generarse incluso si no hubo instrucciones, indicando que no se registraron cambios en el período.
+
+## Gestión de autorizaciones desde el administrador principal
+
+En la primera etapa, el administrador principal podrá mantener el registro mediante un procedimiento administrativo controlado y auditado. En una etapa posterior se podrá habilitar una instrucción de alta o revocación por correo, pero nunca se permitirá que un remitente ordinario se otorgue permisos a sí mismo ni que amplíe su propio ámbito.
+
+Las altas, bajas y cambios de permisos serán operaciones de alto riesgo: exigirán autenticación reforzada, confirmación explícita y registro de auditoría. Un correo ordinario no podrá cambiar la lista de autorizados por sí solo.
+
+## Parámetros iniciales acordados
+
+- Administrador principal: Rodney Jáuregui Alonso.
+- Correo principal de administración y cuenta piloto: `rodneyjauregui@gmail.com`.
+- Buzón central del sistema: `hpjrmenlinea@gmail.com`.
+- Gestión del registro de remitentes: exclusiva del administrador principal.
+- Resumen diario de correos modificativos: destinatario `rodneyjauregui@gmail.com`.
+- Resumen inmediato: para incidencias críticas, ambigüedades que bloqueen una acción o cambios que requieran aprobación.
+- Primer despliegue: modo simulación, sin mutaciones reales en agendas.
