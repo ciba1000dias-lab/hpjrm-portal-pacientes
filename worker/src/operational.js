@@ -67,8 +67,10 @@ export function interpretOperationalInstruction({ subject = "", body = "", servi
   const service = detectService(text, services);
   const normalized = normalize(text);
   const indefinite = /\b(hasta nuevo aviso|hasta nueva orden|sin fecha de reapertura|indefinidamente)\b/.test(normalized);
-  const fromDate = parseDatePhrase(text, referenceDate);
-  const toDate = parseDatePhrase(text.slice(Math.max(0, text.toLowerCase().indexOf("hasta"))), referenceDate);
+  const fromMatch = text.match(/\\b(?:desde|a partir del|del)\\b([\\s\\S]{0,100})/i);
+  const toMatch = text.match(/\\bhasta\\b([\\s\\S]{0,100})/i);
+  const fromDate = fromMatch ? parseDatePhrase(fromMatch[1], referenceDate) : null;
+  const toDate = toMatch ? parseDatePhrase(toMatch[1], referenceDate) : null;
   const hasDateLanguage = /\b(desde|a partir del|hasta|entre|del)\b/.test(normalized);
   const dateFrom = fromDate || (intent === "close_service" || intent === "specialist_absence" ? referenceDate : null);
   const dateTo = indefinite ? null : toDate;
