@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: HPJRM Family Services API
+  version: 1.0.0
+  description: >
+    Public, read-only contract for virtual assistants to discover active services
+    and consult published availability. Transactional operations are intentionally
+    excluded from this initial contract until delegated authorization is implemented.
+servers:
+  - url: https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev
+    description: Current development Worker. Not a production guarantee.
+paths:
+  /api/health:
+    get:
+      operationId: getPortalHealth
+      summary: Read portal status and booking availability switch
+      responses:
+        '200':
+          description: Current service status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  mode:
+                    type: string
+                  booking_enabled:
+                    type: boolean
+                required: [status, mode, booking_enabled]
+  /api/services:
+    get:
+      operationId: listActiveServices
+      summary: List active public services
+      description: Returns only active services and public instructions. Contains no patient information.
+      responses:
+        '200':
+          description: Active service catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    category:
+                      type: string
+                      enum: [consulta, examen, archivo, soporte]
+                    reference_time:
+                      type: [string, 'null']
+                    schedule_mode:
+                      type: string
+                      enum: [date_only, fixed_slots]
+                    public_description:
+                      type: [string, 'null']
+                    family_instructions:
+                      type: [string, 'null']
+                    preparation_status:
+                      type: string
+                  required:
+                    - id
+                    - name
+                    - category
+                    - schedule_mode
+                    - preparation_status
+  /api/calendar:
+    get:
+      operationId: checkServiceAvailability
+      summary: Check published dates and available slots for a service
+      description: >
+        The service identifier and date range are validated by the Worker.
+        Maximum requested window is 184 days. Availability is informational
+        until a subsequent booking operation is accepted by the server.
+      parameters:
+        - name: service
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z0-9-]{2,40}$'
+        - name: from
+          in: query
+          required: false
+          description: Start date in ISO 8601 calendar format. Defaults to today in America/Havana.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: End date in ISO 8601 calendar format. Defaults to approximately six months.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Availability by date
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service_id:
+                    type: string
+                  dates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        status:
+                          type: string
+                          enum: [unavailable, available, full]
+                        remaining:
+                          type: integer
+                          minimum: 0
+                        slots:
+                          type: array
+                          items:
+                            type: string
+                            pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                        reference_time:
+                          type: string
+                        schedule_mode:
+                          type: string
+                required: [service_id, dates]
+        '400':
+          description: Invalid service or date range
+        '503':
+          description: Database unavailable
+components: {}
