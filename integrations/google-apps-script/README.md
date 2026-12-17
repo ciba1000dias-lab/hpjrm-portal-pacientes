@@ -32,3 +32,27 @@ El manifiesto configura acceso anónimo porque el Worker no inicia sesión en Go
 - `HPJRM_EXPECTED_SENDER` debe ser `hpjrmenlinea@gmail.com`.
 - El primer envío debe ser una prueba controlada a una dirección propia.
 - No activar reservas públicas ni enviar datos reales hasta verificar la autorización, remitente, recepción, reintentos y protección de datos.
+
+## Receptor autónomo de instrucciones operativas (fase inicial)
+
+El archivo `OperationalInbox.gs` incorpora un lector programado de Gmail. Después de la autorización inicial, Apps Script consulta la bandeja de entrada cada cinco minutos sin requerir un teléfono u ordenador encendido.
+
+### Activación única pendiente de la cuenta institucional
+
+1. Publicar la versión que contiene `GmailRelay.gs` y `OperationalInbox.gs` desde el flujo **Deploy Gmail relay**.
+2. En las propiedades del proyecto Apps Script, configurar:
+   - `HPJRM_OPERATIONAL_API_URL`: URL del Worker terminada en `/api/operational/inbox`.
+   - `HPJRM_OPERATIONAL_SECRET`: secreto aleatorio independiente, idéntico al secreto `OPERATIONAL_INGEST_SECRET` configurado en Cloudflare.
+3. Ejecutar manualmente `setupOperationalInbox()` una sola vez desde Apps Script, con la cuenta `hpjrmenlinea@gmail.com`, y conceder los permisos de Gmail de solo lectura y conexión externa.
+4. Comprobar en Activadores que existe `pollOperationalInbox` cada cinco minutos.
+
+La función registra como punto de inicio el momento de instalación; no procesa mensajes anteriores. Consulta la bandeja de entrada con paginación, no marca los correos como leídos ni busca en Spam o Papelera. La idempotencia del Worker evita registrar dos veces el mismo ID de mensaje.
+
+### Alcance y seguridad de esta fase
+
+- El Worker valida el secreto del puente, exige una cabecera superior `Authentication-Results` de Google y comprueba SPF, DKIM y DMARC con alineación exacta entre `header.from` y el dominio del remitente. Esta comprobación es una barrera técnica adicional, no sustituye la verificación independiente de titularidad de la cuenta.
+- La cuenta maestra `rodneyjauregui@gmail.com` queda declarada en la migración `0014_operational_master_sender.sql`.
+- El registro es idempotente por ID de mensaje.
+- El cuerpo del correo se procesa en memoria; D1 conserva hash, metadatos e interpretación estructurada, no el texto completo. Las instrucciones reconocidas generan propuestas en estado `simulated` y eventos de auditoría. No modifican agendas, no reprograman ni notifican pacientes.
+- La migración `0013` y `0014` debe aplicarse a D1 antes de que el receptor pueda aceptar mensajes.
+- El receptor no se considera operativo hasta completar autorización OAuth, configuración de secretos, migraciones y una prueba controlada.
