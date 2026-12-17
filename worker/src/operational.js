@@ -164,8 +164,20 @@ export async function ingestOperationalMessage(request, env) {
     interpretation = interpretOperationalInstruction({
       subject, body: instruction, services: services.results || [], receivedAt
     });
-    status = interpretation.status;
-    errorCode = null;
+    let permissions = [];
+    let serviceScope = [];
+    try { permissions = JSON.parse(authorized.permissions_json || "[]"); } catch {}
+    try { serviceScope = JSON.parse(authorized.service_scope_json || "[]"); } catch {}
+    const permissionGranted = Array.isArray(permissions) && permissions.includes(interpretation.intent);
+    const scopeGranted = authorized.role === "master" ||
+      (Array.isArray(serviceScope) && serviceScope.includes(interpretation.service_id));
+    if (!permissionGranted || !scopeGranted) {
+      status = "unauthorized";
+      errorCode = "SENDER_PERMISSION_DENIED";
+    } else {
+      status = interpretation.status;
+      errorCode = null;
+    }
   }
 
   await env.DB.prepare(`
@@ -184,7 +196,7 @@ export async function ingestOperationalMessage(request, env) {
   ).run();
 
   let actionRecorded = false;
-  if (authorized && interpretation?.status === "simulated" && interpretation.intent && interpretation.service_id) {
+  if (authorized && status === "simulated" && interpretation?.status === "simulated" && interpretation.intent && interpretation.service_id) {
     const actionId = crypto.randomUUID();
     const idempotencyKey = [...new Uint8Array(await crypto.subtle.digest(
       "SHA-256", new TextEncoder().encode(messageId + ":" + interpretation.intent)
