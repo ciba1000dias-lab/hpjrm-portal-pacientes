@@ -91,7 +91,7 @@ h2{font-size:27px;letter-spacing:-.6px;margin:9px 0 8px;color:#153d59}
 <div class="section-head"><h3>Puesto de Mando · Instrucciones por correo</h3><span class="status">Solo revisión</span></div>
 <p class="muted">Propuestas recibidas por el buzón institucional. Aprobar aquí no ejecuta cambios de agenda ni modifica turnos.</p>
 <div id="operationalSummary" class="muted">Cargando propuestas operativas…</div>
-<div class="table-wrap"><table><thead><tr><th>Recibido</th><th>Remitente</th><th>Operación</th><th>Servicio</th><th>Período</th><th>Estado</th><th>Revisión</th></tr></thead><tbody id="operationalRows"></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Recibido</th><th>Remitente</th><th>Operación</th><th>Servicio</th><th>Período</th><th>Estado</th><th>Revisión</th></tr></thead><tbody id="operationalRows"></tbody></table></div><div id="operationalPreview" class="muted" style="margin-top:16px"></div>
 </div>
 <div class="section"><div class="section-head"><h3>Catálogo institucional</h3><span class="muted">Datos actuales de la base institucional</span></div><div id="catalogMessage" class="muted">Cargando catálogo…</div><div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Área</th><th>Estado</th><th>Hora de referencia</th></tr></thead><tbody id="catalogRows"></tbody></table></div></div>
 </section>
@@ -123,10 +123,25 @@ async function loadOperational(){
     const reject=document.createElement('button');reject.type='button';reject.className='logout';reject.textContent='Rechazar';reject.style.marginLeft='6px';
     reject.addEventListener('click',async()=>{reject.disabled=true;try{await api('/api/admin/operational/actions/'+encodeURIComponent(a.id)+'/reject',{method:'POST',body:'{}'});await loadOperational()}catch(e){summary.textContent=e.message;reject.disabled=false}});
     review.append(approve,reject);
-   }else{review.textContent='Sin acción disponible'}
+   }else if(a.status==='ready' && a.action_type==='specialist_absence' && !a.indefinite){const preview=document.createElement('button');preview.type='button';preview.className='logout';preview.textContent='Simular reprogramación';preview.addEventListener('click',async()=>{preview.disabled=true;try{await showReschedulePreview(a.id)}catch(e){summary.textContent=e.message}finally{preview.disabled=false}});review.append(preview)}else{review.textContent='Sin acción disponible'}
    tr.append(review);rows.append(tr);
   });
  }catch(error){summary.textContent='No se pudo consultar el módulo operativo: '+error.message;rows.replaceChildren()}
+}
+async function showReschedulePreview(actionId){
+ const box=$('operationalPreview');box.textContent='Calculando propuesta de reprogramación…';
+ const data=await api('/api/admin/operational/actions/'+encodeURIComponent(actionId)+'/reschedule-preview');
+ box.replaceChildren();
+ const heading=document.createElement('h4');heading.textContent='Simulación de reprogramación · '+data.service;box.append(heading);
+ const summary=document.createElement('p');summary.textContent='Ausencia: '+data.absence.from+' a '+data.absence.to+'. Turnos afectados: '+data.affected_count+'. Reubicables: '+data.assigned_count+'. Sin capacidad dentro del horizonte: '+data.unresolved_count+'. Reserva para demanda habitual: '+data.policy.ordinary_demand_reserve_percent+' %.';box.append(summary);
+ const note=document.createElement('p');note.textContent=data.message+' No se actualizó la base de datos.';box.append(note);
+ const table=document.createElement('table');const head=document.createElement('thead');const hr=document.createElement('tr');
+ ['Turno','Fecha original','Fecha propuesta','Hora propuesta'].forEach(label=>{const th=document.createElement('th');th.textContent=label;hr.append(th)});head.append(hr);table.append(head);
+ const body=document.createElement('tbody');
+ data.assignments.forEach(item=>{const tr=document.createElement('tr');[item.appointment_ref,item.previous_date,item.new_date,item.new_time].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td)});body.append(tr)});
+ data.unresolved.forEach(item=>{const tr=document.createElement('tr');[item.appointment_ref,item.previous_date,'Sin disponibilidad',item.reason].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td)});body.append(tr)});
+ table.append(body);box.append(table);
+ const daily=document.createElement('p');daily.textContent='Distribución diaria: '+data.daily_load.map(day=>day.date+': '+day.rescheduled+'/'+day.capacity+' plazas, '+day.available_for_regular_demand_after_plan+' libres para demanda habitual').join(' · ');box.append(daily);
 }
 async function openDashboard(){show('dashboard');$('adminName').textContent='HPJRM';try{const [overview,catalog]=await Promise.all([api('/api/admin/overview'),api('/api/admin/catalog')]);$('statAppointments').textContent=overview.appointments.total??0;$('statArchive').textContent=overview.archive.total??0;$('statSupport').textContent=overview.support.pending??0;$('statServices').textContent=(overview.services.active??0)+' / '+(overview.services.total??0);$('catalogMessage').textContent='Catálogo recuperado correctamente. '+catalog.services.length+' servicios registrados.';$('catalogRows').replaceChildren();const names={consulta:'Consulta médica',examen:'Examen',archivo:'Archivo',soporte:'Soporte'};catalog.services.forEach(s=>{const tr=document.createElement('tr');[s.name,names[s.category]||s.category].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const status=document.createElement('td');status.textContent=s.active?'Publicado':'No publicado';tr.append(status);const time=document.createElement('td');time.textContent=s.reference_time||'No definida';tr.append(time);$('catalogRows').append(tr)})}catch(error){if(/sesión|caducado/i.test(error.message)){token='';sessionStorage.removeItem('hpjrm_admin_token');show('loginPanel');message('loginMessage',error.message);return}$('catalogMessage').textContent=error.message}await loadOperational()}
 $('loginForm').addEventListener('submit',async event=>{event.preventDefault();$('loginButton').disabled=true;$('loginMessage').className='message';try{const data=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});token=data.token;sessionStorage.setItem('hpjrm_admin_token',token);$('password').value='';if(data.must_change_password)show('passwordPanel');else await openDashboard()}catch(error){message('loginMessage',error.message)}finally{$('loginButton').disabled=false}});
