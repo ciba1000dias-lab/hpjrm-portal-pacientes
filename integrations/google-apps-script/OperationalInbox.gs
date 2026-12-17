@@ -23,6 +23,7 @@ function pollOperationalInbox() {
   const startMs = Number(props.getProperty("HPJRM_OPERATIONAL_START_MS") || 0);
   if (!api || !secret || !startMs) throw new Error("El receptor no está inicializado.");
 
+  const executionStartMs = Date.now();
   const query = "in:inbox to:hpjrmenlinea@gmail.com after:" + Math.floor(startMs / 1000);
   let submitted = 0;
   let scanned = 0;
@@ -55,7 +56,7 @@ function pollOperationalInbox() {
         else console.warn("HPJRM operational inbox rejected message; HTTP " + status);
       }
     }
-    if (threads.length < 100 || Date.now() - startMs > 4 * 60 * 1000) break;
+    if (threads.length < 100 || Date.now() - executionStartMs > 4 * 60 * 1000) break;
   }
   return { submitted: submitted, scanned_threads: scanned };
 }
