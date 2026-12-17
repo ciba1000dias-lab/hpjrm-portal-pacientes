@@ -1,5 +1,6 @@
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
+import { ingestOperationalMessage } from "./operational.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -317,6 +318,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
+      if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
       if (url.pathname === "/api/admin/login" && request.method === "POST") return cors(await adminLogin(request, env));
       if (url.pathname === "/api/admin/me" && request.method === "GET") return cors(await adminMe(request, env));
       if (url.pathname === "/api/admin/logout" && request.method === "POST") return cors(await adminLogout(request, env));
