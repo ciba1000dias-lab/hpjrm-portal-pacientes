@@ -1,10 +1,10 @@
--- Cuenta maestra autorizada para el piloto de gestión operativa.
--- La identidad técnica del mensaje se vuelve a comprobar en cada recepción
--- mediante SPF, DKIM y DMARC validados por mx.google.com.
+-- La cuenta maestra queda preinscrita, pero NO activada.
+-- La verificación de titularidad se completará mediante un procedimiento
+-- independiente antes de conceder autoridad operativa.
 INSERT OR IGNORE INTO operational_authorized_senders
   (sender_email, display_name, role, service_scope_json, permissions_json,
    verification_status, verified_at, active)
 VALUES
   ('rodneyjauregui@gmail.com', 'Administrador principal HPJRM', 'master',
    '[]', '["read","close_service","reopen_service","set_capacity","specialist_absence","reschedule_appointments","national_calendar_update"]',
-   'verified', CURRENT_TIMESTAMP, 1);
+   'pending', NULL, 0);
