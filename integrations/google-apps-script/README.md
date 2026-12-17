@@ -32,3 +32,28 @@ El manifiesto configura acceso anónimo porque el Worker no inicia sesión en Go
 - `HPJRM_EXPECTED_SENDER` debe ser `hpjrmenlinea@gmail.com`.
 - El primer envío debe ser una prueba controlada a una dirección propia.
 - No activar reservas públicas ni enviar datos reales hasta verificar la autorización, remitente, recepción, reintentos y protección de datos.
+
+## Receptor autónomo de instrucciones operativas (fase inicial)
+
+El archivo `OperationalInbox.gs` incorpora un lector programado de Gmail. Después de la autorización inicial, Apps Script consulta la bandeja de entrada cada cinco minutos sin requerir un teléfono u ordenador encendido.
+
+### Activación única pendiente de la cuenta institucional
+
+1. Publicar la versión que contiene `GmailRelay.gs` y `OperationalInbox.gs` desde el flujo **Deploy Gmail relay**.
+2. En las propiedades del proyecto Apps Script, configurar:
+   - `HPJRM_OPERATIONAL_API_URL`: URL del Worker terminada en `/api/operational/inbox`.
+   - `HPJRM_OPERATIONAL_SECRET`: secreto aleatorio independiente, idéntico al secreto `OPERATIONAL_INGEST_SECRET` configurado en Cloudflare.
+3. Ejecutar manualmente `setupOperationalInbox()` una sola vez desde Apps Script, con la cuenta `hpjrmenlinea@gmail.com`, y conceder los permisos de Gmail de solo lectura y conexión externa.
+4. Comprobar en Activadores que existe `pollOperationalInbox` cada cinco minutos.
+
+La función registra como punto de inicio el momento de instalación; no procesa mensajes anteriores. No marca los correos como leídos ni busca en Spam o Papelera.
+
+### Alcance y seguridad de esta fase
+
+- El Worker verifica el secreto del puente, los resultados SPF/DKIM/DMARC de los encabezados de autenticación de Google y la autorización del remitente.
+- La cuenta maestra `rodneyjauregui@gmail.com` queda declarada en la migración `0014_operational_master_sender.sql`.
+- El registro es idempotente por ID de mensaje.
+- El cuerpo del correo se procesa en memoria y no se conserva en D1. Esta fase solo registra recepción/autorización; no interpreta instrucciones, no modifica agendas y no notifica pacientes.
+- La migración `0013` y `0014` debe aplicarse a D1 antes de que el receptor pueda aceptar mensajes.
+- El receptor no se considera operativo hasta completar autorización OAuth, configuración de secretos, migraciones y una prueba controlada.
+
