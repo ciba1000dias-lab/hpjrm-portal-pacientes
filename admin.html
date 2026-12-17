@@ -123,7 +123,7 @@ async function loadOperational(){
     const reject=document.createElement('button');reject.type='button';reject.className='logout';reject.textContent='Rechazar';reject.style.marginLeft='6px';
     reject.addEventListener('click',async()=>{reject.disabled=true;try{await api('/api/admin/operational/actions/'+encodeURIComponent(a.id)+'/reject',{method:'POST',body:'{}'});await loadOperational()}catch(e){summary.textContent=e.message;reject.disabled=false}});
     review.append(approve,reject);
-   }else if(a.status==='ready' && ['specialist_absence','close_service'].includes(a.action_type) && !a.indefinite){const preview=document.createElement('button');preview.type='button';preview.className='logout';preview.textContent='Simular reprogramación';preview.addEventListener('click',async()=>{preview.disabled=true;try{await showReschedulePreview(a.id)}catch(e){summary.textContent=e.message}finally{preview.disabled=false}});review.append(preview)}else{review.textContent='Sin acción disponible'}
+   }else if(a.status==='ready' && a.action_type==='specialist_absence' && !a.indefinite){const preview=document.createElement('button');preview.type='button';preview.className='logout';preview.textContent='Simular reprogramación';preview.addEventListener('click',async()=>{preview.disabled=true;try{await showReschedulePreview(a.id)}catch(e){summary.textContent=e.message}finally{preview.disabled=false}});review.append(preview)}else{review.textContent='Sin acción disponible'}
    tr.append(review);rows.append(tr);
   });
  }catch(error){summary.textContent='No se pudo consultar el módulo operativo: '+error.message;rows.replaceChildren()}
