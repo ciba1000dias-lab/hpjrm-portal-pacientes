@@ -179,9 +179,36 @@ export async function ingestOperationalMessage(request, env) {
     interpretation ? JSON.stringify(interpretation) : null, errorCode
   ).run();
 
+  let actionRecorded = false;
+  if (authorized && interpretation?.status === "simulated" && interpretation.intent && interpretation.service_id) {
+    const actionId = crypto.randomUUID();
+    const idempotencyKey = [...new Uint8Array(await crypto.subtle.digest(
+      "SHA-256", new TextEncoder().encode(messageId + ":" + interpretation.intent)
+    ))].map(v => v.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO operational_actions
+        (id, message_id, action_type, service_id, parameters_json, status, idempotency_key, result_summary)
+      VALUES (?, ?, ?, ?, ?, 'simulated', ?, ?)
+    `).bind(
+      actionId, messageId, interpretation.intent, interpretation.service_id,
+      JSON.stringify(interpretation), idempotencyKey,
+      "Propuesta registrada. No se modificó la agenda ni se notificó a pacientes."
+    ).run();
+    await env.DB.prepare(`
+      INSERT INTO operational_audit
+        (id, message_id, action_id, actor_type, actor_ref, event_type, details_json)
+      VALUES (?, ?, ?, 'system', ?, 'interpretation_simulated', ?)
+    `).bind(
+      crypto.randomUUID(), messageId, actionId, sender,
+      JSON.stringify({ confidence: interpretation.confidence, service_id: interpretation.service_id, intent: interpretation.intent })
+    ).run();
+    actionRecorded = true;
+  }
+
   return json({
     accepted: true, duplicate: false, status,
     sender_authorized: Boolean(authorized),
+    action_recorded: actionRecorded,
     interpretation
   }, 202);
 }
