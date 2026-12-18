@@ -94,7 +94,7 @@ export async function operationalAdminReschedulePreview(request, env, actionId) 
   }
 
   const action = await env.DB.prepare(`
-    SELECT a.id, a.action_type, a.service_id, a.parameters_json, a.status,
+    SELECT a.id, a.action_type, a.service_id, a.parameters_json, a.status, a.created_at,
            s.name AS service_name, s.schedule_mode, s.reference_time
     FROM operational_actions a
     JOIN service_catalog s ON s.id = a.service_id
@@ -247,7 +247,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
   );
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString();
+
   const links = [];
   for (const assignment of plan.assignments) {
     const index = Number(assignment.appointment_ref.slice(2)) - 1;
@@ -258,8 +258,12 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
       "HMAC", secretKey, new TextEncoder().encode(idem)
     ));
     const token = [...signature].map(byte => byte.toString(16).padStart(2,"0")).join("");
+    const prior = await env.DB.prepare("SELECT expires_at FROM appointment_reschedule_offers WHERE idempotency_key=?")
+      .bind(idem).first();
+    const expiresAt = prior?.expires_at || new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString();
+    if (Date.parse(expiresAt) <= now.getTime()) throw new Error("OFFER_BATCH_EXPIRED");
     const result = await createRescheduleOffer(env.DB, {
-      id: "offer-" + (await crypto.subtle.digest("SHA-256", new TextEncoder().encode(idem))).slice(0, 0),
+      id: "offer-" + token.slice(0, 32),
       operation_id: actionId,
       appointment_id: appointment.id,
       token,
@@ -269,9 +273,6 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
       proposed_date: assignment.new_date,
       proposed_time: assignment.new_time,
       expires_at: expiresAt
-    }).catch(async error => {
-      if (error?.message !== "OFFER_IDEMPOTENCY_CONFLICT") throw error;
-      throw error;
     });
     const base = (env.PUBLIC_PORTAL_URL || "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes").replace(/\\/$/, "");
     links.push({
