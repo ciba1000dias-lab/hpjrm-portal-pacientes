@@ -110,8 +110,8 @@ export async function operationalAdminReschedulePreview(request, env, actionId) 
   catch { return json({ error: "La propuesta contiene parámetros inválidos." }, 422); }
   const absenceFrom = parameters.date_from;
   const absenceTo = parameters.date_to;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(absenceFrom || "") ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(absenceTo || "") ||
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(absenceFrom || "") ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(absenceTo || "") ||
       absenceTo < absenceFrom || parameters.indefinite) {
     return json({ error: "La ausencia debe tener fechas inicial y final válidas." }, 422);
   }
@@ -167,13 +167,6 @@ export async function operationalAdminReschedulePreview(request, env, actionId) 
     return json({ error: "No se pudo calcular la simulación con los parámetros disponibles." }, 422);
   }
 
-  // Map internal IDs to temporary references only; never return patient identifiers.
-  const affectedRows = affected.results || [];
-  const refByPreviousDate = new Map();
-  for (const row of affectedRows) {
-    const key = row.appointment_date;
-    refByPreviousDate.set(key, (refByPreviousDate.get(key) || 0) + 1);
-  }
   return json({
     ...plan,
     service: action.service_name,
