@@ -1,3 +1,4 @@
+import { confirmSenderChallenge } from "./operational_sender_verification.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
@@ -144,6 +145,14 @@ export async function ingestOperationalMessage(request, env) {
   }
 
   const authPassed = authenticatedByGoogle(body.authentication_results, sender);
+  const verificationMatch = instruction.match(/^VERIFICAR\\s+([A-F0-9]{24})$/i);
+  if (verificationMatch) {
+    if (!authPassed) return json({ accepted: false, status: "email_authentication_failed" }, 202);
+    const verification = await confirmSenderChallenge(env.DB, {
+      email: sender, code: verificationMatch[1].toUpperCase(), messageId
+    });
+    return json({ accepted: true, verification: verification.status }, 202);
+  }
   const authorized = authPassed ? await env.DB.prepare(`
     SELECT role, service_scope_json, permissions_json
     FROM operational_authorized_senders
