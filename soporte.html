@@ -346,7 +346,7 @@ const $=id=>document.getElementById(id);
 const categoryNames={consulta:'Consultas médicas',examen:'Exámenes complementarios',archivo:'Servicios de Archivo'};
 const viewNames={consultas:'Turnos médicos',examenes:'Exámenes complementarios',archivo:'Servicios de Archivo',soporte:'Soporte y retroalimentación'};
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value??'';return n}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');document.querySelectorAll('.navlink').forEach(b=>b.classList.toggle('selected',b.dataset.view===name||(!b.dataset.view&&name==='home')));$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(name).classList.add('active');$('agenda').classList.remove('visible');document.body.classList.remove('agenda-open');document.querySelectorAll('.navlink').forEach(b=>b.classList.toggle('selected',b.dataset.view===name||(!b.dataset.view&&name==='home')));$('agenda').classList.remove('visible');window.scrollTo({top:0,behavior:'smooth'})}
 
 function cubaToday(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t)?.value;return g('year')+'-'+g('month')+'-'+g('day')}
 function sixMonthRange(){const [y,m,d]=cubaToday().split('-').map(Number);const end=new Date(Date.UTC(y,m-1+6,d-1));return {from:cubaToday(),to:end.toISOString().slice(0,10)}}
@@ -416,7 +416,7 @@ function enhanceSupportList(){
 
 function setupServiceSearch(inputId,listId,statusId){
  const input=$(inputId),root=$(listId),status=$(statusId);if(!input||!root||!status)return;
- const normalize=v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+ const normalize=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const run=()=>{const q=normalize(input.value);let count=0;[...root.children].forEach(card=>{const hay=normalize((card.dataset.search||'')+' '+card.textContent);const show=!q||hay.includes(q);card.hidden=!show;if(show)count++});status.textContent=q?(count?count+' resultado(s).':'No encontramos coincidencias. Pruebe con otro término.'):'Explore los servicios disponibles.'};
  input.addEventListener('input',run);
 }
