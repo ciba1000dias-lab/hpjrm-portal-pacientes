@@ -321,7 +321,7 @@ export default {
     try {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
       if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
-      const familyOfferMatch = url.pathname.match(/^\\/api\\/family\\/reschedule-offers\\/([A-Za-z0-9_-]{32,200})$/);
+      const familyOfferMatch = url.pathname.match(/^\/api\/family\/reschedule-offers\/([A-Za-z0-9_-]{32,200})$/);
       if (familyOfferMatch && ["GET", "POST"].includes(request.method)) {
         return cors(await familyRescheduleOffer(request, env, ctx, familyOfferMatch[1], request.method));
       }
@@ -336,7 +336,7 @@ export default {
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
       const operationalPreviewMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/reschedule-preview$/);
       if (operationalPreviewMatch && request.method === "GET") return cors(await operationalAdminReschedulePreview(request, env, operationalPreviewMatch[1]));
-      const operationalCreateOffersMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/actions\\/([A-Fa-f0-9-]{20,80})\\/create-reschedule-offers$/);
+      const operationalCreateOffersMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/create-reschedule-offers$/);
       if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
         if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
