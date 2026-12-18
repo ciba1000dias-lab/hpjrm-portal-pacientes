@@ -6,6 +6,46 @@ const municipalities=["Bahía Honda","Mariel","Guanajay","Caimito","Bauta","Arte
 const style=document.createElement("style");
 style.textContent=`.family-booking{margin-top:16px;padding:18px;border:1px solid #d9e5ef;border-radius:16px;background:#f8fbfe;color:#183b59}.family-booking h3{margin:0 0 6px;font-size:19px}.family-booking p{line-height:1.5}.family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.family-field{display:flex;flex-direction:column;gap:5px;margin:8px 0;font-size:13px;font-weight:650}.family-field input,.family-field select,.family-field textarea{width:100%;min-height:44px;box-sizing:border-box;border:1px solid #c8d7e4;border-radius:9px;padding:11px;background:#fff;color:#193b58;font:inherit;font-weight:400}.family-field textarea{min-height:76px;resize:vertical}.family-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.family-btn{min-height:44px;border:0;border-radius:10px;padding:11px 15px;background:#1769aa;color:white;font-weight:700;cursor:pointer}.family-btn.secondary{background:#e7eff6;color:#174b76}.family-btn:disabled{opacity:.45;cursor:not-allowed}.family-hint{font-size:12px;color:#5b7083;font-weight:400}.family-error{color:#8f2525;background:#fff1f0;padding:10px;border-radius:9px;margin-top:10px}.family-success{color:#145b42;background:#eaf7f0;padding:14px;border-radius:10px;margin-top:12px;overflow-wrap:anywhere}.family-check{display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:12px;line-height:1.45}.family-check input{width:20px;height:20px;flex:none;margin:0}.family-slot{border:1px solid #c8d7e4;border-radius:12px;padding:12px;background:#fff;margin:10px 0}.family-slot legend{font-size:13px;font-weight:700;padding:0 5px}@media(max-width:640px){.family-grid{grid-template-columns:1fr}.family-booking{padding:14px}}`;
 document.head.append(style);
+
+const modalStyle=document.createElement("style");
+modalStyle.textContent=`
+.family-modal-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(8,28,45,.42);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:familyFadeIn .18s ease-out}
+.family-modal-card{position:relative;width:min(100%,560px);max-height:min(88dvh,760px);overflow:auto;padding:22px;border:1px solid rgba(120,190,225,.72);border-radius:19px;background:rgba(255,255,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.72),0 0 24px rgba(49,151,214,.23),0 22px 70px rgba(5,29,49,.28);animation:familyCardIn .22s ease-out}
+.family-modal-card:before{content:"";position:absolute;inset:-1px;border-radius:20px;padding:1px;background:linear-gradient(135deg,rgba(95,190,239,.9),rgba(255,255,255,.1) 48%,rgba(37,139,191,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.family-modal-card .family-booking{margin:0;padding:0;border:0;background:transparent}
+.family-modal-card .family-booking>h3:first-child{font-size:21px;padding-right:34px;color:#123b5b}
+.family-modal-close{position:absolute;right:15px;top:14px;z-index:2;width:34px;height:34px;border:1px solid #dce7ee;border-radius:50%;background:#fff;color:#31536b;font-size:21px;line-height:1}
+.family-modal-card .family-step[hidden],.family-modal-card [hidden]{display:none!important}
+.family-modal-card .family-step{animation:familyStepIn .18s ease-out}
+.family-modal-card .family-wizard-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.family-modal-card .family-step-label{margin:0 0 13px;color:#668092;font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.family-modal-card .family-actions{margin-top:15px}
+.family-modal-card .family-field{margin:7px 0;font-size:12px}
+.family-modal-card .family-field input,.family-modal-card .family-field select,.family-modal-card .family-field textarea{min-height:42px;padding:9px 10px;font-size:13px}
+.family-modal-card .family-hint{font-size:11px;line-height:1.45}
+.family-modal-card .family-grid{gap:8px 12px}
+.family-modal-card .family-booking>h3:not(:first-child){font-size:15px;margin:12px 0 7px}
+.family-modal-card .family-btn{min-height:41px;padding:9px 14px;font-size:12px}
+@keyframes familyFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes familyCardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes familyStepIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:560px){.family-modal-backdrop{padding:10px}.family-modal-card{width:100%;max-height:92dvh;padding:18px 15px;border-radius:16px}.family-modal-card .family-booking>h3:first-child{font-size:19px}.family-modal-card .family-grid{grid-template-columns:1fr;gap:2px}.family-modal-card .family-field{margin:5px 0}.family-modal-card .family-wizard-nav{position:sticky;bottom:-1px;padding-top:10px;background:rgba(255,255,255,.96)}}
+@media(prefers-reduced-motion:reduce){.family-modal-backdrop,.family-modal-card,.family-modal-card .family-step{animation:none!important}}
+`;
+document.head.append(modalStyle);
+function openModal(panel){
+ const backdrop=el("div","family-modal-backdrop"),card=el("div","family-modal-card");
+ card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Formulario de solicitud");
+ const close=button("×","secondary");close.className="family-modal-close";close.setAttribute("aria-label","Cerrar formulario");
+ const dismiss=()=>{backdrop.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=ev=>{if(ev.key==="Escape")dismiss()};
+ close.addEventListener("click",dismiss);
+ backdrop.addEventListener("click",ev=>{if(ev.target===backdrop)dismiss()});
+ document.addEventListener("keydown",onKey);
+ card.append(close,panel);backdrop.append(card);document.body.append(backdrop);
+ close.focus();
+}
+
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const button=(text,cls="")=>{const b=el("button","family-btn "+cls,text);b.type="button";return b};
 const field=(label,type="text",required=false)=>{const wrap=el("label","family-field");wrap.append(el("span","",label));const input=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")input.type=type;input.required=required;wrap.append(input);return{wrap,input}};
@@ -15,9 +55,10 @@ const key=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomV
 const age=b=>{if(!b)return"Se calculará automáticamente.";const d=new Date(b+"T12:00:00"),n=new Date();if(Number.isNaN(d.getTime())||d>n)return"Fecha no válida.";let y=n.getFullYear()-d.getFullYear(),m=n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;if(m<0){y--;m+=12}return y>0?y+" años y "+m+" meses":m+" meses"};
 function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=false}){
  const isNew=service?.id==="confeccion-hc",panel=el("div","family-booking");
+ panel.classList.add("family-modal-content");
  panel.append(el("h3","",archive?"Solicitud de resumen de historia clínica":isNew?"Confección de historia clínica":"Datos para solicitar el turno"));
  panel.append(el("p","family-hint",archive?"Archivo revisará la solicitud y comprobará la disponibilidad de la historia clínica.":isNew?"Solo para pacientes que nunca han tenido historia clínica en el HPJRM.":"Complete los datos del paciente y de la persona responsable. La confirmación llegará al correo indicado."));
- const form=document.createElement("form"),grid=el("div","family-grid");
+ const form=document.createElement("form"),grid=el("div","family-grid");form.noValidate=true;
  const name=field("Nombre y apellidos del paciente","text",true);name.input.maxLength=160;name.input.autocomplete="name";
  const dob=field("Fecha de nacimiento","date",true);dob.input.max=today();
  const address=field("Dirección particular","text",true);address.input.maxLength=300;address.input.autocomplete="street-address";
@@ -48,8 +89,28 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
  form.append(el("p","family-hint","Los datos personales se transmiten cifrados y no se muestran en la agenda pública. La familia no necesita llevar la historia clínica original."));
  const error=el("div","family-error","");error.hidden=true;form.append(error);
  const submit=button(archive?"Enviar solicitud a Archivo":isNew?"Reservar horario de Archivo":"Confirmar solicitud");submit.type="submit";const actions=el("div","family-actions");actions.append(submit);form.append(actions);
+ const nodes=[...form.children],channelIndex=nodes.findIndex(n=>n.tagName==="H3"&&n.textContent==="Canal de confirmación");
+ const stepOne=el("section","family-step"),stepTwo=el("section","family-step"),stepThree=el("section","family-step");
+ stepOne.append(el("p","family-step-label","Paso 1 de 3 · Datos del paciente"));
+ stepTwo.append(el("p","family-step-label","Paso 2 de 3 · Información de la solicitud"));
+ stepThree.append(el("p","family-step-label","Paso 3 de 3 · Confirmación"));
+ nodes.slice(0,2).forEach(n=>stepOne.append(n));
+ nodes.slice(2,channelIndex).forEach(n=>stepTwo.append(n));
+ nodes.slice(channelIndex).forEach(n=>stepThree.append(n));
+ form.replaceChildren(stepOne,stepTwo,stepThree);
+ const steps=[stepOne,stepTwo,stepThree];let currentStep=0;
+ const nav=el("div","family-wizard-nav"),backStep=button("← Anterior","secondary"),nextStep=button("Continuar →");
+ backStep.addEventListener("click",()=>setStep(currentStep-1));
+ nextStep.addEventListener("click",()=>{const invalid=[...steps[currentStep].querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity());if(invalid){invalid.reportValidity();return}setStep(currentStep+1)});
+ nav.append(backStep,nextStep);form.insertBefore(nav,stepThree);
+ function setStep(index){currentStep=Math.max(0,Math.min(2,index));steps.forEach((s,i)=>s.hidden=i!==currentStep);backStep.hidden=currentStep===0;nextStep.hidden=currentStep===2;nav.hidden=currentStep===2;}
+ setStep(0);
  form.addEventListener("submit",async ev=>{
-  ev.preventDefault();error.hidden=true;if(!form.reportValidity())return;
+  ev.preventDefault();error.hidden=true;
+  steps.forEach(s=>s.hidden=false);
+  const invalid=form.querySelector(":invalid");
+  if(invalid){const owner=invalid.closest(".family-step");setStep(Math.max(0,steps.indexOf(owner)));invalid.reportValidity();return}
+  setStep(2);
   if(referral&&!referral.yes.checked){error.hidden=false;error.textContent="Para solicitar una consulta médica debe contar con remisión al servicio.";return}
   if(isNew&&!noHC.checked){error.hidden=false;error.textContent="Este trámite solo corresponde a pacientes sin historia clínica previa.";return}
   if(slot&&!slot.input.value){error.hidden=false;error.textContent="Seleccione uno de los horarios disponibles.";return}
@@ -77,7 +138,7 @@ function attach(target,service,date,slots=[]){
  if(!target||!service||!date)return;target.querySelector(".family-booking-trigger")?.remove();target.querySelector(".family-booking")?.remove();
  const trigger=button(bookingEnabled?(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno"):"Reservas no disponibles temporalmente","secondary");
  trigger.classList.add("family-booking-trigger");trigger.disabled=!bookingEnabled;
- if(bookingEnabled)trigger.addEventListener("click",()=>{target.querySelector(".family-booking")?.remove();target.append(buildForm({service,date,slots}));trigger.disabled=true});
+ if(bookingEnabled)trigger.addEventListener("click",()=>{openModal(buildForm({service,date,slots}));trigger.disabled=true});
  target.append(trigger);
 }
 function attachArchive(root,services=[],onSelect){
@@ -85,7 +146,7 @@ function attachArchive(root,services=[],onSelect){
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
  if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint",bookingEnabled?"Se ofrecen seis horarios diarios de diez minutos, de lunes a viernes, entre las 10:00 y las 11:00 a. m. Seleccione una fecha para consultar los cupos.":"La agenda de confección de historia clínica no está disponible temporalmente."))}
- if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{secondDetail.querySelector(".family-booking")?.remove();secondDetail.append(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
+ if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{openModal(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
  if(!root||root.dataset.trackingForm==="1")return;root.dataset.trackingForm="1";
