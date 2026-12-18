@@ -44,3 +44,11 @@ test("staging email test requires a separate configured test recipient", async (
   assert.match(route, /to: testRecipient/);
   assert.doesNotMatch(route, /to:\s*["']hpjrmenlinea@gmail\.com["']/);
 });
+
+test("ambiguous delivery outcomes are quarantined instead of automatically retried", () => {
+  assert.match(delivery, /status='uncertain'/);
+  assert.match(delivery, /DELIVERY_OUTCOME_UNKNOWN/);
+  assert.match(delivery, /markStaleOutboxUncertain/);
+  assert.doesNotMatch(delivery, /SET status='queued'[^;]*status='sending'/s);
+  assert.match(migration, /'uncertain'/);
+});
