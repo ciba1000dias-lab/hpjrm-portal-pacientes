@@ -37,11 +37,13 @@ function openModal(panel,onClose){
  const backdrop=el("div","family-modal-backdrop"),card=el("div","family-modal-card");
  card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Formulario de solicitud");
  const close=button("×","secondary");close.className="family-modal-close";close.setAttribute("aria-label","Cerrar formulario");
- const dismiss=()=>{backdrop.remove();document.removeEventListener("keydown",onKey);if(typeof onClose==="function")onClose()};
+ const previousOverflow=document.body.style.overflow,activeElement=document.activeElement;
+ const dismiss=()=>{backdrop.remove();document.removeEventListener("keydown",onKey);document.body.style.overflow=previousOverflow;if(typeof onClose==="function")onClose();if(activeElement?.isConnected)activeElement.focus()};
  const onKey=ev=>{if(ev.key==="Escape")dismiss()};
  close.addEventListener("click",dismiss);
  backdrop.addEventListener("click",ev=>{if(ev.target===backdrop)dismiss()});
  document.addEventListener("keydown",onKey);
+ document.body.style.overflow="hidden";
  card.append(close,panel);backdrop.append(card);document.body.append(backdrop);
  close.focus();
 }
@@ -99,9 +101,10 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
  nodes.slice(channelIndex).forEach(n=>stepThree.append(n));
  form.replaceChildren(stepOne,stepTwo,stepThree);
  const steps=[stepOne,stepTwo,stepThree];let currentStep=0;
+ const referralError=el("div","family-error","");referralError.hidden=true;stepTwo.append(referralError);
  const nav=el("div","family-wizard-nav"),backStep=button("← Anterior","secondary"),nextStep=button("Continuar →");
  backStep.addEventListener("click",()=>setStep(currentStep-1));
- nextStep.addEventListener("click",()=>{const invalid=[...steps[currentStep].querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity());if(invalid){invalid.reportValidity();return}setStep(currentStep+1)});
+ nextStep.addEventListener("click",()=>{const invalid=[...steps[currentStep].querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity());if(invalid){invalid.reportValidity();return}if(currentStep===1&&referral&&!referral.yes.checked){referralError.hidden=false;referralError.textContent="Para solicitar una consulta médica debe contar con remisión al servicio.";return}referralError.hidden=true;setStep(currentStep+1)});
  nav.append(backStep,nextStep);form.insertBefore(nav,stepThree);
  function setStep(index){currentStep=Math.max(0,Math.min(2,index));steps.forEach((s,i)=>s.hidden=i!==currentStep);backStep.hidden=currentStep===0;nextStep.hidden=currentStep===2;nav.hidden=currentStep===2;}
  setStep(0);
