@@ -672,7 +672,7 @@ export async function lookupSupportRequest(db,code) {
   const hash=await sha256(code);
   const row=await db.prepare("SELECT request_type,status,requested_at FROM support_requests WHERE tracking_code_hash=?").bind(hash).first();
   if (!row) return null;
-  const labels={received:"Recibida",in_review:"Estamos trabajando",in_progress:"Estamos trabajando",accepted:"Reclamación aceptada",not_accepted:"Reclamación no aceptada",rejected:"Reclamación no aceptada"};
+  const labels={received:"Recibida",under_review:"Estamos trabajando",answered:"Respuesta institucional emitida",closed:"Cerrada"};
   return {
     status:row.status,
     status_label:labels[row.status]||row.status,
