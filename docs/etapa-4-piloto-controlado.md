@@ -111,3 +111,7 @@ Las pruebas P14, P16 y P18 deben cubrir explícitamente la cuarentena de entrega
 - Documentar la conciliación con evidencia del proveedor. No se permite reintento automático ni modificación directa de D1.
 
 La interfaz/mecanismo administrativo de conciliación aún no está implementado. Por tanto, el piloto con notificaciones queda bloqueado hasta desarrollar y probar esa capacidad en el entorno aislado.
+
+
+### Bloqueo adicional de conciliación
+La validación/piloto requiere también la migración 0019 y la conciliación administrativa probada en D1 aislada. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada hasta una autorización específica y no se han enviado comunicaciones reales.
