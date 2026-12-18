@@ -83,6 +83,12 @@ async function deliverOffer(env, row) {
   throw new Error("OFFER_CONTACT_UNAVAILABLE");
 }
 
+export async function markStaleOutboxUncertain(env, table) {
+  const allowed = new Set(['operational_mail_outbox','reschedule_offer_outbox','operational_digest_outbox','operational_alert_outbox']);
+  if (!allowed.has(table) || !env.DB) return 0;
+  const changed = await env.DB.prepare(`UPDATE ${table} SET status='uncertain', attempt_count=MIN(attempt_count+1,4), last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes')`).run();
+  return Number(changed.meta?.changes || 0);
+}
 export async function queueCriticalAlert(env, key, detail) {
   if (typeof env.OPERATIONAL_ALERT_EMAIL !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return;
   await env.DB.prepare("INSERT OR IGNORE INTO operational_alert_outbox (id,alert_key,recipient_email,subject,text_body) VALUES(?,?,?,?,?)")
@@ -92,11 +98,11 @@ export async function queueCriticalAlert(env, key, detail) {
 
 export async function processOperationalAlertOutbox(env) {
   if (!env.DB) return { processed: 0, failed: 0 };
-  await env.DB.prepare("UPDATE operational_alert_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4").run();
+  await markStaleOutboxUncertain(env, "operational_alert_outbox");
   const rows = await env.DB.prepare("SELECT id,recipient_email,subject,text_body FROM operational_alert_outbox WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4 ORDER BY scheduled_at LIMIT 5").all();
   let processed = 0, failed = 0;
   for (const row of rows.results || []) {
-    const claim = await env.DB.prepare("UPDATE operational_alert_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed') AND attempt_count<4").bind(row.id).run();
+    const claim = await env.DB.prepare("UPDATE operational_alert_outbox SET status='sending',scheduled_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('queued','failed') AND attempt_count<4").bind(row.id).run();
     if (claim.meta?.changes !== 1) continue;
     try {
       const rendered = renderInstitutionalEmail({ preheader: "Alerta técnica del Puesto de Mando HPJRM.", status: "Alerta operativa", title: "Requiere revisión administrativa", intro: row.text_body, notice: "Alerta técnica sin datos de pacientes. No ejecutar cambios automáticos como respuesta a este aviso." });
@@ -125,10 +131,8 @@ export async function processRescheduleOfferOutbox(env) {
     FROM appointment_reschedule_offers o
     WHERE o.status="offered" AND o.expires_at>CURRENT_TIMESTAMP
   `).run();
-  await env.DB.prepare(`
-    UPDATE reschedule_offer_outbox SET status='queued'
-    WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4
-  `).run();
+  const uncertainOffers = await markStaleOutboxUncertain(env, "reschedule_offer_outbox");
+  if (uncertainOffers) await queueCriticalAlert(env, "offer-delivery-uncertain", "OFFER_DELIVERY_OUTCOME_UNKNOWN");
   const due = await env.DB.prepare(`
     SELECT id, offer_id, appointment_id, attempt_count FROM reschedule_offer_outbox
     WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4
@@ -137,7 +141,7 @@ export async function processRescheduleOfferOutbox(env) {
   let processed = 0, failed = 0;
   for (const row of due.results || []) {
     const claim = await env.DB.prepare(`
-      UPDATE reschedule_offer_outbox SET status='sending'
+      UPDATE reschedule_offer_outbox SET status='sending',scheduled_at=CURRENT_TIMESTAMP
       WHERE id=? AND status IN ('queued','failed') AND attempt_count<4
     `).bind(row.id).run();
     if (claim.meta?.changes !== 1) continue;
@@ -194,7 +198,8 @@ export async function enqueueDailyOperationalDigest(env) {
 
 export async function processOperationalDigestOutbox(env) {
   if (!env.DB) return { processed: 0, failed: 0 };
-  await env.DB.prepare("UPDATE operational_digest_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4").run();
+  const uncertainDigests = await markStaleOutboxUncertain(env, "operational_digest_outbox");
+  if (uncertainDigests) await queueCriticalAlert(env, "digest-delivery-uncertain", "DIGEST_DELIVERY_OUTCOME_UNKNOWN");
   const rows = await env.DB.prepare(`
     SELECT id,recipient_email,subject,text_body FROM operational_digest_outbox
     WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4
@@ -202,7 +207,7 @@ export async function processOperationalDigestOutbox(env) {
   `).all();
   let processed = 0, failed = 0;
   for (const row of rows.results || []) {
-    const claim = await env.DB.prepare("UPDATE operational_digest_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed') AND attempt_count<4").bind(row.id).run();
+    const claim = await env.DB.prepare("UPDATE operational_digest_outbox SET status='sending',scheduled_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('queued','failed') AND attempt_count<4").bind(row.id).run();
     if (claim.meta?.changes !== 1) continue;
     try {
       const rendered = renderInstitutionalEmail({
