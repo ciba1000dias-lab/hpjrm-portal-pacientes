@@ -69,6 +69,7 @@ function showForm(item){
    rating_conditions:anonymous?Number(conditions.input.value):null,
    consent:anonymous?false:consent.querySelector("input").checked
   };
+  try{
   if(item.type==="recognition"){
    const input=form.querySelector('input[type="file"]'),files=[...(input?.files||[])];
    if(files.length>2){error.hidden=false;error.textContent="Puede adjuntar como máximo 2 archivos.";submit.disabled=false;submit.textContent="Enviar comunicación";return}
@@ -77,7 +78,6 @@ function showForm(item){
    if(total>600*1024){error.hidden=false;error.textContent="El tamaño total de los archivos no puede superar 600 KB.";submit.disabled=false;submit.textContent="Enviar comunicación";return}
    payload.attachments=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,type:file.type,data:String(reader.result)});reader.onerror=()=>reject(new Error("No se pudo leer uno de los archivos."));reader.readAsDataURL(file)})));
   }
-  try{
    const response=await fetch(API+"/api/support",{method:"POST",headers:{"content-type":"application/json","idempotency-key":idempotency},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"No se pudo registrar la comunicación.");
    form.remove();const success=el("div","family-success");
