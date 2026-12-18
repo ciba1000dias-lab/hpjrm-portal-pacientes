@@ -50,7 +50,7 @@ jobs:
           [[d1_databases]]
           binding = "DB"
           database_name = "hpjrm-portal-validation-20261218"
-          database_id = "919f9f9f-addb-4758-a8ab-61f2b4ad3286"
+          database_id = "44c3d7fd-f471-4532-a807-aec92ce1b225"
           TOML
 
       - name: Install pinned Wrangler
