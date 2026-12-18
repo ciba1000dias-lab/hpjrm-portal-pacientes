@@ -1,3 +1,4 @@
+import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
 import { confirmSenderChallenge } from "./operational_sender_verification.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -124,6 +125,89 @@ export function authenticatedByGoogle(value, sender) {
     /\bdkim=pass\b/i.test(header);
 }
 
+function operationalReplyTemplate(status, interpretation) {
+  if (status === "needs_clarification") {
+    const questions = Array.isArray(interpretation?.clarification)
+      ? interpretation.clarification.slice(0, 4).map(item => String(item).slice(0, 220))
+      : ["La instrucción requiere información adicional."];
+    const intro = "El mensaje fue recibido, pero no se ha generado una propuesta porque faltan datos o existe alguna ambigüedad.";
+    const notice = "Responda a este correo con la información solicitada. No incluya datos de pacientes ni información clínica.";
+    const rendered = renderInstitutionalEmail({
+      preheader: "Se necesita una aclaración para continuar.",
+      status: "Requiere aclaración",
+      title: "Necesitamos precisar su comunicación",
+      intro,
+      details: questions.map((value, index) => ({ label: "Dato pendiente " + (index + 1), value })),
+      notice
+    });
+    return { template: "clarification", subject: "Aclaración necesaria · HPJRM", ...rendered };
+  }
+  const rendered = renderInstitutionalEmail({
+    preheader: "Su comunicación institucional fue recibida.",
+    status: "Recepción confirmada",
+    title: "Su comunicación fue recibida",
+    intro: "El HPJRM recibió su mensaje. La interpretación inicial quedó registrada para revisión administrativa.",
+    details: [{ label: "Estado", value: "Pendiente de revisión. No se ha modificado ninguna agenda ni turno." }],
+    notice: "Este mensaje confirma únicamente la recepción. No constituye aprobación ni ejecución de una instrucción."
+  });
+  return { template: "received", subject: "Comunicación recibida · HPJRM", ...rendered };
+}
+
+async function enqueueOperationalReply(db, { messageId, recipient, status, interpretation }) {
+  if (!["simulated", "needs_clarification"].includes(status)) return;
+  const mail = operationalReplyTemplate(status, interpretation);
+  await db.prepare(`
+    INSERT OR IGNORE INTO operational_mail_outbox
+      (id, source_message_id, recipient_email, template_key, subject, text_body, html_body)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    crypto.randomUUID(), messageId, recipient, mail.template,
+    mail.subject, mail.text, mail.html
+  ).run();
+}
+
+export async function processOperationalMailOutbox(env) {
+  if (!env.DB) return { processed: 0, failed: 0 };
+  await env.DB.prepare("UPDATE operational_mail_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4").run();
+  const due = await env.DB.prepare(`
+    SELECT id, recipient_email, subject, text_body, html_body, attempt_count
+    FROM operational_mail_outbox
+    WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP
+      AND attempt_count<4
+    ORDER BY scheduled_at LIMIT 10
+  `).all();
+  let processed = 0, failed = 0;
+  for (const row of due.results || []) {
+    const claim = await env.DB.prepare(`
+      UPDATE operational_mail_outbox SET status='sending'
+      WHERE id=? AND status IN ('queued','failed') AND attempt_count<4
+    `).bind(row.id).run();
+    if (claim.meta?.changes !== 1) continue;
+    try {
+      await sendInstitutionalEmail(env, {
+        to: row.recipient_email, subject: row.subject,
+        text: row.text_body, html: row.html_body
+      });
+      await env.DB.prepare(`
+        UPDATE operational_mail_outbox
+        SET status='sent', sent_at=CURRENT_TIMESTAMP,
+            attempt_count=attempt_count+1, last_error_code=NULL
+        WHERE id=? AND status='sending'
+      `).bind(row.id).run();
+      processed++;
+    } catch (error) {
+      await env.DB.prepare(`
+        UPDATE operational_mail_outbox
+        SET status='failed', attempt_count=attempt_count+1,
+            last_error_code=?, scheduled_at=datetime('now','+30 minutes')
+        WHERE id=? AND status='sending'
+      `).bind(String(error?.message || "DELIVERY_ERROR").slice(0, 80), row.id).run();
+      failed++;
+    }
+  }
+  return { processed, failed };
+}
+
 export async function ingestOperationalMessage(request, env) {
   if (!env.DB || !env.OPERATIONAL_INGEST_SECRET) return json({ error: "Operational inbox unavailable." }, 503);
   const supplied = request.headers.get("x-hpjrm-operational-secret") || "";
@@ -228,6 +312,12 @@ export async function ingestOperationalMessage(request, env) {
       JSON.stringify({ confidence: interpretation.confidence, service_id: interpretation.service_id, intent: interpretation.intent })
     ).run();
     actionRecorded = true;
+  }
+
+  if (authorized && ["simulated", "needs_clarification"].includes(status)) {
+    await enqueueOperationalReply(env.DB, {
+      messageId, recipient: sender, status, interpretation
+    });
   }
 
   return json({
