@@ -183,7 +183,7 @@ export async function operationalAdminReschedulePreview(request, env, actionId) 
 export async function operationalAdminCreateRescheduleOffers(request, env, actionId) {
   const auth = await authenticatedAdmin(request, env);
   if (auth.response) return auth.response;
-  if (!env.DB || !env.RESCHEDULE_OFFER_SECRET || !/^[A-Fa-f0-9-]{20,80}$/.test(actionId)) {
+  if (!env.DB || typeof env.RESCHEDULE_OFFER_SECRET !== "string" || env.RESCHEDULE_OFFER_SECRET.length < 32 || !/^[A-Fa-f0-9-]{20,80}$/.test(actionId)) {
     return json({ error: "Servicio no disponible o configuración incompleta." }, 503);
   }
   const action = await env.DB.prepare(`
