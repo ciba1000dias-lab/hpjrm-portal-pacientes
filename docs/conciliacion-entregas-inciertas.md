@@ -75,4 +75,4 @@ Se añadió `worker/tests/operational_reconciliation.sqlite.test.mjs`, que ejecu
 - Límite máximo de intentos y conservación de la cuarentena.
 - Privacidad del listado y presencia de la columna de control en las cuatro colas.
 
-El workflow incorpora esta batería con Node 22 y `--experimental-sqlite`. La prueba utiliza SQLite real, no un mock, pero no es todavía una instancia Cloudflare D1 ni prueba la infraestructura/proveedor externo. El resultado CI del HEAD vigente debe comprobarse antes de considerar validada la batería.
+El workflow incorpora esta batería con Node 22 y `--experimental-sqlite`. GitHub Actions run 379, asociado al HEAD `1a83ab1ba8d8b4c3b845446469eccc2c39c4aa7d`, terminó en `success`: 53/53 pruebas de la suite principal y 7/7 pruebas SQLite aprobadas. También pasaron sintaxis, validación de esquema/migraciones y scripts inline. La prueba utiliza SQLite real, no un mock, pero no es todavía una instancia Cloudflare D1 ni prueba la infraestructura/proveedor externo.
