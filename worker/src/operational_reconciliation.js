@@ -90,7 +90,7 @@ export async function reconcileUncertainDelivery(request, env, outboxType, outbo
     const audited = await env.DB.prepare(`
       INSERT INTO operational_audit
         (id, actor_type, actor_ref, event_type, details_json)
-      SELECT ?, 'system', ?, 'delivery_uncertainty_kept', ?
+      SELECT ?, 'master, ?, 'delivery_uncertainty_kept', ?
       WHERE EXISTS (SELECT 1 FROM ${table} WHERE id=? AND status='uncertain')
     `).bind(
       crypto.randomUUID(),
@@ -129,7 +129,7 @@ export async function reconcileUncertainDelivery(request, env, outboxType, outbo
   const auditSql = `
     INSERT INTO operational_audit
       (id, actor_type, actor_ref, event_type, details_json)
-    SELECT ?, 'system', ?, ?, ?
+    SELECT ?, 'master, ?, ?, ?
     WHERE EXISTS (
       SELECT 1 FROM ${table} WHERE id=? AND status=? AND last_error_code=?
     )
