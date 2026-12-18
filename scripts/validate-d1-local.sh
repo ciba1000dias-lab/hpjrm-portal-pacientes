@@ -42,7 +42,7 @@ echo "==> Aplicando secuencialmente las migraciones disponibles"
 for migration in database/migrations/*.sql; do
   echo "    $migration"
   cat "$migration" >> "$TMP_DIR/all-migrations.sql"
-  printf '\\n' >> "$TMP_DIR/all-migrations.sql"
+  printf '\n' >> "$TMP_DIR/all-migrations.sql"
 done
 "${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$TMP_DIR/all-migrations.sql"
 
