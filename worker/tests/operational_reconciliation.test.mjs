@@ -47,3 +47,10 @@ test("readiness requires the one-retry schema on all four delivery queues", asyn
   assert.match(admin, /retry_guard_digest/);
   assert.match(admin, /retry_guard_alert/);
 });
+
+
+test("audit INSERT...SELECT statements use valid SQL literals and parameter placeholders", () => {
+  assert.match(reconciliation, /SELECT \\?, 'master', \\?, 'delivery_uncertainty_kept', \\?/);
+  assert.match(reconciliation, /SELECT \\?, 'master', \\?, \\?, \\?/);
+  assert.doesNotMatch(reconciliation, /'master, \\?/);
+});
