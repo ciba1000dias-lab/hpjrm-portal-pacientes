@@ -20,6 +20,8 @@ test("daily command-post digest is scoped to Havana date and configured institut
   assert.match(delivery, /America.Havana/);
   assert.match(delivery, /OPERATIONAL_ALERT_EMAIL/);
   assert.match(delivery, /operational_digest_outbox/);
+  assert.match(delivery, /WHERE status='uncertain'/);
+  assert.match(delivery, /Entregas con resultado incierto/);
   assert.match(delivery, /No contiene datos de pacientes/);
 });
 
