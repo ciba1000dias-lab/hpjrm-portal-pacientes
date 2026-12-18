@@ -9,13 +9,13 @@ La etapa 1.3 incorpora el ciclo central de oferta y respuesta familiar, todavía
 3. Cada oferta conserva fecha/hora original, fecha/hora propuesta, vencimiento y un token de respuesta.
 4. La familia abre `reprogramacion.html?token=...` y puede aceptar o rechazar.
 5. La aceptación mueve el turno existente, registra el historial, finaliza la oferta, crea auditoría y encola la notificación de turno reprogramado dentro de un lote D1.
-6. El rechazo o vencimiento no modifica el turno original.
+6. La cancelación cambia el estado del turno a cancelado y encola su aviso; el vencimiento deja intacto el turno original.
 
 ## Rutas
 
 - `POST /api/admin/operational/actions/:id/create-reschedule-offers`: requiere sesión administrativa. Recalcula el plan y crea las ofertas asignables.
 - `GET /api/family/reschedule-offers/:token`: consulta el estado y los datos mínimos de la propuesta.
-- `POST /api/family/reschedule-offers/:token`: recibe `{"decision":"accepted"}` o `{"decision":"rejected"}`.
+- `POST /api/family/reschedule-offers/:token`: recibe `{"decision":"accepted"}` o `{"decision":"cancelled"}`.
 
 ## Seguridad
 
