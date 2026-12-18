@@ -172,7 +172,7 @@ export async function confirmSenderChallenge(db, { email, code, messageId }) {
     db.prepare(`
       UPDATE operational_sender_challenges
       SET status='verified', verified_at=CURRENT_TIMESTAMP, verified_message_id=?
-      WHERE id=? AND status='pending' AND attempts<5 AND expires_at>CURRENT_TIMESTAMP
+      WHERE id=? AND status='pending' AND attempts<5 AND datetime(expires_at)>CURRENT_TIMESTAMP
     `).bind(messageId, challenge.id),
     db.prepare(`
       UPDATE operational_authorized_senders
