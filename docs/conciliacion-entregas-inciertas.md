@@ -61,3 +61,5 @@ La bandera de activación permanece sin configurar; por tanto, la interfaz de AP
 Se incorporó `worker/tests/operational_reconciliation.behavior.test.mjs` al flujo CI. Usa un adaptador D1 simulado para comprobar autenticación, privilegio de cuenta maestra, privacidad del listado, confirmación, cuarentena, reintento único, límite de intentos, justificación obligatoria, identificadores inválidos y dos decisiones concurrentes sobre la misma fila. La auditoría identifica al actor como `master`, coherente con el esquema.
 
 Estas pruebas son una simulación de comportamiento, no sustituyen las pruebas de integración contra una instancia D1 aislada ni la verificación de la atomicidad real de D1. Esa validación continúa pendiente.
+
+El listado administrativo consulta hasta 500 registros por cada una de las cuatro colas y devuelve hasta 2 000 elementos, con indicador `truncated`. Esto evita el recorte anterior a 200 registros que podía ocultar entregas inciertas y dificultar su conciliación completa.
