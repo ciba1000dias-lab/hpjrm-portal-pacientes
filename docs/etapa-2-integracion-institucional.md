@@ -105,3 +105,16 @@ Se añadió `GET /api/admin/operational/readiness`, una comprobación administra
 
 ### Validación aún pendiente
 La consulta de GitHub no ha devuelto ejecuciones de Actions asociadas a los últimos commits de esta rama. Por tanto, no se declara CI aprobada ni validación integral concluida. Las PR #26 y #27 siguen abiertas y sin fusionar. Ninguna migración se ha aplicado a D1 productiva y no se ha desplegado ni activado ningún componente.
+
+
+## Cierre funcional ampliado de etapa 2
+
+Se añadieron:
+- Outbox idempotente para entrega de ofertas de reprogramación por correo o Telegram, con destinatario recuperado en tiempo de envío desde datos cifrados.
+- Resumen diario del Puesto de Mando según fecha local de La Habana, sin identificadores personales ni datos clínicos.
+- Cola de alertas técnicas deduplicadas para fallos persistentes de entrega, dirigida exclusivamente a `OPERATIONAL_ALERT_EMAIL`.
+- Relay Gmail con backoff exponencial persistente, circuito abierto tras cinco fallos consecutivos y presupuesto de 300 mensajes diarios.
+- Pruebas automatizadas para colas, resumen, alertas, presupuesto y circuit breaker.
+- Endpoint de readiness ampliado para comprobar la existencia de las nuevas tablas y la configuración de correo de alertas.
+
+La migración `0018_operational_delivery_and_digest.sql` crea las nuevas colas. No se ha aplicado a D1 productiva. La entrega automática depende de un Cron Cloudflare aún no configurado. La CI se debe verificar en GitHub antes de considerar cerrada esta etapa.
