@@ -69,7 +69,7 @@ function makeDb({ username = "hpjrm", mustChange = 0, rows = {} } = {}) {
               const row = Object.values(state.rows).flat().find(x => x.id === outboxId);
               if (!row || row.status !== requiredStatus || (requiredMarker && row.last_error_code !== requiredMarker)) return { meta: { changes: 0 } };
             }
-            state.audit.push({ id, actor_ref: params[1], event, details: params[2] });
+            state.audit.push({ actor_type: sql.includes("'master'") ? "master" : "system", id, actor_ref: params[1], event, details: params[2] });
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 1 } };
@@ -135,6 +135,7 @@ test("confirm delivered atomically changes state and writes audit without requeu
   assert.equal(response.status, 200);
   assert.equal(db.state.rows.operational_mail_outbox[0].status, "sent");
   assert.equal(db.state.audit.length, 1);
+  assert.equal(db.state.audit[0].actor_type, "master");
 });
 
 test("one administrative retry is queued once and cannot be authorized twice", async () => {
