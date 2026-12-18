@@ -84,7 +84,7 @@ async function deliverOffer(env, row) {
 }
 
 export async function queueCriticalAlert(env, key, detail) {
-  if (typeof env.OPERATIONAL_ALERT_EMAIL !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return;
+  if (typeof env.OPERATIONAL_ALERT_EMAIL !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return;
   await env.DB.prepare("INSERT OR IGNORE INTO operational_alert_outbox (id,alert_key,recipient_email,subject,text_body) VALUES(?,?,?,?,?)")
     .bind("alert-" + key, key, env.OPERATIONAL_ALERT_EMAIL, "ALERTA OPERATIVA HPJRM",
       "El sistema detectó un fallo persistente en una cola operativa.\nReferencia técnica: " + jsonSafe(detail) + "\nRevise el panel administrativo. No se incluyen datos personales ni clínicos.").run();
