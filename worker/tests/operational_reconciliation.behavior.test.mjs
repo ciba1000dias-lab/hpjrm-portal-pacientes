@@ -190,3 +190,25 @@ test("unknown outbox types and malformed identifiers are rejected", async () => 
   assert.equal((await reconcileUncertainDelivery(request, makeEnv(db), "unknown_table", "mail-000001")).status, 400);
   assert.equal((await reconcileUncertainDelivery(request, makeEnv(db), "operational_mail", "bad/id")).status, 400);
 });
+
+test("listing does not silently omit records across the four queues", async () => {
+  const rows = {};
+  for (const table of ["operational_mail_outbox", "reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"]) {
+    rows[table] = Array.from({ length: 60 }, (_, i) => ({
+      id: table + "-" + String(i).padStart(8, "0"),
+      status: "uncertain",
+      attempt_count: 1,
+      admin_retry_count: 0,
+      scheduled_at: "2026-12-18",
+      created_at: "2026-12-17",
+      sent_at: null,
+      last_error_code: "DELIVERY_OUTCOME_UNKNOWN"
+    }));
+  }
+  const db = makeDb({ rows });
+  const response = await listUncertainDeliveries(new Request("https://x", { headers: { authorization: "Bearer " + TOKEN } }), makeEnv(db));
+  const body = await responseBody(response);
+  assert.equal(body.count, 240);
+  assert.equal(body.items.length, 240);
+  assert.equal(body.truncated, false);
+});
