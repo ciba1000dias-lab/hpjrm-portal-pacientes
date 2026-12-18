@@ -23,7 +23,7 @@ function makeDb({ username = "hpjrm", mustChange = 0, rows = {} } = {}) {
           if (sql.includes("FROM admin_sessions s JOIN admin_users")) {
             return { session_id: "session-1", user_id: "user-1", username, email: "hpjrmenlinea@gmail.com", must_change_password: mustChange };
           }
-          if (sql.includes("SELECT (expires_at > CURRENT_TIMESTAMP) AS valid")) return { valid: 1, active: 1 };
+          if (sql.includes("expires_at > CURRENT_TIMESTAMP")) return { valid: 1, active: 1 };
           for (const [table, records] of Object.entries(state.rows)) {
             if (sql.includes("FROM " + table + " WHERE id=?")) return records.find(x => x.id === params[0]) || null;
           }
@@ -42,13 +42,34 @@ function makeDb({ username = "hpjrm", mustChange = 0, rows = {} } = {}) {
             state.sessionUpdates++;
             return { meta: { changes: 1 } };
           }
+          const update = sql.match(/UPDATE ([a-z_]+)\\s+SET status='(sent|queued)'/);
+          if (update) {
+            const [, table, nextStatus] = update;
+            const id = params[1];
+            const row = state.rows[table]?.find(x => x.id === id && x.status === "uncertain");
+            if (!row) return { meta: { changes: 0 } };
+            if (nextStatus === "queued" && (row.admin_retry_count !== 0 || row.attempt_count >= 4)) return { meta: { changes: 0 } };
+            row.status = nextStatus;
+            row.last_error_code = params[0];
+            if (nextStatus === "queued") {
+              row.admin_retry_count = 1;
+              row.scheduled_at = "now";
+            } else {
+              row.sent_at = "now";
+            }
+            return { meta: { changes: 1 } };
+          }
           if (sql.includes("INSERT INTO operational_audit")) {
             const id = params[0];
-            if (sql.includes("delivery_uncertainty_kept")) {
-              const [record] = Object.entries(state.rows).flatMap(([table, rows]) => rows.filter(x => x.id === params[3] && x.status === "uncertain"));
-              if (!record) return { meta: { changes: 0 } };
+            const event = sql.match(/'((?:delivery_[a-z_]+))'/)?.[1] || "audit";
+            if (sql.includes("WHERE EXISTS")) {
+              const outboxId = params[sql.includes("delivery_uncertainty_kept") ? 3 : 4];
+              const requiredStatus = sql.includes("delivery_uncertainty_kept") ? "uncertain" : params[5];
+              const requiredMarker = sql.includes("delivery_uncertainty_kept") ? null : params[6];
+              const row = Object.values(state.rows).flat().find(x => x.id === outboxId);
+              if (!row || row.status !== requiredStatus || (requiredMarker && row.last_error_code !== requiredMarker)) return { meta: { changes: 0 } };
             }
-            state.audit.push({ id, actor_ref: params[1], event: sql.match(/'((?:delivery_[a-z_]+))'/)?.[1] || "audit", details: params[2] });
+            state.audit.push({ id, actor_ref: params[1], event, details: params[2] });
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 1 } };
@@ -90,7 +111,7 @@ test("feature flag, authentication, password and master-account gates are enforc
   const db = makeDb();
   assert.equal((await listUncertainDeliveries(new Request("https://x"), makeEnv(db, false))).status, 404);
   const noAuth = await listUncertainDeliveries(new Request("https://x"), makeEnv(db));
-  assert.equal(noAuth.status, 200, "test adapter represents an authenticated master session");
+  assert.equal(noAuth.status, 401);
   const changed = makeDb({ mustChange: 1 });
   assert.equal((await listUncertainDeliveries(new Request("https://x", { headers: { authorization: "Bearer " + TOKEN } }), makeEnv(changed))).status, 403);
   const nonMaster = makeDb({ username: "operator-2" });
