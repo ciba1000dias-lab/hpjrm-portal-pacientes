@@ -157,7 +157,7 @@ export async function processRescheduleOfferOutbox(env) {
         UPDATE reschedule_offer_outbox SET status='uncertain', attempt_count=MIN(attempt_count+1,4),
           last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE id=? AND status='sending'
       `).bind(row.id).run();
-      if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "offer-delivery-" + row.id, "OFFER_DELIVERY_EXHAUSTED");
+      await queueCriticalAlert(env, "offer-delivery-" + row.id, "OFFER_DELIVERY_OUTCOME_UNKNOWN");
       failed++;
     }
   }
@@ -222,6 +222,7 @@ export async function processOperationalDigestOutbox(env) {
       processed++;
     } catch (error) {
       await env.DB.prepare("UPDATE operational_digest_outbox SET status='uncertain',attempt_count=MIN(attempt_count+1,4),last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE id=? AND status='sending'").bind(row.id).run();
+      await queueCriticalAlert(env, "digest-delivery-" + row.id, "DIGEST_DELIVERY_OUTCOME_UNKNOWN");
       failed++;
     }
   }
