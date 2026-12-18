@@ -4,7 +4,7 @@ import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage, processOperationalMailOutbox } from "./operational.js";
 import { familyRescheduleOffer } from "./operational_family.js";
 import { expireRescheduleOffers } from "./operational_offer_store.js";
-import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
+import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers, operationalAdminReadiness } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -341,6 +341,7 @@ export default {
       if (url.pathname === "/api/admin/overview" && request.method === "GET") return cors(await adminOverview(request, env));
       if (url.pathname === "/api/admin/catalog" && request.method === "GET") return cors(await adminCatalog(request, env));
       if (url.pathname === "/api/admin/operational/overview" && request.method === "GET") return cors(await operationalAdminOverview(request, env));
+      if (url.pathname === "/api/admin/operational/readiness" && request.method === "GET") return cors(await operationalAdminReadiness(request, env));
       const operationalDecisionMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/(approve|reject)$/);
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
       const operationalPreviewMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/reschedule-preview$/);
