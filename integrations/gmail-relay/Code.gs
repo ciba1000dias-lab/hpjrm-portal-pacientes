@@ -127,6 +127,7 @@ function pollOperationalInbox() {
     let delivered = 0, deferred = 0;
     for (const item of messages) {
       let deferredCounted = false;
+      let failureRecorded = false;
       try {
         const message = Gmail.Users.Messages.get("me", item.id, { format: "full" });
         const headers = message.payload && message.payload.headers || [];
@@ -158,12 +159,13 @@ function pollOperationalInbox() {
           deferred++; deferredCounted = true;
           if (status === 401 || status === 403 || status === 429 || status >= 500) {
             hpjrmRecordFailure_("WORKER_HTTP_" + status);
+            failureRecorded = true;
             throw new Error("Worker unavailable or authentication rejected; circuit breaker activated.");
           }
         }
       } catch (error) {
         if (!deferredCounted) deferred++;
-        hpjrmRecordFailure_(String(error && error.message || "RELAY_EXCEPTION"));
+        if (!failureRecorded) hpjrmRecordFailure_(String(error && error.message || "RELAY_EXCEPTION"));
         throw new Error("Relay paused after an API or delivery failure: " + String(error && error.message || "RELAY_EXCEPTION"));
       }
     }
