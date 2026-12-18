@@ -135,3 +135,12 @@ La validación CI aprobada para el commit `8fd6a9feb3b0e2bf8b1a2838d7670942dea9f
 
 ### Conciliación de entregas inciertas
 La rama de desarrollo `feat/phase-2-delivery-reconciliation` añade una API administrativa protegida para listar, confirmar, mantener en cuarentena o autorizar un único reintento de entregas inciertas. Requiere la cuenta maestra `hpjrm`, sesión válida, contraseña actualizada y bandera `OPERATIONAL_RECONCILIATION_ENABLED=true`. La migración 0019 limita a uno el reintento administrativo por registro. La API no muestra destinatarios ni cuerpos. Esta implementación está pendiente de CI y pruebas D1 aisladas; no está desplegada ni habilitada.
+
+
+### Resultado de integración D1 local y Worker (18-12-2026)
+
+El workflow incorpora scripts/validate-d1-local.sh, que crea una D1 local efímera con Wrangler 4.176.0/Miniflare, carga el esquema base, aplica las migraciones 0003-0019 y arranca el Worker contra ese binding local. No requiere token de Cloudflare ni configuración remota.
+
+GitHub Actions run 392 (ID 50251830120), HEAD 6083d21667ff32b1df2b740b7bb85db8a8c899df: **success**. Pasaron 53/53 pruebas principales, 19/19 pruebas SQLite, 88 sentencias de migración en D1 local, endpoints HTTP de salud y servicios, y la comprobación de que las reservas públicas siguen deshabilitadas y la conciliación permanece desactivada por defecto (HTTP 404).
+
+Esta validación cierra la prueba local del runtime y esquema D1. Continúan pendientes las pruebas con proveedores externos (Gmail/Telegram), la instalación del activador Gmail, Cron, backup/restauración del entorno aislado y la validación integral de preproducción. No se ha aplicado ninguna migración remota, desplegado el Worker ni enviado comunicaciones.
