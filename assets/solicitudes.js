@@ -33,11 +33,11 @@ modalStyle.textContent=`
 @media(prefers-reduced-motion:reduce){.family-modal-backdrop,.family-modal-card,.family-modal-card .family-step{animation:none!important}}
 `;
 document.head.append(modalStyle);
-function openModal(panel){
+function openModal(panel,onClose){
  const backdrop=el("div","family-modal-backdrop"),card=el("div","family-modal-card");
  card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Formulario de solicitud");
  const close=button("×","secondary");close.className="family-modal-close";close.setAttribute("aria-label","Cerrar formulario");
- const dismiss=()=>{backdrop.remove();document.removeEventListener("keydown",onKey)};
+ const dismiss=()=>{backdrop.remove();document.removeEventListener("keydown",onKey);if(typeof onClose==="function")onClose()};
  const onKey=ev=>{if(ev.key==="Escape")dismiss()};
  close.addEventListener("click",dismiss);
  backdrop.addEventListener("click",ev=>{if(ev.target===backdrop)dismiss()});
@@ -138,7 +138,7 @@ function attach(target,service,date,slots=[]){
  if(!target||!service||!date)return;target.querySelector(".family-booking-trigger")?.remove();target.querySelector(".family-booking")?.remove();
  const trigger=button(bookingEnabled?(service.schedule_mode==="fixed_slots"?"Continuar con la reserva":"Solicitar este turno"):"Reservas no disponibles temporalmente","secondary");
  trigger.classList.add("family-booking-trigger");trigger.disabled=!bookingEnabled;
- if(bookingEnabled)trigger.addEventListener("click",()=>{openModal(buildForm({service,date,slots}));trigger.disabled=true});
+ if(bookingEnabled)trigger.addEventListener("click",()=>{openModal(buildForm({service,date,slots}),()=>{trigger.disabled=false});trigger.disabled=true});
  target.append(trigger);
 }
 function attachArchive(root,services=[],onSelect){
@@ -146,7 +146,7 @@ function attachArchive(root,services=[],onSelect){
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
  if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint",bookingEnabled?"Se ofrecen seis horarios diarios de diez minutos, de lunes a viernes, entre las 10:00 y las 11:00 a. m. Seleccione una fecha para consultar los cupos.":"La agenda de confección de historia clínica no está disponible temporalmente."))}
- if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{openModal(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}));b.disabled=true});secondDetail.append(b)}
+ if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{openModal(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}),()=>{b.disabled=false});b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
  if(!root||root.dataset.trackingForm==="1")return;root.dataset.trackingForm="1";
