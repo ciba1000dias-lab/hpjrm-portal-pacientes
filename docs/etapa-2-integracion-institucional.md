@@ -144,3 +144,10 @@ El workflow incorpora scripts/validate-d1-local.sh, que crea una D1 local efíme
 GitHub Actions run 392 (ID 50251830120), HEAD 6083d21667ff32b1df2b740b7bb85db8a8c899df: **success**. Pasaron 53/53 pruebas principales, 19/19 pruebas SQLite, 88 sentencias de migración en D1 local, endpoints HTTP de salud y servicios, y la comprobación de que las reservas públicas siguen deshabilitadas y la conciliación permanece desactivada por defecto (HTTP 404).
 
 Esta validación cierra la prueba local del runtime y esquema D1. Continúan pendientes las pruebas con proveedores externos (Gmail/Telegram), la instalación del activador Gmail, Cron, backup/restauración del entorno aislado y la validación integral de preproducción. No se ha aplicado ninguna migración remota, desplegado el Worker ni enviado comunicaciones.
+
+
+### Pruebas aisladas del relay Gmail (18-12-2026)
+
+Se añadió `integrations/gmail-relay/Code.test.mjs`, con siete pruebas automatizadas mediante simulación de las APIs de Google Apps Script. GitHub Actions run 407: 7/7 aprobadas. Se verifican aceptación estricta HTTP 202 + accepted=true, rechazo de HTTP 200 como confirmación, circuit breaker ante HTTP 503, límite diario, bloqueo de concurrencia, mensajes sin texto y creación explícita del trigger.
+
+Estas pruebas no usan una cuenta Gmail real ni sustituyen la validación OAuth/API real. Apps Script sigue sin instalarse, las propiedades no se configuraron y no existe trigger habilitado.
