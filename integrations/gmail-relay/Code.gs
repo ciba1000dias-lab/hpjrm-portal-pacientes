@@ -78,7 +78,7 @@ function pollOperationalInbox() {
   try {
     const config = hpjrmProperties_();
     const labelId = hpjrmLabelId_();
-    const query = "in:anywhere -label:" + HPJRM_RELAY.label +
+    const query = "in:inbox -label:" + HPJRM_RELAY.label +
       " newer_than:" + HPJRM_RELAY.maxAgeDays + "d";
     const listed = Gmail.Users.Messages.list("me", {
       q: query,
