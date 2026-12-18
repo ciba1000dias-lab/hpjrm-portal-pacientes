@@ -27,7 +27,7 @@ main{max-width:680px;margin:44px auto;padding:0 18px}.card{background:#fff;borde
 <div id="notice" class="notice" hidden></div>
 <div class="actions" id="actions" hidden>
 <button class="accept" id="accept" type="button">Aceptar nueva fecha</button>
-<button class="reject" id="reject" type="button">Rechazar propuesta</button>
+<button class="reject" id="reject" type="button">Cancelar turno</button>
 </div>
 <div id="status" class="status" role="status" aria-live="polite">Consultando la propuesta…</div>
 </section><p class="foot">La cita solo cambiará si usted acepta. Si rechaza la propuesta, el turno original no se modifica. Este enlace es personal y no debe compartirse.</p></main>
@@ -71,7 +71,7 @@ async function decide(decision){
  }catch{$("accept").disabled=false;$("reject").disabled=false;busy=false;status("No se pudo conectar con el servicio. Su respuesta no se ha confirmado; inténtelo nuevamente.","error")}
 }
 $("accept").addEventListener("click",()=>decide("accepted"));
-$("reject").addEventListener("click",()=>decide("rejected"));
+$("reject").addEventListener("click",()=>decide("cancelled"));
 load();
 })();
 </script>
