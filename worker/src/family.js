@@ -632,7 +632,8 @@ export async function createSupportRequest(request, env) {
     rating:Number.isInteger(body.rating)?Math.max(1,Math.min(5,body.rating)):null,
     rating_attention:anonymousSurvey?body.rating_attention:null,
     rating_conditions:anonymousSurvey?body.rating_conditions:null,
-    attachments:body.type==="recognition"?attachments.map(file=>({name:file.name,type:file.type,data:file.data})):[]
+    attachments:body.type==="recognition"?attachments.map(file=>({name:file.name,type:file.type,data:file.data})):[],
+    publication_consent:body.type==="recognition"&&body.publication_consent===true
   };
   const encrypted=await encryptPrivatePayload(env,payload);
   const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
@@ -648,7 +649,7 @@ export async function createSupportRequest(request, env) {
     notice:anonymousSurvey
       ?"Valoración de la atención: "+body.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+body.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
       :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."+
-       (payload.attachments.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")
+       (payload.attachments.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")+(body.type==="recognition"?" Autorización de difusión institucional: "+(payload.publication_consent?"Sí.":"No."):"")
   });
   let emailStatus="sent";
   if (!anonymousSurvey) {
