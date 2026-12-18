@@ -137,3 +137,10 @@ La API de conciliación ya está desarrollada en la rama dependiente #28. Su act
 ### Contrato del relay Gmail probado sin proveedor real
 
 En GitHub Actions run 407 se ejecutaron 7/7 pruebas del relay Apps Script con APIs simuladas. Se verificaron el criterio de aceptación HTTP 202, la no aceptación de HTTP 200, el circuit breaker, el límite diario, el bloqueo concurrente y que la instalación del trigger sea una acción explícita. No hubo acceso a Gmail real ni envío de mensajes. La validación externa OAuth/Gmail continúa pendiente de una cuenta institucional autorizada y un buzón de pruebas.
+
+
+### Prueba integral de ingestión institucional (run 417)
+
+Se probó el endpoint real del Worker contra D1 local/Miniflare con un remitente y servicio sintéticos. Run 417, commit `2b6ad873f6a512ad9b726536939f8e68fd75cdaa`: **success**. El secreto incorrecto recibió 401; una orden inequívoca de remitente autorizado quedó en estado `simulated` y registró una acción; la repetición del mismo mensaje se identificó como duplicado; un remitente desconocido quedó como `unauthorized` sin acción. El sistema mantuvo las reservas públicas apagadas y la conciliación deshabilitada.
+
+El test no ejecuta operaciones ni notificaciones. La respuesta institucional queda en outbox, sin procesamiento programado en esta prueba. No se utilizó Gmail real, no hubo envío ni acceso a datos clínicos.
