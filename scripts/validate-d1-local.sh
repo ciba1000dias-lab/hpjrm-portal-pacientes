@@ -55,6 +55,13 @@ INSERT OR REPLACE INTO operational_authorized_senders
 VALUES
   ('ci-relay@example.org', 'CI relay synthetic sender', 'master', '[]',
    '["read","close_service"]', 'verified', CURRENT_TIMESTAMP, 1);
+INSERT OR REPLACE INTO service_catalog
+  (id, name, category, active, reference_time, schedule_mode,
+   public_description, family_instructions, preparation_status, sort_order)
+VALUES
+  ('ci-service', 'Servicio sintético de validación', 'consulta', 1, '08:00',
+   'date_only', 'Servicio ficticio de pruebas CI', 'No acudir; prueba automatizada.',
+   'not_required', 999);
 SQL
 "${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$TMP_DIR/seed.sql"
 
