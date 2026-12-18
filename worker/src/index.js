@@ -2,6 +2,7 @@ import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, a
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
 import { familyRescheduleOffer } from "./operational_family.js";
+import { expireRescheduleOffers } from "./operational_offer_store.js";
 import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
@@ -429,6 +430,7 @@ export default {
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil((async () => {
+      await expireRescheduleOffers(env.DB);
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
     })());
