@@ -134,7 +134,7 @@ async function calendar(db, serviceId, from, to) {
       continue;
     }
     if (service.schedule_mode === "fixed_slots") {
-      const slotCount = Math.min(6, capacity);
+      const slotCount = serviceId === "confeccion-hc" ? 1 : Math.min(6, capacity);
       const slots = Array.from({length:slotCount},(_,n)=>{
         const [hour,minute]=service.reference_time.split(":").map(Number);
         const total=hour*60+minute+n*10;
