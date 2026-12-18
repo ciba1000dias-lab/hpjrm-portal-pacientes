@@ -2,9 +2,9 @@ name: Validate portal and Worker syntax
 
 on:
   pull_request:
-    branches: [main, feat/phase-1-operational-completion]
+    branches: [main, feat/phase-1-operational-completion, feat/phase-2-institutional-autonomy]
   push:
-    branches: [main, feat/gmail-operational-receiver-v2, feat/phase-2-institutional-autonomy]
+    branches: [main, feat/gmail-operational-receiver-v2, feat/phase-2-institutional-autonomy, feat/phase-2-delivery-reconciliation]
 
 jobs:
   syntax:
@@ -28,8 +28,9 @@ jobs:
           node --input-type=module --check < worker/src/operational_family.js
           node --input-type=module --check < worker/src/operational_sender_verification.js
           node --input-type=module --check < worker/src/operational_delivery.js
+          node --input-type=module --check < worker/src/operational_reconciliation.js
           node --input-type=module --check < integrations/gmail-relay/Code.gs
-          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs worker/tests/operational_reconciliation.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
       - name: Validate SQLite schema and fixed-slot uniqueness
@@ -55,6 +56,7 @@ jobs:
           db.executescript(Path("database/migrations/0016_operational_sender_verification.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0017_operational_mail_outbox.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0018_operational_delivery_and_digest.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0019_delivery_admin_retry_limit.sql").read_text(encoding="utf-8"))
           for table in ("operational_mail_outbox", "reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"):
               sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]
               assert "'uncertain'" in sql, f"{table} must support uncertain delivery quarantine"
