@@ -16,6 +16,13 @@ async function adminSession(request, env) {
   return { admin };
 }
 
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -155,11 +162,11 @@ export async function confirmSenderChallenge(db, { email, code, messageId }) {
     return { handled: true, ok: false, status: "challenge_locked" };
   }
   const suppliedHash = await digest(code);
-  if (suppliedHash !== challenge.challenge_hash) {
-    const attempts = challenge.attempts + 1;
-    await db.prepare("UPDATE operational_sender_challenges SET attempts=?, status=? WHERE id=? AND status='pending'")
-      .bind(attempts, attempts >= 5 ? "locked" : "pending", challenge.id).run();
-    return { handled: true, ok: false, status: attempts >= 5 ? "challenge_locked" : "challenge_mismatch" };
+  if (!constantTimeEqual(suppliedHash, challenge.challenge_hash)) {
+    await db.prepare("UPDATE operational_sender_challenges SET attempts=attempts+1, status=CASE WHEN attempts+1>=5 THEN 'locked' ELSE 'pending' END WHERE id=? AND status='pending' AND attempts<5")
+      .bind(challenge.id).run();
+    const latest = await db.prepare("SELECT status FROM operational_sender_challenges WHERE id=?").bind(challenge.id).first();
+    return { handled: true, ok: false, status: latest?.status === "locked" ? "challenge_locked" : "challenge_mismatch" };
   }
   const result = await db.batch([
     db.prepare(`
