@@ -32,7 +32,7 @@ database_name = "hpjrm-validation"
 database_id = "00000000-0000-0000-0000-000000000001"
 TOML
 
-WRANGLER=(npx --yes wrangler@4)
+WRANGLER=(npx --yes wrangler@4.176.0)
 PERSIST="$TMP_DIR/d1-state"
 
 echo "==> Inicializando esquema base en D1 local (Miniflare)"
@@ -41,8 +41,10 @@ echo "==> Inicializando esquema base en D1 local (Miniflare)"
 echo "==> Aplicando secuencialmente las migraciones disponibles"
 for migration in database/migrations/*.sql; do
   echo "    $migration"
-  "${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$migration"
+  cat "$migration" >> "$TMP_DIR/all-migrations.sql"
+  printf '\\n' >> "$TMP_DIR/all-migrations.sql"
 done
+"${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$TMP_DIR/all-migrations.sql"
 
 echo "==> Iniciando el Worker real contra D1 local"
 "${WRANGLER[@]}" dev --local --persist-to "$PERSIST" --config "$CONFIG" --ip 127.0.0.1 --port 8787 > "$TMP_DIR/wrangler.log" 2>&1 &
@@ -77,14 +79,14 @@ const services = await servicesResponse.json();
 if (!Array.isArray(services)) throw new Error("Services endpoint did not return an array");
 
 const protectedResponse = await fetch("http://127.0.0.1:8787/api/admin/operational/uncertain-deliveries");
-if (protectedResponse.status !== 401) throw new Error(`Expected protected admin route to return 401, got ${protectedResponse.status}`);
+if (protectedResponse.status !== 404) throw new Error(`Expected reconciliation route to remain disabled by default (404), got ${protectedResponse.status}`);
 
 console.log(JSON.stringify({
   worker: "ok",
   mode: health.mode,
   public_booking_enabled: health.booking_enabled,
   services_endpoint: "ok",
-  admin_route_without_session: protectedResponse.status
+  reconciliation_route_default_off: protectedResponse.status
 }, null, 2));
 NODE
 
