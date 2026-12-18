@@ -134,7 +134,7 @@ La validación CI aprobada para el commit `8fd6a9feb3b0e2bf8b1a2838d7670942dea9f
 
 
 ### Conciliación de entregas inciertas
-La rama de desarrollo `feat/phase-2-delivery-reconciliation` añade una API administrativa protegida para listar, confirmar, mantener en cuarentena o autorizar un único reintento de entregas inciertas. Requiere la cuenta maestra `hpjrm`, sesión válida, contraseña actualizada y bandera `OPERATIONAL_RECONCILIATION_ENABLED=true`. La migración 0019 limita a uno el reintento administrativo por registro. La API no muestra destinatarios ni cuerpos. Esta implementación está pendiente de CI y pruebas D1 aisladas; no está desplegada ni habilitada.
+La rama de desarrollo `feat/phase-2-delivery-reconciliation` añade una API administrativa protegida para listar, confirmar, mantener en cuarentena o autorizar un único reintento de entregas inciertas. Requiere la cuenta maestra `hpjrm`, sesión válida, contraseña actualizada y bandera `OPERATIONAL_RECONCILIATION_ENABLED=true`. La migración 0019 limita a uno el reintento administrativo por registro. La API no muestra destinatarios ni cuerpos. La implementación pasó CI run 392 y una prueba con D1 local/Miniflare y Worker real. Continúan pendientes la prueba con proveedores externos y la validación en un entorno Cloudflare remoto aislado autorizado. No está desplegada ni habilitada.
 
 
 ### Resultado de integración D1 local y Worker (18-12-2026)
