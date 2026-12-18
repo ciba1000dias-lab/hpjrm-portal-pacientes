@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
 const isolated = source
   .replace('import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";', 'const sendInstitutionalEmail = async () => {}; const renderInstitutionalEmail = () => ({ html: "", text: "" });')
-  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', 'const confirmSenderChallenge = async () => ({ handled: true });');
+  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', 'const confirmSenderChallenge = async () => ({ handled: true });')
+  .replace('import { queueCriticalAlert } from "./operational_delivery.js";', 'const queueCriticalAlert = async () => {}; ');
 const { interpretOperationalInstruction, authenticatedByGoogle } = await import(
   "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
 );
