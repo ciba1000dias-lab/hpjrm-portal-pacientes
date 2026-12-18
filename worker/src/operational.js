@@ -204,7 +204,7 @@ export async function processOperationalMailOutbox(env) {
             last_error_code='DELIVERY_OUTCOME_UNKNOWN'
         WHERE id=? AND status='sending'
       `).bind(row.id).run();
-      if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "operational-mail-" + row.id, "OPERATIONAL_MAIL_DELIVERY_EXHAUSTED");
+      await queueCriticalAlert(env, "operational-mail-" + row.id, "OPERATIONAL_MAIL_DELIVERY_OUTCOME_UNKNOWN");
       failed++;
     }
   }
