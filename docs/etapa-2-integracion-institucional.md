@@ -88,3 +88,20 @@ Durante toda esta etapa:
 - detener el proceso ante cuota agotada, credenciales inválidas o estado incierto.
 
 La activación externa requiere una autorización posterior, específica y separada para cada componente.
+
+
+## Avances incorporados posteriormente en la rama de etapa 2
+
+### Verificación independiente (etapa 2.2)
+Se añadieron la migración 0016, los desafíos de un solo uso, el límite de intentos, la caducidad, la confirmación por correo autenticado y los endpoints administrativos de activación y revocación. La confirmación deja al remitente inactivo; la activación requiere una decisión administrativa separada. Véase `docs/verificacion-remitentes-operacionales.md`.
+
+### Respuestas institucionales (etapa 2.3)
+Se añadieron acuses y solicitudes de aclaración mediante plantillas fijas, únicamente para remitentes verificados, activos y con permisos de lectura u operación aplicables. La outbox usa una fila única por mensaje, control de concurrencia y reintentos limitados. No se responde automáticamente a remitentes no autorizados. La aclaración solicita una nueva comunicación completa; no se intenta interpretar ni ejecutar texto citado.
+
+La migración 0017 crea la outbox. El procesamiento se ejecuta desde el handler programado y, por tanto, depende de que el Cron se configure más adelante. El código no implica que ese Cron exista.
+
+### Preparación de etapa 3
+Se añadió `GET /api/admin/operational/readiness`, una comprobación administrativa de solo lectura que informa sobre tablas, presencia de secretos, reservas públicas y estado de la cuenta maestra, sin revelar valores secretos ni realizar mutaciones. La comprobación no sustituye las evidencias externas de backup/restauración, Cron, trigger Gmail ni revisión desplegada. Véase `docs/etapa-3-validacion-activacion-controlada.md`.
+
+### Validación aún pendiente
+La consulta de GitHub no ha devuelto ejecuciones de Actions asociadas a los últimos commits de esta rama. Por tanto, no se declara CI aprobada ni validación integral concluida. Las PR #26 y #27 siguen abiertas y sin fusionar. Ninguna migración se ha aplicado a D1 productiva y no se ha desplegado ni activado ningún componente.
