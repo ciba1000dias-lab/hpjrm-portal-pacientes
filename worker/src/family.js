@@ -607,7 +607,15 @@ export async function createSupportRequest(request, env) {
     : Boolean(body?.full_name?.trim())&&body.full_name.trim().length<=160&&EMAIL_RE.test(body.email||"")&&body.consent===true;
   const validMessage=typeof body?.message==="string"&&body.message.trim().length<=3000&&
     (anonymousSurvey||body.message.trim().length>=8);
-  if (!body || !SUPPORT_TYPES.has(body.type) || !validIdentity || !validMessage ||
+  const attachments=Array.isArray(body?.attachments)?body.attachments:[];
+  const allowedAttachmentTypes=new Set(["image/jpeg","image/png","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
+  const validAttachments=body?.type==="recognition"
+    ? attachments.length<=2&&attachments.every(file=>file&&typeof file.name==="string"&&file.name.length<=180&&
+        allowedAttachmentTypes.has(file.type)&&typeof file.data==="string"&&
+        file.data.startsWith("data:"+file.type+";base64,")&&file.data.length<=420000)&&
+      attachments.reduce((sum,file)=>sum+file.data.length,0)<=840000
+    : attachments.length===0;
+  if (!body || !SUPPORT_TYPES.has(body.type) || !validIdentity || !validMessage || !validAttachments ||
       !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) {
     return new Response(JSON.stringify({error:anonymousSurvey?"Seleccione una valoración para ambos aspectos e inténtelo nuevamente.":"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
   }
@@ -623,7 +631,8 @@ export async function createSupportRequest(request, env) {
     type:body.type,
     rating:Number.isInteger(body.rating)?Math.max(1,Math.min(5,body.rating)):null,
     rating_attention:anonymousSurvey?body.rating_attention:null,
-    rating_conditions:anonymousSurvey?body.rating_conditions:null
+    rating_conditions:anonymousSurvey?body.rating_conditions:null,
+    attachments:body.type==="recognition"?attachments.map(file=>({name:file.name,type:file.type,data:file.data})):[]
   };
   const encrypted=await encryptPrivatePayload(env,payload);
   const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
@@ -638,7 +647,8 @@ export async function createSupportRequest(request, env) {
     details:[{label:"Tipo de solicitud",value:labels[body.type]},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:anonymousSurvey?"No se emite para encuestas anónimas":tracking}],
     notice:anonymousSurvey
       ?"Valoración de la atención: "+body.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+body.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
-      :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."
+      :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."+
+       (payload.attachments.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")
   });
   let emailStatus="sent";
   if (!anonymousSurvey) {
