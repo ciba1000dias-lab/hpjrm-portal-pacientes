@@ -36,3 +36,11 @@ test("administrative retry is limited to one lifetime retry and four total attem
   assert.match(migration, /admin_retry_count INTEGER NOT NULL DEFAULT 0/);
   assert.equal((migration.match(/ALTER TABLE/g) || []).length, 4);
 });
+
+test("readiness requires the one-retry schema on all four delivery queues", async () => {
+  const admin = await readFile(new URL("../src/operational_admin.js", import.meta.url), "utf8");
+  assert.match(admin, /retry_guard_operational_mail/);
+  assert.match(admin, /retry_guard_reschedule_offer/);
+  assert.match(admin, /retry_guard_digest/);
+  assert.match(admin, /retry_guard_alert/);
+});
