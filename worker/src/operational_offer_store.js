@@ -225,3 +225,27 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
     appointment: { date: offer.proposed_date, time: offer.proposed_time || offer.current_reference_time }
   };
 }
+
+
+/** Finalizes expired offers and writes one audit event per offer. */
+export async function expireRescheduleOffers(db, now = new Date().toISOString()) {
+  if (!db) return 0;
+  const batch = await db.batch([
+    db.prepare(`
+      UPDATE appointment_reschedule_offers
+      SET status='expired', accepted_at=NULL, decided_at=?, decision_source='system',
+          updated_at=CURRENT_TIMESTAMP
+      WHERE status='offered' AND expires_at<=?
+    `).bind(now, now),
+    db.prepare(`
+      INSERT OR IGNORE INTO operational_audit
+        (id, action_id, actor_type, actor_ref, event_type, details_json)
+      SELECT 'offer-' || id || '-expired', operation_id, 'system', 'expiry_worker',
+             'family_reschedule_offer_expired',
+             json_object('offer_id', id, 'appointment_changed', 0)
+      FROM appointment_reschedule_offers
+      WHERE status='expired' AND decision_source='system' AND decided_at=?
+    `).bind(now)
+  ]);
+  return batch?.[0]?.meta?.changes || 0;
+}
