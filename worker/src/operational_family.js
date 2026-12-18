@@ -33,9 +33,11 @@ export async function familyRescheduleOffer(request, env, ctx, token, method) {
         ? "Revise la nueva fecha y elija aceptar o rechazar. La cita solo cambiará después de su aceptación."
         : offer.status === "accepted"
           ? "La propuesta fue aceptada y el turno quedó actualizado."
-          : offer.status === "rejected"
-            ? "La propuesta fue rechazada. El turno original no fue modificado."
-            : "Esta propuesta ya no admite respuestas."
+          : offer.status === "cancelled"
+            ? "El turno fue cancelado a solicitud de la familia."
+            : offer.status === "rejected"
+              ? "La propuesta fue rechazada."
+              : "Esta propuesta ya no admite respuestas."
     });
   }
 
