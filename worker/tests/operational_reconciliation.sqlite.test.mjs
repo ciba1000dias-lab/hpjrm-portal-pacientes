@@ -200,3 +200,47 @@ test("real SQLite listing exposes only technical fields, not recipient or messag
     assert.equal(JSON.stringify(body).includes("private body"), false);
   } finally { raw.close(); }
 });
+
+
+const QUEUES = [
+  ["operational_mail", "operational_mail_outbox", "mail-000001"],
+  ["reschedule_offer", "reschedule_offer_outbox", "offerout-01"],
+  ["digest", "operational_digest_outbox", "digest-0001"],
+  ["alert", "operational_alert_outbox", "alert-00001"]
+];
+
+for (const [type, table, id] of QUEUES) {
+  test(`SQLite applies confirm_delivered to the ${type} queue atomically`, async () => {
+    const { raw, d1 } = await makeDb();
+    try {
+      const response = await reconcileUncertainDelivery(request("confirm_delivered"), env(d1), type, id);
+      assert.equal(response.status, 200);
+      assert.equal(status(raw, table, id).status, "sent");
+      assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM operational_audit WHERE event_type='delivery_confirmed_by_admin'").get().n, 1);
+    } finally { raw.close(); }
+  });
+
+  test(`SQLite applies the single-retry guard to the ${type} queue`, async () => {
+    const { raw, d1 } = await makeDb();
+    try {
+      const first = await reconcileUncertainDelivery(request("authorize_single_retry"), env(d1), type, id);
+      const second = await reconcileUncertainDelivery(request("authorize_single_retry"), env(d1), type, id);
+      assert.equal(first.status, 200);
+      assert.equal(second.status, 409);
+      const row = status(raw, table, id);
+      assert.equal(row.status, "queued");
+      assert.equal(row.admin_retry_count, 1);
+      assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM operational_audit WHERE event_type='delivery_single_retry_authorized'").get().n, 1);
+    } finally { raw.close(); }
+  });
+
+  test(`SQLite records keep_uncertain for the ${type} queue without releasing quarantine`, async () => {
+    const { raw, d1 } = await makeDb();
+    try {
+      const response = await reconcileUncertainDelivery(request("keep_uncertain"), env(d1), type, id);
+      assert.equal(response.status, 200);
+      assert.equal(status(raw, table, id).status, "uncertain");
+      assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM operational_audit WHERE event_type='delivery_uncertainty_kept'").get().n, 1);
+    } finally { raw.close(); }
+  });
+}
