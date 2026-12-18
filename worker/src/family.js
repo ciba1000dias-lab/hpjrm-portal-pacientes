@@ -408,7 +408,7 @@ export async function createPrivateAppointment(request, env, ctx) {
   const weekday=date.getUTCDay()===0?7:date.getUTCDay();
   const rule=await env.DB.prepare(`SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1
     AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1`).bind(service.id,weekday,body.date,body.date).first();
-  const validSlots=Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
+  const validSlots=service.id==="confeccion-hc"?["10:00"]:Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
   const slotStart=service.schedule_mode==="fixed_slots"?(body.slot_start||""):null;
   if (service.schedule_mode==="fixed_slots" && !validSlots.includes(slotStart)) return new Response(JSON.stringify({error:"Seleccione uno de los horarios disponibles de Archivo."}),{status:400,headers:{"content-type":"application/json"}});
   if (service.schedule_mode!=="fixed_slots" && body.slot_start) return new Response(JSON.stringify({error:"Este servicio no utiliza horarios individuales."}),{status:400,headers:{"content-type":"application/json"}});
@@ -435,7 +435,7 @@ export async function createPrivateAppointment(request, env, ctx) {
       AND NOT EXISTS (SELECT 1 FROM appointment_requests WHERE idempotency_key=?)`)
     .bind(id,service.id,body.date,appointmentTime,slotStart,codeHash,idemHash,service.name,
       service.family_instructions||service.public_description||"",service.preparation_status,
-      service.id,body.date,rule.capacity,slotStart,service.id,body.date,slotStart,idemHash).run().catch(()=>({success:false,meta:{changes:0}}));
+      service.id,body.date,service.id==="confeccion-hc"?1:rule.capacity,slotStart,service.id,body.date,slotStart,idemHash).run().catch(()=>({success:false,meta:{changes:0}}));
   if (!inserted.success || inserted.meta?.changes!==1) return new Response(JSON.stringify({error:"El cupo ya no está disponible. Actualice la agenda."}),{status:409,headers:{"content-type":"application/json"}});
   try {
     await saveAppointmentPrivateData(env,id,body,chatId,tracking);
@@ -569,7 +569,7 @@ export async function manageAppointment(request,env,code,action,ctx) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(next||"") || next<=today || next>maxDate.toISOString().slice(0,10)) return new Response(JSON.stringify({error:"Seleccione una fecha futura dentro de los próximos seis meses."}),{status:400,headers:{"content-type":"application/json"}});
     const service=await env.DB.prepare("SELECT reference_time,schedule_mode FROM service_catalog WHERE id=? AND active=1").bind(row.service_id).first();
     const date=new Date(next+"T12:00:00Z"); const weekday=date.getUTCDay()===0?7:date.getUTCDay();
-    const validSlots=Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
+    const validSlots=service.id==="confeccion-hc"?["10:00"]:Array.from({length:6},(_,n)=>{const minutes=600+n*10;return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");});
     const nextSlot=service?.schedule_mode==="fixed_slots"?(body.slot_start||""):null;
     if(service?.schedule_mode==="fixed_slots"&&!validSlots.includes(nextSlot)) return new Response(JSON.stringify({error:"Seleccione un horario válido de Archivo."}),{status:400,headers:{"content-type":"application/json"}});
     const rule=await env.DB.prepare("SELECT capacity FROM service_schedule_rules WHERE service_id=? AND weekday=? AND enabled=1 AND starts_on<=? AND (ends_on IS NULL OR ends_on>=?) ORDER BY starts_on DESC LIMIT 1").bind(row.service_id,weekday,next,next).first();
@@ -600,40 +600,98 @@ export async function createSupportRequest(request, env) {
   }
   const body=await request.json().catch(()=>null);
   const idem=request.headers.get("idempotency-key")||"";
-  if (!body || !SUPPORT_TYPES.has(body.type) || !body.full_name?.trim() || body.full_name.trim().length>160 ||
-      !EMAIL_RE.test(body.email||"") || typeof body.message!=="string" || body.message.trim().length<8 || body.message.trim().length>3000 ||
-      body.consent!==true || !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) {
-    return new Response(JSON.stringify({error:"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
+  const anonymousSurvey=body?.type==="satisfaction";
+  const validRating=value=>Number.isInteger(value)&&value>=1&&value<=5;
+  const validIdentity=anonymousSurvey
+    ? validRating(body?.rating_attention)&&validRating(body?.rating_conditions)
+    : Boolean(body?.full_name?.trim())&&body.full_name.trim().length<=160&&EMAIL_RE.test(body.email||"")&&body.consent===true;
+  const validMessage=typeof body?.message==="string"&&body.message.trim().length<=3000&&
+    (anonymousSurvey||body.message.trim().length>=8);
+  const attachments=Array.isArray(body?.attachments)?body.attachments:[];
+  const allowedAttachmentTypes=new Set(["image/jpeg","image/png","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
+  const validAttachments=body?.type==="recognition"
+    ? attachments.length<=2&&attachments.every(file=>file&&typeof file.name==="string"&&file.name.length<=180&&
+        allowedAttachmentTypes.has(file.type)&&typeof file.data==="string"&&
+        file.data.startsWith("data:"+file.type+";base64,")&&file.data.length<=420000)&&
+      attachments.reduce((sum,file)=>sum+file.data.length,0)<=840000
+    : attachments.length===0;
+  if (!body || !SUPPORT_TYPES.has(body.type) || !validIdentity || !validMessage || !validAttachments ||
+      !/^[a-zA-Z0-9_-]{16,100}$/.test(idem)) {
+    return new Response(JSON.stringify({error:anonymousSurvey?"Seleccione una valoración para ambos aspectos e inténtelo nuevamente.":"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
   }
   const idemHash=await sha256(idem);
   const prior=await env.DB.prepare("SELECT id FROM support_requests WHERE idempotency_key=?").bind(idemHash).first();
   const tracking=await hmacCode(env.TRACKING_SECRET,idem);
-  if (prior) return new Response(JSON.stringify({status:"received",tracking_code:tracking,message:"La solicitud ya estaba registrada. Conserve este código para consultar su estado."}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  if (prior) return new Response(JSON.stringify({status:"received",message:"La solicitud ya estaba registrada.",...(anonymousSurvey?{}:{tracking_code:tracking})}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
   const id=crypto.randomUUID(),trackingHash=await sha256(tracking);
-  const payload={full_name:body.full_name.trim(),email:body.email.trim(),message:body.message.trim(),type:body.type,rating:Number.isInteger(body.rating)?Math.max(1,Math.min(5,body.rating)):null};
+  const payload={
+    full_name:anonymousSurvey?"":body.full_name.trim(),
+    email:anonymousSurvey?"":body.email.trim(),
+    message:body.message.trim(),
+    type:body.type,
+    rating:Number.isInteger(body.rating)?Math.max(1,Math.min(5,body.rating)):null,
+    rating_attention:anonymousSurvey?body.rating_attention:null,
+    rating_conditions:anonymousSurvey?body.rating_conditions:null,
+    attachments:body.type==="recognition"?attachments.map(file=>({name:file.name,type:file.type,data:file.data})):[]
+  };
   const encrypted=await encryptPrivatePayload(env,payload);
   const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
     .bind(id,body.type,trackingHash,idemHash,encrypted).run().catch(()=>null);
   if (!inserted?.success) return new Response(JSON.stringify({error:"No se pudo registrar la solicitud. Inténtelo nuevamente."}),{status:503,headers:{"content-type":"application/json"}});
   const labels={information:"Información sobre trámites",complaint:"Queja o reclamación",suggestion:"Sugerencia",recognition:"Reconocimiento o agradecimiento",incident:"Reporte de dificultad",contact:"Solicitud de contacto institucional",satisfaction:"Encuesta de satisfacción"};
-  const familyMail=renderInstitutionalEmail({preheader:"Su comunicación fue recibida por el HPJRM.",status:"Solicitud recibida",title:"Recibimos su comunicación",intro:"Su comunicación fue registrada en el canal de Soporte y retroalimentación del hospital.",details:[{label:"Nombre y apellidos",value:payload.full_name},{label:"Correo electrónico",value:payload.email},{label:"Tipo de solicitud",value:labels[body.type]}],trackingCode:tracking,notice:"Conserve el código de seguimiento. La recepción de esta comunicación no sustituye los canales de urgencia médica. "+FAMILY_ATTENDANCE_NOTICE});
-  const internalMail=renderInstitutionalEmail({preheader:"Nueva comunicación de una familia.",status:"Nueva solicitud",title:"Nueva comunicación en Soporte",intro:"El portal recibió una nueva comunicación que requiere revisión institucional.",details:[{label:"Tipo de solicitud",value:labels[body.type]},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:tracking}],notice:"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."});
+  const internalMail=renderInstitutionalEmail({
+    preheader:anonymousSurvey?"Nueva encuesta anónima.":"Nueva comunicación de una familia.",
+    status:anonymousSurvey?"Encuesta anónima recibida":"Nueva solicitud",
+    title:anonymousSurvey?"Nueva respuesta anónima de satisfacción":"Nueva comunicación en Soporte",
+    intro:anonymousSurvey?"El portal recibió una respuesta voluntaria y anónima sobre la atención y las instalaciones.":"El portal recibió una nueva comunicación que requiere revisión institucional.",
+    details:[{label:"Tipo de solicitud",value:labels[body.type]},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:anonymousSurvey?"No se emite para encuestas anónimas":tracking}],
+    notice:anonymousSurvey
+      ?"Valoración de la atención: "+body.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+body.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
+      :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."+
+       (payload.attachments.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")
+  });
   let emailStatus="sent";
-  try { await sendInstitutionalEmail(env,{to:payload.email,subject:"Solicitud recibida · Soporte HPJRM",text:familyMail.text,html:familyMail.html}); }
-  catch { emailStatus="failed"; }
-  try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:"Nueva comunicación · Soporte HPJRM",text:internalMail.text,html:internalMail.html}); }
+  if (!anonymousSurvey) {
+    const familyMail=renderInstitutionalEmail({
+      preheader:"Su comunicación fue recibida por el HPJRM.",
+      status:"Solicitud recibida",
+      title:"Recibimos su comunicación",
+      intro:"Su comunicación fue registrada en el canal de Soporte y retroalimentación del hospital.",
+      details:[{label:"Nombre y apellidos",value:payload.full_name},{label:"Correo electrónico",value:payload.email},{label:"Tipo de solicitud",value:labels[body.type]}],
+      trackingCode:tracking,
+      notice:"Conserve el código de seguimiento. La recepción de esta comunicación no sustituye los canales de urgencia médica. "+FAMILY_ATTENDANCE_NOTICE
+    });
+    try { await sendInstitutionalEmail(env,{to:payload.email,subject:"Solicitud recibida · Soporte HPJRM",text:familyMail.text,html:familyMail.html}); }
+    catch { emailStatus="failed"; }
+  }
+  try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:anonymousSurvey?"Encuesta anónima · Soporte HPJRM":"Nueva comunicación · Soporte HPJRM",text:internalMail.text,html:internalMail.html}); }
   catch { emailStatus="failed"; }
   await env.DB.prepare("UPDATE support_requests SET email_status=? WHERE id=?").bind(emailStatus,id).run();
   await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'support_request_created','support_request',?,'success')")
     .bind(crypto.randomUUID(),trackingHash,id).run();
-  return new Response(JSON.stringify({status:"received",tracking_code:tracking,message:"Su comunicación fue registrada. Conserve el código para consultar su estado."}),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
+  return new Response(JSON.stringify({
+    status:"received",
+    ...(anonymousSurvey?{}:{tracking_code:tracking}),
+    message:anonymousSurvey
+      ?"Su encuesta anónima fue recibida. Gracias por contribuir a mejorar nuestros servicios."
+      :"Su comunicación fue registrada. Recibirá un correo automático de confirmación. Conserve el código para consultar su estado."
+  }),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
 export async function lookupSupportRequest(db,code) {
   if (!/^[A-F0-9]{32}$/.test(code)) return null;
   const hash=await sha256(code);
   const row=await db.prepare("SELECT request_type,status,requested_at FROM support_requests WHERE tracking_code_hash=?").bind(hash).first();
   if (!row) return null;
-  return {status:row.status,type:row.request_type,received_at:row.requested_at,note:"La comunicación fue recibida por el canal de Soporte y retroalimentación."};
+  const labels={received:"Recibida",under_review:"Estamos trabajando",answered:"Respuesta institucional emitida",closed:"Cerrada"};
+  return {
+    status:row.status,
+    status_label:labels[row.status]||row.status,
+    type:row.request_type,
+    received_at:row.requested_at,
+    note:row.request_type==="complaint"
+      ?"La reclamación fue recibida por el canal de Soporte. El hospital enviará un correo automático de recepción. El plazo de respuesta es de 24 horas, desde las 8:00 a. m. del día de recepción hasta las 8:00 a. m. del día siguiente."
+      :"La comunicación fue recibida por el canal de Soporte y retroalimentación."
+  };
 }
 
 export async function lookupFamilyRequest(db,code) {
