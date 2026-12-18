@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { operationalReplyTemplate } from "../src/operational.js";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
+const isolated = source
+  .replace('import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";', `
+    const renderInstitutionalEmail = ({ status, title, intro, details = [], notice = "" }) => ({
+      html: "<html></html>",
+      text: [status, title, intro, ...details.map(item => item.label + ": " + item.value), notice].join("\\n")
+    });
+  `)
+  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', "const confirmSenderChallenge = async () => ({ handled: true });");
+const { operationalReplyTemplate } = await import(
+  "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
+);
 
 test("acknowledgement is a fixed template and does not echo the original message", () => {
   const mail = operationalReplyTemplate("simulated", { original: "PRIVATE PATIENT DATA" });
@@ -23,9 +36,6 @@ test("clarification response contains only bounded deterministic questions", () 
   assert.doesNotMatch(mail.text, /PRIVATE PATIENT DATA/);
 });
 
-test("unrecognized states do not produce an operational reply", async () => {
-  const source = await (await import("node:fs/promises")).readFile(
-    new URL("../src/operational.js", import.meta.url), "utf8"
-  );
+test("unrecognized states do not produce an operational reply", () => {
   assert.match(source, /\["simulated", "needs_clarification"\]/);
 });
