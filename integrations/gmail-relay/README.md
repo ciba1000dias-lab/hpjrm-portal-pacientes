@@ -35,14 +35,19 @@ Para detener el polling, ejecutar manualmente `removeOperationalInboxTrigger`.
 - Solo etiqueta un mensaje cuando el Worker responde HTTP 202 y `accepted=true`. Los demás quedan disponibles para reintento.
 - Utiliza bloqueo para evitar ejecuciones simultáneas.
 - Ante rechazo de autenticación o indisponibilidad temporal del Worker, detiene el lote.
+- Backoff exponencial persistente en Script Properties; cinco fallos consecutivos abren el circuito durante al menos 15 minutos.
+- Presupuesto diario de 300 mensajes enviados al Worker y máximo de 10 por ejecución. Al agotarse, el relay se detiene hasta el siguiente día de La Habana.
 - El Worker sigue siendo responsable de validar autenticación, autorización del remitente, permisos, alcance e idempotencia.
+
+## Funciones incorporadas en la rama de etapa 2
+
+- Desafío independiente de remitentes y aprobación administrativa separada.
+- Acuses y aclaraciones con plantillas cerradas y outbox idempotente.
+- Entrega de ofertas de reprogramación por correo o Telegram, recuperando el contacto desde el bloque cifrado y sin almacenar destinatarios en la cola.
+- Resumen diario del Puesto de Mando a `OPERATIONAL_ALERT_EMAIL`, limitado a métricas operativas sin datos personales o clínicos.
+- Alertas técnicas deduplicadas ante agotamiento de reintentos.
 
 ## Pendientes antes de autonomía real
 
-- Implementar y probar el desafío independiente de verificación de remitentes.
 - Revisar autenticación de Google con mensajes reales de prueba y múltiples formatos MIME.
-- Añadir backoff persistente, presupuesto diario de ejecuciones y circuit breaker de cuota.
-- Crear acuses y solicitudes de aclaración con plantillas seguras.
-- Distribuir ofertas familiares mediante outbox idempotente.
-- Incorporar resumen diario y alertas del Puesto de Mando.
 - Configurar triggers solo tras autorización específica. No se ha habilitado ningún trigger desde este repositorio.
