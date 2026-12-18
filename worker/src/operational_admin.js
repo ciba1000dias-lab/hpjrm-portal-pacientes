@@ -330,6 +330,20 @@ export async function operationalAdminReadiness(request, env) {
   for (const [key, present] of Object.entries(database)) {
     if (!present) blockers.push("Falta estructura D1: " + key);
   }
+  const uncertainDeliveryCounts = {};
+  for (const [key, table] of Object.entries({
+    operational_mail: "operational_mail_outbox",
+    reschedule_offer: "reschedule_offer_outbox",
+    digest: "operational_digest_outbox",
+    alert: "operational_alert_outbox"
+  })) {
+    try {
+      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE status='uncertain'").first();
+      uncertainDeliveryCounts[key] = Number(row?.n || 0);
+    } catch { uncertainDeliveryCounts[key] = null; }
+  }
+  const unresolvedDeliveries = Object.values(uncertainDeliveryCounts).some(value => value === null || value > 0);
+  if (unresolvedDeliveries) blockers.push("Existen entregas con resultado incierto o no verificable; requieren conciliación manual.");
   let publicBooking = null;
   try {
     const setting = await env.DB.prepare("SELECT value FROM portal_settings WHERE key='public_booking_enabled'").first();
@@ -364,6 +378,7 @@ export async function operationalAdminReadiness(request, env) {
     ok: blockers.length === 0,
     mode: "read_only_preflight",
     database,
+    uncertain_delivery_counts: uncertainDeliveryCounts,
     secrets_configured: secrets,
     public_booking_disabled: Boolean(publicBooking),
     master_sender_verified_but_inactive: masterVerifiedInactive,
