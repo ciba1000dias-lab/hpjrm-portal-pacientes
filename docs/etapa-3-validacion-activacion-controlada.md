@@ -110,3 +110,7 @@ Las cuatro outboxes admiten el estado `uncertain`. Si un proveedor externo pudo 
 En el HEAD de la rama `feat/phase-2-institutional-autonomy`, commit inicial de esta revisión `c9435adf358143086f42e2ba008ae7257205bccb`, GitHub Actions reportó validación exitosa en los eventos `pull_request` (run 314) y `push` (run 313). Después se añadieron cambios para incluir las entregas inciertas en el resumen diario; esos cambios requieren una nueva ejecución CI antes de considerarlos validados.
 
 La PR #26 continúa abierta y en borrador; la PR #27 continúa abierta y en borrador y depende de la #26. No se ha autorizado ni realizado despliegue, migración, instalación de activadores o comunicación real.
+
+
+### Bloqueo adicional de conciliación
+La validación/piloto requiere también la migración 0019 y la conciliación administrativa probada en D1 aislada. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada hasta una autorización específica y no se han enviado comunicaciones reales.
