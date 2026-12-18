@@ -7,7 +7,7 @@ import { encryptPrivatePayload } from "../src/family.js";
 globalThis.crypto ??= webcrypto;
 const KEY=Buffer.alloc(32,9).toString("base64");
 const TOKEN="c".repeat(64);
-const REQUEST_ID="request-00000000-0000-4000-8000-000000000001";
+const REQUEST_ID="00000000-0000-4000-8000-000000000001";
 
 async function fixture() {
  const encrypted=await encryptPrivatePayload({PII_ENCRYPTION_KEY:KEY},{
