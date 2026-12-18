@@ -2,7 +2,7 @@ import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, a
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
 import { operationalAdminOverview, operationalAdminDecision } from "./operational_admin.js";
-import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
+import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, processSupportEmailRetries, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -422,6 +422,7 @@ export default {
     ctx.waitUntil((async () => {
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
+      await processSupportEmailRetries(env);
     })());
   },
 };

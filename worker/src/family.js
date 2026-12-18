@@ -594,6 +594,26 @@ export async function manageAppointment(request,env,code,action,ctx) {
 }
 
 const SUPPORT_TYPES = new Set(["information","complaint","suggestion","recognition","incident","contact","satisfaction"]);
+const SUPPORT_TYPE_LABELS={information:"Información sobre trámites",complaint:"Queja o reclamación",suggestion:"Sugerencia",recognition:"Reconocimiento o agradecimiento",incident:"Reporte de dificultad",contact:"Solicitud de contacto institucional",satisfaction:"Encuesta de satisfacción"};
+function renderSupportInternalEmail(payload,id,tracking){
+ const anonymous=payload.type==="satisfaction";
+ return renderInstitutionalEmail({
+  preheader:anonymous?"Nueva encuesta anónima.":"Nueva comunicación de una familia.",
+  status:anonymous?"Encuesta anónima recibida":"Nueva solicitud",
+  title:anonymous?"Nueva respuesta anónima de satisfacción":"Nueva comunicación en Soporte",
+  intro:anonymous?"El portal recibió una respuesta voluntaria y anónima sobre la atención y las instalaciones.":"El portal recibió una nueva comunicación que requiere revisión institucional.",
+  details:[{label:"Tipo de solicitud",value:SUPPORT_TYPE_LABELS[payload.type]||payload.type},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:anonymous?"No se emite para encuestas anónimas":tracking}],
+  notice:anonymous
+   ?"Valoración de la atención: "+payload.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+payload.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
+   :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."+
+    (payload.attachments?.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")+
+    (payload.type==="recognition"?" Autorización de difusión institucional: "+(payload.publication_consent?"Sí.":"No."):"")
+ });
+}
+async function deliverSupportInternalEmail(env,payload,id,tracking){
+ const mail=renderSupportInternalEmail(payload,id,tracking);
+ await sendInstitutionalEmail(env,{to:EMAIL_BRAND.reply,subject:payload.type==="satisfaction"?"Encuesta anónima · Soporte HPJRM":"Nueva comunicación · Soporte HPJRM",text:mail.text,html:mail.html});
+}
 export async function createSupportRequest(request, env) {
   if (!env.DB || !env.PII_ENCRYPTION_KEY || !env.TRACKING_SECRET) {
     return new Response(JSON.stringify({error:"El servicio no está disponible en este momento."}),{status:503,headers:{"content-type":"application/json"}});
@@ -620,9 +640,21 @@ export async function createSupportRequest(request, env) {
     return new Response(JSON.stringify({error:anonymousSurvey?"Seleccione una valoración para ambos aspectos e inténtelo nuevamente.":"Revise los datos y autorice el uso de la información para tramitar la solicitud."}),{status:400,headers:{"content-type":"application/json"}});
   }
   const idemHash=await sha256(idem);
-  const prior=await env.DB.prepare("SELECT id FROM support_requests WHERE idempotency_key=?").bind(idemHash).first();
+  const prior=await env.DB.prepare("SELECT id,email_status,encrypted_payload FROM support_requests WHERE idempotency_key=?").bind(idemHash).first();
   const tracking=await hmacCode(env.TRACKING_SECRET,idem);
-  if (prior) return new Response(JSON.stringify({status:"received",message:"La solicitud ya estaba registrada.",...(anonymousSurvey?{}:{tracking_code:tracking})}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  if (prior) {
+    if(prior.email_status!=="sent"){
+      try {
+        const previousPayload=await decryptPrivatePayload(env,prior.encrypted_payload);
+        await deliverSupportInternalEmail(env,previousPayload,prior.id,previousPayload.tracking_code||tracking);
+        await env.DB.prepare("UPDATE support_requests SET email_status='sent' WHERE id=?").bind(prior.id).run();
+      } catch {
+        await env.DB.prepare("UPDATE support_requests SET email_status='failed' WHERE id=?").bind(prior.id).run();
+        return new Response(JSON.stringify({error:"La comunicación quedó registrada, pero no se pudo enviar el aviso al hospital. Vuelva a intentarlo; no necesita crear otra solicitud."}),{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
+      }
+    }
+    return new Response(JSON.stringify({status:"received",message:"La solicitud está registrada y el aviso institucional fue enviado.",...(anonymousSurvey?{}:{tracking_code:tracking})}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+  }
   const id=crypto.randomUUID(),trackingHash=await sha256(tracking);
   const payload={
     full_name:anonymousSurvey?"":body.full_name.trim(),
@@ -633,41 +665,33 @@ export async function createSupportRequest(request, env) {
     rating_attention:anonymousSurvey?body.rating_attention:null,
     rating_conditions:anonymousSurvey?body.rating_conditions:null,
     attachments:body.type==="recognition"?attachments.map(file=>({name:file.name,type:file.type,data:file.data})):[],
-    publication_consent:body.type==="recognition"&&body.publication_consent===true
+    publication_consent:body.type==="recognition"&&body.publication_consent===true,
+    tracking_code:tracking
   };
   const encrypted=await encryptPrivatePayload(env,payload);
   const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
     .bind(id,body.type,trackingHash,idemHash,encrypted).run().catch(()=>null);
   if (!inserted?.success) return new Response(JSON.stringify({error:"No se pudo registrar la solicitud. Inténtelo nuevamente."}),{status:503,headers:{"content-type":"application/json"}});
-  const labels={information:"Información sobre trámites",complaint:"Queja o reclamación",suggestion:"Sugerencia",recognition:"Reconocimiento o agradecimiento",incident:"Reporte de dificultad",contact:"Solicitud de contacto institucional",satisfaction:"Encuesta de satisfacción"};
-  const internalMail=renderInstitutionalEmail({
-    preheader:anonymousSurvey?"Nueva encuesta anónima.":"Nueva comunicación de una familia.",
-    status:anonymousSurvey?"Encuesta anónima recibida":"Nueva solicitud",
-    title:anonymousSurvey?"Nueva respuesta anónima de satisfacción":"Nueva comunicación en Soporte",
-    intro:anonymousSurvey?"El portal recibió una respuesta voluntaria y anónima sobre la atención y las instalaciones.":"El portal recibió una nueva comunicación que requiere revisión institucional.",
-    details:[{label:"Tipo de solicitud",value:labels[body.type]},{label:"Identificador interno",value:id},{label:"Código de seguimiento",value:anonymousSurvey?"No se emite para encuestas anónimas":tracking}],
-    notice:anonymousSurvey
-      ?"Valoración de la atención: "+body.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+body.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
-      :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."+
-       (payload.attachments.length?" Archivos adjuntos recibidos: "+payload.attachments.map(file=>file.name).join(", ")+".":"")+(body.type==="recognition"?" Autorización de difusión institucional: "+(payload.publication_consent?"Sí.":"No."):"")
-  });
-  let emailStatus="sent";
+  try {
+    await deliverSupportInternalEmail(env,payload,id,tracking);
+    await env.DB.prepare("UPDATE support_requests SET email_status='sent' WHERE id=?").bind(id).run();
+  } catch {
+    await env.DB.prepare("UPDATE support_requests SET email_status='failed' WHERE id=?").bind(id).run();
+    return new Response(JSON.stringify({error:"La comunicación quedó registrada, pero no se pudo enviar el aviso al hospital. Vuelva a intentarlo; no necesita crear otra solicitud."}),{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
+  }
   if (!anonymousSurvey) {
     const familyMail=renderInstitutionalEmail({
       preheader:"Su comunicación fue recibida por el HPJRM.",
       status:"Solicitud recibida",
       title:"Recibimos su comunicación",
       intro:"Su comunicación fue registrada en el canal de Soporte y retroalimentación del hospital.",
-      details:[{label:"Nombre y apellidos",value:payload.full_name},{label:"Correo electrónico",value:payload.email},{label:"Tipo de solicitud",value:labels[body.type]}],
+      details:[{label:"Nombre y apellidos",value:payload.full_name},{label:"Correo electrónico",value:payload.email},{label:"Tipo de solicitud",value:SUPPORT_TYPE_LABELS[body.type]}],
       trackingCode:tracking,
       notice:"Conserve el código de seguimiento. La recepción de esta comunicación no sustituye los canales de urgencia médica. "+FAMILY_ATTENDANCE_NOTICE
     });
     try { await sendInstitutionalEmail(env,{to:payload.email,subject:"Solicitud recibida · Soporte HPJRM",text:familyMail.text,html:familyMail.html}); }
-    catch { emailStatus="failed"; }
+    catch { /* La notificación institucional ya fue entregada; no invalidar el registro si falla el acuse a la familia. */ }
   }
-  try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:anonymousSurvey?"Encuesta anónima · Soporte HPJRM":"Nueva comunicación · Soporte HPJRM",text:internalMail.text,html:internalMail.html}); }
-  catch { emailStatus="failed"; }
-  await env.DB.prepare("UPDATE support_requests SET email_status=? WHERE id=?").bind(emailStatus,id).run();
   await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'support_request_created','support_request',?,'success')")
     .bind(crypto.randomUUID(),trackingHash,id).run();
   return new Response(JSON.stringify({
@@ -678,6 +702,21 @@ export async function createSupportRequest(request, env) {
       :"Su comunicación fue registrada. Recibirá un correo automático de confirmación. Conserve el código para consultar su estado."
   }),{status:201,headers:{"content-type":"application/json","cache-control":"no-store"}});
 }
+export async function processSupportEmailRetries(env) {
+ if(!env.DB||!env.PII_ENCRYPTION_KEY||!env.TRACKING_SECRET)return;
+ const rows=await env.DB.prepare("SELECT id,encrypted_payload FROM support_requests WHERE email_status IN ('pending','failed') AND requested_at>=datetime('now','-48 hours') ORDER BY requested_at ASC LIMIT 20").all();
+ for(const row of rows.results||[]){
+  try{
+   const payload=await decryptPrivatePayload(env,row.encrypted_payload);
+   const tracking=payload.tracking_code||"";
+   await deliverSupportInternalEmail(env,payload,row.id,tracking);
+   await env.DB.prepare("UPDATE support_requests SET email_status='sent' WHERE id=? AND email_status IN ('pending','failed')").bind(row.id).run();
+  }catch{
+   await env.DB.prepare("UPDATE support_requests SET email_status='failed' WHERE id=?").bind(row.id).run();
+  }
+ }
+}
+
 export async function lookupSupportRequest(db,code) {
   if (!/^[A-F0-9]{32}$/.test(code)) return null;
   const hash=await sha256(code);
