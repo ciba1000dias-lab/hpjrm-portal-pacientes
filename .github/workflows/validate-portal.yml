@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/gmail-operational-receiver-v2]
+    branches: [main, feat/gmail-operational-receiver-v2, feat/phase-2-institutional-autonomy]
 
 jobs:
   syntax:
@@ -26,6 +26,7 @@ jobs:
           node --input-type=module --check < worker/src/operational_offers.js
           node --input-type=module --check < worker/src/operational_offer_store.js
           node --input-type=module --check < worker/src/operational_family.js
+          node --input-type=module --check < integrations/gmail-relay/Code.gs
           node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
