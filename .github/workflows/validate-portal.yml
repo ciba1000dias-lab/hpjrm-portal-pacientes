@@ -24,7 +24,7 @@ jobs:
           node --input-type=module --check < worker/src/operational_admin.js
           node --input-type=module --check < worker/src/operational_reschedule.js
           node --input-type=module --check < worker/src/support_admin.js
-          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/support_admin.test.mjs
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/support_admin.test.mjs worker/tests/support_response.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
           node --check assets/admin-support.js
