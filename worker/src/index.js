@@ -324,11 +324,11 @@ export default {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
       if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
       if (url.pathname === "/api/admin/operational/senders" && request.method === "GET") return cors(await listOperationalSenders(request, env));
-      const senderChallengeMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/senders\\/([^/]+)\\/challenge$/);
+      const senderChallengeMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/challenge$/);
       if (senderChallengeMatch && request.method === "POST") return cors(await createSenderChallenge(request, env, decodeURIComponent(senderChallengeMatch[1])));
-      const senderActivateMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/senders\\/([^/]+)\\/activate$/);
+      const senderActivateMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/activate$/);
       if (senderActivateMatch && request.method === "POST") return cors(await activateVerifiedSender(request, env, decodeURIComponent(senderActivateMatch[1])));
-      const senderRevokeMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/senders\\/([^/]+)\\/revoke$/);
+      const senderRevokeMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/revoke$/);
       if (senderRevokeMatch && request.method === "POST") return cors(await revokeOperationalSender(request, env, decodeURIComponent(senderRevokeMatch[1])));
       const familyOfferMatch = url.pathname.match(/^\/api\/family\/reschedule-offers\/([A-Za-z0-9_-]{32,200})$/);
       if (familyOfferMatch && ["GET", "POST"].includes(request.method)) {
