@@ -739,7 +739,7 @@ export async function lookupSupportRequest(db,code) {
   if (!row) return null;
   const labels={received:"Recibida",under_review:"Estamos trabajando",answered:"Respuesta institucional emitida",closed:"Cerrada"};
   const decisions={family_right:"Lo sentimos, usted tiene la razón.",not_family_right:"Lo sentimos, usted no tiene la razón."};
-  return {status:row.status,status_label:labels[row.status]||row.status,type:row.request_type,received_at:row.requested_at,due_at:row.due_at||null,decision:row.decision?decisions[row.decision]:null,response:row.response_text||null,responded_at:row.responded_at||null,
+  return {status:row.status,status_label:labels[row.status]||row.status,type:row.request_type,received_at:row.requested_at,due_at:row.due_at||cubaSupportDeadline(row.requested_at),decision:row.decision?decisions[row.decision]:null,response:row.response_text||null,responded_at:row.responded_at||null,
     note:row.request_type==="complaint"?"La reclamación fue recibida por el canal de Soporte. El plazo institucional vence a las 8:00 a. m. del día siguiente a su recepción.":"La comunicación fue recibida por el canal de Soporte y retroalimentación."};
 }
 
