@@ -88,6 +88,7 @@ export async function adminRespondToComplaint(request, env, requestId) {
   if (existing) {
     payload = await decryptPrivatePayload(env, existing.encrypted_payload);
     if (existing.response_email_status === "sent") return json({ error: "La respuesta ya fue enviada a la familia." }, 409);
+    if (existing.response_email_status === "uncertain") return json({ error: "La entrega del correo no pudo confirmarse. Verifique primero las bandejas de correo antes de autorizar otro envío, para evitar duplicados." }, 409);
   } else {
     const requestRow = await env.DB.prepare("SELECT id, request_type, requested_at, due_at, encrypted_payload FROM support_requests WHERE id=?").bind(requestId).first();
     if (!requestRow || requestRow.request_type !== "complaint") return json({ error: "No se encontró la reclamación." }, 404);
@@ -127,8 +128,12 @@ export async function adminRespondToComplaint(request, env, requestId) {
     await env.DB.prepare("UPDATE support_resolutions SET response_email_status='sent' WHERE support_request_id=?").bind(requestId).run();
     await audit(env.DB, admin, "support_complaint_response_emailed", requestId);
     return json({ ok: true, message: "La respuesta institucional fue enviada al correo registrado y quedó disponible mediante el código de seguimiento." });
-  } catch {
-    await env.DB.prepare("UPDATE support_resolutions SET response_email_status='failed' WHERE support_request_id=?").bind(requestId).run();
-    return json({ error: "La respuesta quedó guardada, pero no pudo enviarse por correo. Puede reintentar el envío desde el panel sin redactarla nuevamente." }, 503);
+  } catch (error) {
+    const definiteFailure = ["GMAIL_RELAY_DELIVERY_FAILED","GMAIL_RELAY_NOT_CONFIGURED","EMAIL_MESSAGE_INCOMPLETE","EMAIL_MESSAGE_TOO_LARGE","GMAIL_RELAY_URL_MUST_USE_HTTPS"].includes(String(error?.message||""));
+    const deliveryStatus = definiteFailure ? "failed" : "uncertain";
+    await env.DB.prepare("UPDATE support_resolutions SET response_email_status=? WHERE support_request_id=?").bind(deliveryStatus,requestId).run();
+    return json({ error: definiteFailure
+      ? "La respuesta quedó guardada, pero el relay confirmó que no pudo entregarla. Puede corregir la configuración y reintentar desde el panel."
+      : "La respuesta quedó guardada, pero no fue posible confirmar la entrega. Verifique primero las bandejas de correo antes de autorizar otro envío para evitar duplicados." }, 503);
   }
 }
