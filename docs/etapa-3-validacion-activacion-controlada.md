@@ -114,3 +114,21 @@ La PR #26 continúa abierta y en borrador; la PR #27 continúa abierta y en borr
 
 ### Bloqueo adicional de conciliación
 La validación/piloto requiere también la migración 0019 y la conciliación administrativa probada en D1 aislada. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada hasta una autorización específica y no se han enviado comunicaciones reales.
+
+
+## Validación D1 local y Worker (18 de diciembre de 2026)
+
+Se añadió el script scripts/validate-d1-local.sh al workflow. Usa Wrangler 4.176.0 y Miniflare, crea un almacenamiento D1 efímero, carga database/schema.sql, ejecuta secuencialmente las migraciones disponibles 0003-0019 y arranca worker/src/index.js con la vinculación D1 local. No usa credenciales Cloudflare, no establece una vinculación remota y elimina la configuración y los datos temporales al terminar.
+
+GitHub Actions run 392, ID 50251830120, HEAD 6083d21667ff32b1df2b740b7bb85db8a8c899df: **success**. Se ejecutaron correctamente:
+- 53/53 pruebas de la suite principal.
+- 19/19 pruebas SQLite de conciliación.
+- Esquema base y 88 sentencias de migración mediante D1 local/Miniflare.
+- Arranque del Worker y comprobación HTTP de /api/health y /api/services.
+- Confirmación de public_booking_enabled=false.
+- Confirmación de que la API de conciliación responde 404 mientras su bandera permanece deshabilitada.
+- Validación de sintaxis, esquema y scripts inline.
+
+Esta prueba ejecuta el Worker en el runtime local de Cloudflare y consulta D1 local. No equivale a una prueba contra la D1 remota productiva ni demuestra el envío con Gmail o Telegram. No aplica cambios a la cuenta Cloudflare institucional, no usa pacientes ni agendas reales y no despliega el Worker.
+
+La API de conciliación ya está desarrollada en la rama dependiente #28. Su activación permanece bloqueada por defecto y requiere migraciones, configuración y autorización independiente en un entorno aislado.
