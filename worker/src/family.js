@@ -610,6 +610,20 @@ function renderSupportInternalEmail(payload,id,tracking){
     (payload.type==="recognition"?" Autorización de difusión institucional: "+(payload.publication_consent?"Sí.":"No."):"")
  });
 }
+function cubaSupportDeadline(value) {
+ const source=new Date(value.endsWith('Z')?value:value.replace(' ','T')+'Z');
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(source);
+ const get=t=>Number(parts.find(p=>p.type===t)?.value);
+ const normalized=new Date(Date.UTC(get('year'),get('month')-1,get('day')+1));
+ const target={year:normalized.getUTCFullYear(),month:normalized.getUTCMonth()+1,day:normalized.getUTCDate()};
+ let guess=Date.UTC(target.year,target.month-1,target.day,8);
+ for(let i=0;i<3;i++){
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(guess));
+  const v=t=>Number(p.find(x=>x.type===t)?.value);
+  guess+=Date.UTC(target.year,target.month-1,target.day,8)-Date.UTC(v('year'),v('month')-1,v('day'),v('hour'),v('minute'),v('second'));
+ }
+ return new Date(guess).toISOString().replace('T',' ').slice(0,19);
+}
 async function deliverSupportInternalEmail(env,payload,id,tracking){
  const mail=renderSupportInternalEmail(payload,id,tracking);
  await sendInstitutionalEmail(env,{to:EMAIL_BRAND.reply,subject:payload.type==="satisfaction"?"Encuesta anónima · Soporte HPJRM":"Nueva comunicación · Soporte HPJRM",text:mail.text,html:mail.html});
@@ -669,8 +683,9 @@ export async function createSupportRequest(request, env) {
     tracking_code:tracking
   };
   const encrypted=await encryptPrivatePayload(env,payload);
-  const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload) VALUES(?,?,'received',?,?,?)")
-    .bind(id,body.type,trackingHash,idemHash,encrypted).run().catch(()=>null);
+  const dueAt=cubaSupportDeadline(new Date().toISOString());
+  const inserted=await env.DB.prepare("INSERT INTO support_requests(id,request_type,status,tracking_code_hash,idempotency_key,encrypted_payload,due_at) VALUES(?,?,'received',?,?,?,?)")
+    .bind(id,body.type,trackingHash,idemHash,encrypted,dueAt).run().catch(()=>null);
   if (!inserted?.success) return new Response(JSON.stringify({error:"No se pudo registrar la solicitud. Inténtelo nuevamente."}),{status:503,headers:{"content-type":"application/json"}});
   try {
     await deliverSupportInternalEmail(env,payload,id,tracking);
@@ -720,18 +735,12 @@ export async function processSupportEmailRetries(env) {
 export async function lookupSupportRequest(db,code) {
   if (!/^[A-F0-9]{32}$/.test(code)) return null;
   const hash=await sha256(code);
-  const row=await db.prepare("SELECT request_type,status,requested_at FROM support_requests WHERE tracking_code_hash=?").bind(hash).first();
+  const row=await db.prepare("SELECT s.request_type,s.status,s.requested_at,s.due_at,r.decision,r.response_text,r.responded_at FROM support_requests s LEFT JOIN support_resolutions r ON r.support_request_id=s.id WHERE s.tracking_code_hash=?").bind(hash).first();
   if (!row) return null;
   const labels={received:"Recibida",under_review:"Estamos trabajando",answered:"Respuesta institucional emitida",closed:"Cerrada"};
-  return {
-    status:row.status,
-    status_label:labels[row.status]||row.status,
-    type:row.request_type,
-    received_at:row.requested_at,
-    note:row.request_type==="complaint"
-      ?"La reclamación fue recibida por el canal de Soporte. El hospital enviará un correo automático de recepción. El plazo de respuesta es de 24 horas, desde las 8:00 a. m. del día de recepción hasta las 8:00 a. m. del día siguiente."
-      :"La comunicación fue recibida por el canal de Soporte y retroalimentación."
-  };
+  const decisions={family_right:"Lo sentimos, usted tiene la razón.",not_family_right:"Lo sentimos, usted no tiene la razón."};
+  return {status:row.status,status_label:labels[row.status]||row.status,type:row.request_type,received_at:row.requested_at,due_at:row.due_at||null,decision:row.decision?decisions[row.decision]:null,response:row.response_text||null,responded_at:row.responded_at||null,
+    note:row.request_type==="complaint"?"La reclamación fue recibida por el canal de Soporte. El plazo institucional vence a las 8:00 a. m. del día siguiente a su recepción.":"La comunicación fue recibida por el canal de Soporte y retroalimentación."};
 }
 
 export async function lookupFamilyRequest(db,code) {
