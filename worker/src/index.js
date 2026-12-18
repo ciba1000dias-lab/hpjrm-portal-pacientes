@@ -345,7 +345,7 @@ export default {
       if (url.pathname === "/api/admin/operational/overview" && request.method === "GET") return cors(await operationalAdminOverview(request, env));
       if (url.pathname === "/api/admin/operational/readiness" && request.method === "GET") return cors(await operationalAdminReadiness(request, env));
       if (url.pathname === "/api/admin/operational/uncertain-deliveries" && request.method === "GET") return cors(await listUncertainDeliveries(request, env));
-      const deliveryReconcileMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/deliveries\\/([a-z_]+)\\/([A-Za-z0-9_-]{8,100})\\/reconcile$/);
+      const deliveryReconcileMatch = url.pathname.match(/^\/api\/admin\/operational\/deliveries\/([a-z_]+)\/([A-Za-z0-9_-]{8,100})\/reconcile$/);
       if (deliveryReconcileMatch && request.method === "POST") return cors(await reconcileUncertainDelivery(request, env, deliveryReconcileMatch[1], deliveryReconcileMatch[2]));
       const operationalDecisionMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/(approve|reject)$/);
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
