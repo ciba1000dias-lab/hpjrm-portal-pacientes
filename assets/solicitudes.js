@@ -60,6 +60,8 @@ function buildForm({service,date,slots=[],endpoint="/api/appointments",archive=f
  panel.classList.add("family-modal-content");
  panel.append(el("h3","",archive?"Solicitud de resumen de historia clínica":isNew?"Confección de historia clínica":"Datos para solicitar el turno"));
  panel.append(el("p","family-hint",archive?"Archivo revisará la solicitud y comprobará la disponibilidad de la historia clínica.":isNew?"Solo para pacientes que nunca han tenido historia clínica en el HPJRM.":"Complete los datos del paciente y de la persona responsable. La confirmación llegará al correo indicado."));
+ if(isNew){panel.append(el("p","family-hint","Documentación para presentar: carné de identidad del menor, si dispone; carné de identidad del solicitante; remisión o indicación médica. Se ofrece un solo turno diario, a las 10:00 a. m., de lunes a viernes."));}
+ if(archive){panel.append(el("p","family-hint","Puede solicitarlo madre, padre o tutor legal. Otro familiar debe presentar autorización escrita. Lleve los documentos de identidad del menor y del solicitante, explique el motivo y recoja el resumen personalmente. Plazo: 15 días hábiles tras la aceptación."));}
  const form=document.createElement("form"),grid=el("div","family-grid");form.noValidate=true;
  const name=field("Nombre y apellidos del paciente","text",true);name.input.maxLength=160;name.input.autocomplete="name";
  const dob=field("Fecha de nacimiento","date",true);dob.input.max=today();
@@ -148,7 +150,7 @@ function attachArchive(root,services=[],onSelect){
  if(!root||root.dataset.archiveForms==="1")return;root.dataset.archiveForms="1";const cards=[...root.children];if(!cards.length)return;
  const first=cards[0],second=cards[1],firstDetail=first.querySelector(".archive-detail")||first,secondDetail=second?.querySelector(".archive-detail")||second;
  const newHC=services.find(s=>s.id==="confeccion-hc");
- if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint",bookingEnabled?"Se ofrecen seis horarios diarios de diez minutos, de lunes a viernes, entre las 10:00 y las 11:00 a. m. Seleccione una fecha para consultar los cupos.":"La agenda de confección de historia clínica no está disponible temporalmente."))}
+ if(firstDetail){const b=button("Consultar agenda y reservar horario","secondary");b.disabled=!newHC;b.addEventListener("click",()=>{if(newHC&&typeof onSelect==="function")onSelect(newHC)});firstDetail.append(b,el("p","family-hint",bookingEnabled?"Se ofrece un solo turno diario a las 10:00 a. m., de lunes a viernes. Seleccione una fecha para consultar la disponibilidad.":"La agenda de confección de historia clínica no está disponible temporalmente."))}
  if(secondDetail){const b=button(bookingEnabled?"Solicitar resumen de historia clínica":"Servicio no disponible temporalmente",bookingEnabled?"":"secondary");b.disabled=!bookingEnabled;if(bookingEnabled)b.addEventListener("click",()=>{openModal(buildForm({service:{id:"resumen-hc",category:"archivo"},endpoint:"/api/archive/summary",archive:true}),()=>{b.disabled=false});b.disabled=true});secondDetail.append(b)}
 }
 function attachTracking(root){
