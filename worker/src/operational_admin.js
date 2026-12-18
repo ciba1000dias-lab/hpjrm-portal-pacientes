@@ -279,6 +279,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
       appointment_ref: assignment.appointment_ref,
       offer_id: result.id,
       status: result.status,
+      expires_at: expiresAt,
       family_url: base + "/reprogramacion.html?token=" + encodeURIComponent(token)
     });
   }
@@ -295,7 +296,6 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     service: action.service_name,
     created_count: links.length,
     unresolved_count: plan.unresolved_count,
-    expires_at: expiresAt,
     notifications_sent: false,
     offers: links,
     message: "Ofertas creadas. Las familias aún no han sido notificadas; la integración de envío se completa en la etapa 2."
