@@ -43,7 +43,7 @@ export async function listUncertainDeliveries(request, env) {
       FROM ${table}
       WHERE status='uncertain'
       ORDER BY created_at ASC
-      LIMIT 100
+      LIMIT 500
     `).all();
     for (const row of rows.results || []) {
       results.push({
@@ -59,7 +59,7 @@ export async function listUncertainDeliveries(request, env) {
       });
     }
   }
-  return json({ items: results.slice(0, 200), count: Math.min(results.length, 200) });
+  return json({ items: results.slice(0, 2000), count: Math.min(results.length, 2000), truncated: results.length >= 2000 });
 }
 
 export async function reconcileUncertainDelivery(request, env, outboxType, outboxId) {
