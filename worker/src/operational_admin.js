@@ -1,6 +1,6 @@
 import { requireAdmin } from "./admin.js";
 import { planAbsenceReschedule } from "./operational_reschedule.js";
-import { createRescheduleOffer } from "./operational_offer_store.js";
+import { createRescheduleOffer, expireRescheduleOffers } from "./operational_offer_store.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -186,6 +186,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
   if (!env.DB || typeof env.RESCHEDULE_OFFER_SECRET !== "string" || env.RESCHEDULE_OFFER_SECRET.length < 32 || !/^[A-Fa-f0-9-]{20,80}$/.test(actionId)) {
     return json({ error: "Servicio no disponible o configuración incompleta." }, 503);
   }
+  await expireRescheduleOffers(env.DB);
   const action = await env.DB.prepare(`
     SELECT a.id, a.action_type, a.service_id, a.parameters_json, a.status,
            s.name AS service_name, s.schedule_mode, s.reference_time
