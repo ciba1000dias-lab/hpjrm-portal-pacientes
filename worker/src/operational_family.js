@@ -30,7 +30,7 @@ export async function familyRescheduleOffer(request, env, ctx, token, method) {
       expires_at: offer.expires_at,
       can_respond: offer.status === "offered",
       message: offer.status === "offered"
-        ? "Revise la nueva fecha y elija aceptar o rechazar. La cita solo cambiará después de su aceptación."
+        ? "Revise la nueva fecha y elija aceptarla o cancelar el turno."
         : offer.status === "accepted"
           ? "La propuesta fue aceptada y el turno quedó actualizado."
           : offer.status === "cancelled"
