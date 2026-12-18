@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = fs.readFileSync(new URL("./Code.gs", import.meta.url), "utf8");
 
-function harness({ responseCode = 202, responseBody = '{"accepted":true}', messages = null, dailyCount = 0, lock = true } = {}) {
+function harness({ responseCode = 202, responseBody = '{"accepted":true}', messages = null, dailyCount = 0, lock = true, emptyBody = false } = {}) {
   const properties = new Map([
     ["HPJRM_WORKER_URL", "https://hpjrm-validation.example.workers.dev/api/operational/inbox"],
     ["HPJRM_INGEST_SECRET", "x".repeat(48)],
@@ -26,7 +26,7 @@ function harness({ responseCode = 202, responseBody = '{"accepted":true}', messa
         { name: "Date", value: new Date().toUTCString() },
         { name: "Authentication-Results", value: "mx.google.com; dmarc=pass header.from=example.org; spf=pass; dkim=pass" }
       ],
-      body: { data: Buffer.from("Suspender la agenda de prueba hasta nuevo aviso", "utf8").toString("base64url") }
+      body: { data: Buffer.from(emptyBody ? "" : "Suspender la agenda de prueba hasta nuevo aviso", "utf8").toString("base64url") }
     }
   };
   const response = {
@@ -88,7 +88,7 @@ test("only HTTP 202 with accepted=true labels the Gmail message", () => {
   const result = h.context.pollOperationalInbox();
   assert.equal(result.delivered, 1);
   assert.equal(h.calls.modify.length, 1);
-  assert.deepEqual(h.calls.modify[0].body.addLabelIds, ["label-1"]);
+  assert.equal(Array.from(h.calls.modify[0].body.addLabelIds).join(","), "label-1");
   assert.equal(h.calls.fetch.length, 1);
   const sent = JSON.parse(h.calls.fetch[0].options.payload);
   assert.equal(sent.message_id, "gmail-message-1");
@@ -134,7 +134,7 @@ test("concurrent trigger execution is skipped by the script lock", () => {
 });
 
 test("relay sends bounded plain text and ignores messages without readable text", () => {
-  const h = harness({ messages: [{ id: "empty-message" }] });
+  const h = harness({ messages: [{ id: "empty-message" }], emptyBody: true });
   const result = h.context.pollOperationalInbox();
   assert.equal(result.delivered, 0);
   assert.equal(result.deferred, 1);
