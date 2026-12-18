@@ -91,6 +91,7 @@ Cada puerta debe registrar fecha, responsable, resultado, evidencia y autorizaci
 
 - Preflight de solo lectura incorporado al Worker.
 - Respuestas institucionales cerradas y outbox idempotente incorporadas.
-- Migraciones 0016 y 0017 preparadas, no aplicadas a D1.
+- Migraciones 0016, 0017 y 0018 preparadas, no aplicadas a D1.
+- GitHub Actions run 271, commit `dfd44a0d4a75e7eeb8e5e5059a678756f182dd43`: validación de sintaxis, pruebas automatizadas, migraciones SQLite y scripts HTML aprobadas.
 - No se ha desplegado ni activado ningún componente productivo.
 - PR #26 y PR #27 permanecen abiertas; la PR #27 depende de la rama de etapa 1.
