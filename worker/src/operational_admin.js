@@ -1,5 +1,6 @@
 import { requireAdmin } from "./admin.js";
 import { planAbsenceReschedule } from "./operational_reschedule.js";
+import { createRescheduleOffer } from "./operational_offer_store.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -172,5 +173,130 @@ export async function operationalAdminReschedulePreview(request, env, actionId) 
     service: action.service_name,
     absence: { from: absenceFrom, to: absenceTo },
     message: "Simulación de reprogramación. No se modificaron turnos ni se enviaron notificaciones."
+  });
+}
+
+/**
+ * Creates idempotent, tokenized family offers from the approved read-only plan.
+ * It does not send notifications; stage 2 connects the offer links to Gmail/Telegram.
+ */
+export async function operationalAdminCreateRescheduleOffers(request, env, actionId) {
+  const auth = await authenticatedAdmin(request, env);
+  if (auth.response) return auth.response;
+  if (!env.DB || !env.RESCHEDULE_OFFER_SECRET || !/^[A-Fa-f0-9-]{20,80}$/.test(actionId)) {
+    return json({ error: "Servicio no disponible o configuración incompleta." }, 503);
+  }
+  const action = await env.DB.prepare(`
+    SELECT a.id, a.action_type, a.service_id, a.parameters_json, a.status,
+           s.name AS service_name, s.schedule_mode, s.reference_time
+    FROM operational_actions a
+    JOIN service_catalog s ON s.id=a.service_id
+    WHERE a.id=?
+  `).bind(actionId).first();
+  if (!action || action.status !== "ready" || action.action_type !== "specialist_absence") {
+    return json({ error: "Solo se pueden generar ofertas para ausencias aprobadas." }, 409);
+  }
+  let parameters;
+  try { parameters = JSON.parse(action.parameters_json || "{}"); }
+  catch { return json({ error: "Parámetros de ausencia inválidos." }, 422); }
+  const from = parameters.date_from, to = parameters.date_to;
+  const valid = value => {
+    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T12:00:00.000Z");
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0,10) === value;
+  };
+  if (!valid(from) || !valid(to) || to < from || parameters.indefinite) {
+    return json({ error: "La ausencia debe tener fechas inicial y final válidas." }, 422);
+  }
+
+  const [affected, existing, rules, serviceClosures, institutionalClosures] = await Promise.all([
+    env.DB.prepare(`SELECT id, appointment_date, reference_time, slot_start, created_at
+      FROM appointment_requests WHERE service_id=? AND status='confirmed'
+        AND appointment_date BETWEEN ? AND ? ORDER BY appointment_date,created_at,id`)
+      .bind(action.service_id, from, to).all(),
+    env.DB.prepare(`SELECT id, appointment_date, slot_start FROM appointment_requests
+      WHERE service_id=? AND status='confirmed' AND appointment_date>? AND appointment_date<=date(?,'+184 days')`)
+      .bind(action.service_id, to, to).all(),
+    env.DB.prepare(`SELECT weekday,capacity,starts_on,ends_on,enabled FROM service_schedule_rules
+      WHERE service_id=? AND enabled=1 AND starts_on<=date(?,'+184 days')
+        AND (ends_on IS NULL OR ends_on>=date(?,'+1 day'))`)
+      .bind(action.service_id, to, to).all(),
+    env.DB.prepare(`SELECT closed_date FROM service_closures
+      WHERE service_id=? AND closed_date>? AND closed_date<=date(?,'+184 days')`)
+      .bind(action.service_id, to, to).all(),
+    env.DB.prepare(`SELECT calendar_date,blocks_all_services FROM institutional_calendar
+      WHERE active=1 AND blocks_all_services=1 AND calendar_date>? AND calendar_date<=date(?,'+184 days')`)
+      .bind(to, to).all()
+  ]);
+  const appointments = affected.results || [];
+  const plan = planAbsenceReschedule({
+    affectedAppointments: appointments,
+    existingAppointments: existing.results || [],
+    scheduleRules: rules.results || [],
+    serviceClosures: serviceClosures.results || [],
+    institutionalClosures: institutionalClosures.results || [],
+    absenceEnd: to,
+    referenceTime: action.reference_time || "08:00",
+    scheduleMode: action.schedule_mode || "date_only",
+    horizonDays: 184,
+    ordinaryDemandReserve: 0.4
+  });
+
+  const secretKey = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.RESCHEDULE_OFFER_SECRET),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString();
+  const links = [];
+  for (const assignment of plan.assignments) {
+    const index = Number(assignment.appointment_ref.slice(2)) - 1;
+    const appointment = appointments[index];
+    if (!appointment) continue;
+    const idem = "absence:" + actionId + ":" + appointment.id;
+    const signature = new Uint8Array(await crypto.subtle.sign(
+      "HMAC", secretKey, new TextEncoder().encode(idem)
+    ));
+    const token = [...signature].map(byte => byte.toString(16).padStart(2,"0")).join("");
+    const result = await createRescheduleOffer(env.DB, {
+      id: "offer-" + (await crypto.subtle.digest("SHA-256", new TextEncoder().encode(idem))).slice(0, 0),
+      operation_id: actionId,
+      appointment_id: appointment.id,
+      token,
+      idempotency_key: idem,
+      previous_date: assignment.previous_date,
+      previous_time: appointment.slot_start || appointment.reference_time || action.reference_time,
+      proposed_date: assignment.new_date,
+      proposed_time: assignment.new_time,
+      expires_at: expiresAt
+    }).catch(async error => {
+      if (error?.message !== "OFFER_IDEMPOTENCY_CONFLICT") throw error;
+      throw error;
+    });
+    const base = (env.PUBLIC_PORTAL_URL || "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes").replace(/\\/$/, "");
+    links.push({
+      appointment_ref: assignment.appointment_ref,
+      offer_id: result.id,
+      status: result.status,
+      family_url: base + "/reprogramacion.html?token=" + encodeURIComponent(token)
+    });
+  }
+  await env.DB.prepare(`
+    INSERT INTO operational_audit(id,action_id,actor_type,actor_ref,event_type,details_json)
+    VALUES(?,?,'system',?,'admin_reschedule_offers_created',?)
+  `).bind(
+    crypto.randomUUID(), actionId, "admin:" + auth.admin.username,
+    JSON.stringify({ created_count: links.length, unresolved_count: plan.unresolved_count, notifications_sent: false })
+  ).run();
+
+  return json({
+    ok: true,
+    service: action.service_name,
+    created_count: links.length,
+    unresolved_count: plan.unresolved_count,
+    expires_at: expiresAt,
+    notifications_sent: false,
+    offers: links,
+    message: "Ofertas creadas. Las familias aún no han sido notificadas; la integración de envío se completa en la etapa 2."
   });
 }
