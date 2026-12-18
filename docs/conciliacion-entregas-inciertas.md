@@ -76,3 +76,15 @@ Se añadió `worker/tests/operational_reconciliation.sqlite.test.mjs`, que ejecu
 - Privacidad del listado y presencia de la columna de control en las cuatro colas.
 
 El workflow incorpora esta batería con Node 22 y `--experimental-sqlite`. GitHub Actions run 379, asociado al HEAD `1a83ab1ba8d8b4c3b845446469eccc2c39c4aa7d`, terminó en `success`: 53/53 pruebas de la suite principal y 7/7 pruebas SQLite aprobadas. También pasaron sintaxis, validación de esquema/migraciones y scripts inline. La prueba utiliza SQLite real, no un mock, pero no es todavía una instancia Cloudflare D1 ni prueba la infraestructura/proveedor externo.
+
+
+### Cobertura ampliada a las cuatro colas (HEAD 4976bfd)
+
+La batería SQLite se amplió para ejecutar las tres decisiones administrativas sobre cada una de las cuatro colas: correo institucional, ofertas de reprogramación, resumen diario y alertas técnicas. Se añadieron 12 casos de integración, verificando confirmación, reintento único y permanencia en cuarentena, con auditoría en cada caso.
+
+GitHub Actions run 383, para el HEAD `4976bfd51af29e44e62e247448cca6552d6fcc68`, terminó en `success`. Resultados:
+- Suite principal: 53/53 pruebas aprobadas.
+- Integración SQLite: 19/19 pruebas aprobadas.
+- Validación de sintaxis, esquema/migraciones y scripts inline: aprobada.
+
+La cobertura de conciliación sobre SQLite queda ampliada a las cuatro colas. Sigue pendiente una prueba en Cloudflare D1 aislada y no se considera demostrada la integración con proveedores externos. El resultado tampoco autoriza aplicar migraciones, desplegar el Worker, activar Gmail/Cron ni enviar notificaciones reales.
