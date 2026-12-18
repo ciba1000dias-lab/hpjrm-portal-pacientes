@@ -1,3 +1,4 @@
+import { enqueueRescheduleOffer } from "./operational_delivery.js";
 import { requireAdmin } from "./admin.js";
 import { planAbsenceReschedule } from "./operational_reschedule.js";
 import { createRescheduleOffer, expireRescheduleOffers } from "./operational_offer_store.js";
@@ -275,6 +276,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
       proposed_time: assignment.new_time,
       expires_at: expiresAt
     });
+    await enqueueRescheduleOffer(env.DB, result.id, appointment.id);
     const base = (env.PUBLIC_PORTAL_URL || "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes").replace(/\/$/, "");
     links.push({
       appointment_ref: assignment.appointment_ref,
@@ -289,7 +291,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     VALUES(?,?,'system',?,'admin_reschedule_offers_created',?)
   `).bind(
     crypto.randomUUID(), actionId, "admin:" + auth.admin.username,
-    JSON.stringify({ created_count: links.length, unresolved_count: plan.unresolved_count, notifications_sent: false })
+    JSON.stringify({ created_count: links.length, unresolved_count: plan.unresolved_count, notifications_queued: links.length })
   ).run();
 
   return json({
@@ -299,7 +301,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     unresolved_count: plan.unresolved_count,
     notifications_sent: false,
     offers: links,
-    message: "Ofertas creadas. Las familias aún no han sido notificadas; la integración de envío se completa en la etapa 2."
+    message: "Ofertas creadas y encoladas para notificación. La entrega se procesa automáticamente cuando el programador institucional esté activo."
   });
 }
 
