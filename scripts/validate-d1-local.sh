@@ -47,6 +47,17 @@ for migration in database/migrations/*.sql; do
 done
 "${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$TMP_DIR/all-migrations.sql"
 
+echo "==> Creando remitente sintético verificado en D1 local"
+cat > "$TMP_DIR/seed.sql" <<'SQL'
+INSERT OR REPLACE INTO operational_authorized_senders
+  (sender_email, display_name, role, service_scope_json, permissions_json,
+   verification_status, verified_at, active)
+VALUES
+  ('ci-relay@example.org', 'CI relay synthetic sender', 'master', '[]',
+   '["read","close_service"]', 'verified', CURRENT_TIMESTAMP, 1);
+SQL
+"${WRANGLER[@]}" d1 execute hpjrm-validation --local --persist-to "$PERSIST" --config "$CONFIG" --file "$TMP_DIR/seed.sql"
+
 echo "==> Iniciando el Worker real contra D1 local"
 "${WRANGLER[@]}" dev --local --persist-to "$PERSIST" --config "$CONFIG" --ip 127.0.0.1 --port 8787 > "$TMP_DIR/wrangler.log" 2>&1 &
 PID=$!
