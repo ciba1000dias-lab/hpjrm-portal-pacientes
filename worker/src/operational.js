@@ -1,4 +1,5 @@
 import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
+import { queueCriticalAlert } from "./operational_delivery.js";
 import { confirmSenderChallenge } from "./operational_sender_verification.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -202,6 +203,7 @@ export async function processOperationalMailOutbox(env) {
             last_error_code=?, scheduled_at=datetime('now','+30 minutes')
         WHERE id=? AND status='sending'
       `).bind(String(error?.message || "DELIVERY_ERROR").slice(0, 80), row.id).run();
+      if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "operational-mail-" + row.id, "OPERATIONAL_MAIL_DELIVERY_EXHAUSTED");
       failed++;
     }
   }
