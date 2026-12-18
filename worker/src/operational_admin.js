@@ -300,6 +300,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     created_count: links.length,
     unresolved_count: plan.unresolved_count,
     notifications_sent: false,
+    notifications_queued: links.length,
     offers: links,
     message: "Ofertas creadas y encoladas para notificación. La entrega se procesa automáticamente cuando el programador institucional esté activo."
   });
@@ -317,7 +318,10 @@ export async function operationalAdminReadiness(request, env) {
     ["sender_challenges", "SELECT 1 FROM operational_sender_challenges LIMIT 1"],
     ["mail_outbox", "SELECT 1 FROM operational_mail_outbox LIMIT 1"],
     ["reschedule_offers", "SELECT 1 FROM appointment_reschedule_offers LIMIT 1"],
-    ["operational_audit", "SELECT 1 FROM operational_audit LIMIT 1"]
+    ["operational_audit", "SELECT 1 FROM operational_audit LIMIT 1"],
+    ["offer_delivery_outbox", "SELECT 1 FROM reschedule_offer_outbox LIMIT 1"],
+    ["digest_outbox", "SELECT 1 FROM operational_digest_outbox LIMIT 1"],
+    ["alert_outbox", "SELECT 1 FROM operational_alert_outbox LIMIT 1"]
   ].map(async ([key, sql]) => {
     try { await env.DB.prepare(sql).first(); return [key, true]; }
     catch { return [key, false]; }
@@ -339,7 +343,8 @@ export async function operationalAdminReadiness(request, env) {
     email_identity: env.EMAIL_FROM === "hpjrmenlinea@gmail.com",
     reschedule_offer: typeof env.RESCHEDULE_OFFER_SECRET === "string" && env.RESCHEDULE_OFFER_SECRET.length >= 32,
     pii_encryption: typeof env.PII_ENCRYPTION_KEY === "string" && env.PII_ENCRYPTION_KEY.length >= 32,
-    tracking: typeof env.TRACKING_SECRET === "string" && env.TRACKING_SECRET.length >= 32
+    tracking: typeof env.TRACKING_SECRET === "string" && env.TRACKING_SECRET.length >= 32,
+    operational_alert_email: typeof env.OPERATIONAL_ALERT_EMAIL === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)
   };
   for (const [key, configured] of Object.entries(secrets)) {
     if (!configured) blockers.push("Configuración pendiente: " + key);
