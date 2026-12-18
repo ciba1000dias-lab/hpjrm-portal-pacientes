@@ -52,3 +52,10 @@ test("ambiguous delivery outcomes are quarantined instead of automatically retri
   assert.doesNotMatch(delivery, /SET status='queued'[^;]*status='sending'/s);
   assert.match(migration, /'uncertain'/);
 });
+
+test("readiness blocks while delivery outcomes remain uncertain", async () => {
+  const admin = await readFile(new URL("../src/operational_admin.js", import.meta.url), "utf8");
+  assert.match(admin, /uncertain_delivery_counts/);
+  assert.match(admin, /unresolvedDeliveries/);
+  assert.match(admin, /requieren conciliación manual/);
+});
