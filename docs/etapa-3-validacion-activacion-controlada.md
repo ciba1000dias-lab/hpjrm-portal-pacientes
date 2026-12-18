@@ -132,3 +132,8 @@ GitHub Actions run 392, ID 50251830120, HEAD 6083d21667ff32b1df2b740b7bb85db8a8c
 Esta prueba ejecuta el Worker en el runtime local de Cloudflare y consulta D1 local. No equivale a una prueba contra la D1 remota productiva ni demuestra el envío con Gmail o Telegram. No aplica cambios a la cuenta Cloudflare institucional, no usa pacientes ni agendas reales y no despliega el Worker.
 
 La API de conciliación ya está desarrollada en la rama dependiente #28. Su activación permanece bloqueada por defecto y requiere migraciones, configuración y autorización independiente en un entorno aislado.
+
+
+### Contrato del relay Gmail probado sin proveedor real
+
+En GitHub Actions run 407 se ejecutaron 7/7 pruebas del relay Apps Script con APIs simuladas. Se verificaron el criterio de aceptación HTTP 202, la no aceptación de HTTP 200, el circuit breaker, el límite diario, el bloqueo concurrente y que la instalación del trigger sea una acción explícita. No hubo acceso a Gmail real ni envío de mensajes. La validación externa OAuth/Gmail continúa pendiente de una cuenta institucional autorizada y un buzón de pruebas.
