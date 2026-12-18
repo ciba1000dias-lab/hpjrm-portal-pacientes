@@ -1,53 +1,32 @@
-# Configuración controlada del relay Gmail
+# Receptor Gmail operacional
 
-## Estado
+Este directorio contiene la fuente del receptor entrante y sus pruebas automatizadas. No representa un segundo proyecto de Apps Script ni debe desplegarse como proyecto independiente.
 
-El archivo `integrations/gmail-relay/Code.gs` contiene un primer relay acotado. Está versionado, pero no está instalado en Apps Script, no tiene credenciales configuradas y no posee triggers activos verificados.
+## Integración de despliegue
 
-## Preparación manual
+El proyecto Apps Script institucional ya contiene el relay de salida `GmailRelay.gs`. Para preservar ese servicio, la versión desplegable del receptor se mantiene sincronizada en:
 
-1. Crear un proyecto independiente de Google Apps Script vinculado exclusivamente al buzón institucional autorizado.
-2. Copiar el contenido de `Code.gs` al proyecto.
-3. En **Servicios**, añadir el servicio avanzado **Gmail API**. En el proyecto de Google Cloud asociado, comprobar que Gmail API esté habilitada.
-4. En **Configuración del proyecto → Propiedades del script**, definir:
-   - `HPJRM_WORKER_URL`: URL completa del endpoint `/api/operational/inbox` del Worker de pruebas.
-   - `HPJRM_INGEST_SECRET`: secreto aleatorio de al menos 32 caracteres, coincidente con `OPERATIONAL_INGEST_SECRET` del Worker de pruebas.
-5. No compartir el proyecto ni sus propiedades con cuentas no autorizadas.
-6. Ejecutar manualmente `pollOperationalInbox` con un correo técnico de prueba no sensible. Revisar el resultado y la etiqueta `HPJRM_PROCESSED`.
-7. Revisar los registros de ejecución y los límites de Apps Script/Gmail antes de cualquier automatización.
+`integrations/google-apps-script/OperationalInbox.gs`
 
-## Activación del trigger
+El manifiesto del proyecto principal habilita el servicio avanzado Gmail API y los permisos requeridos. El workflow **Deploy Gmail relay** publica ambos archivos desde `integrations/google-apps-script`. No cambiar su directorio raíz ni sustituir `GmailRelay.gs`.
 
-La función `installOperationalInboxTrigger` crea un trigger de cinco minutos. No se ejecuta automáticamente ni durante la instalación del proyecto. Solo debe invocarse después de:
-- autorización institucional expresa;
-- verificación de remitentes y permisos;
-- pruebas del Worker y del relay;
-- confirmación de que el endpoint es el entorno de pruebas;
-- aprobación de la política de cuotas y parada segura.
+## Configuración
 
-Para detener el polling, ejecutar manualmente `removeOperationalInboxTrigger`.
+Propiedades de Apps Script:
 
-## Comportamiento y límites
+- `HPJRM_WORKER_URL`: URL de pruebas terminada en `/api/operational/inbox`.
+- `HPJRM_INGEST_SECRET`: secreto independiente coincidente con `OPERATIONAL_INGEST_SECRET` del Worker de pruebas.
 
-- Consulta únicamente mensajes de la bandeja de entrada no etiquetados como procesados, con antigüedad máxima de 14 días y un lote máximo de 10 mensajes por ejecución.
-- Envía al Worker ID de Gmail, hilo, remitente, fecha, asunto limitado, texto plano limitado y la cabecera de autenticación de Google.
-- No descarga adjuntos, no reenvía HTML y no borra mensajes.
-- Solo etiqueta un mensaje cuando el Worker responde HTTP 202 y `accepted=true`. Los demás quedan disponibles para reintento.
-- Utiliza bloqueo para evitar ejecuciones simultáneas.
-- Ante rechazo de autenticación o indisponibilidad temporal del Worker, detiene el lote.
-- Backoff exponencial persistente en Script Properties; cinco fallos consecutivos abren el circuito durante al menos 15 minutos.
-- Presupuesto diario de 300 mensajes enviados al Worker y máximo de 10 por ejecución. Al agotarse, el relay se detiene hasta el siguiente día de La Habana.
-- El Worker sigue siendo responsable de validar autenticación, autorización del remitente, permisos, alcance e idempotencia.
+El código no instala activadores automáticamente. Ejecutar `pollOperationalInbox` manualmente para autorizar y probar. Solo tras autorización institucional específica se puede ejecutar `installOperationalInboxTrigger`. Para detenerlo, `removeOperationalInboxTrigger`.
 
-## Funciones incorporadas en la rama de etapa 2
+## Controles
 
-- Desafío independiente de remitentes y aprobación administrativa separada.
-- Acuses y aclaraciones con plantillas cerradas y outbox idempotente.
-- Entrega de ofertas de reprogramación por correo o Telegram, recuperando el contacto desde el bloque cifrado y sin almacenar destinatarios en la cola.
-- Resumen diario del Puesto de Mando a `OPERATIONAL_ALERT_EMAIL`, limitado a métricas operativas sin datos personales o clínicos.
-- Alertas técnicas deduplicadas ante agotamiento de reintentos.
+- Máximo de 10 mensajes por ejecución y 300 por día.
+- Backoff exponencial y circuito de protección.
+- Etiquetado solo tras HTTP 202 y `accepted=true`.
+- Sin descarga de adjuntos, sin HTML entrante, sin borrado ni archivado.
+- Se excluyen líneas citadas reconocibles antes de enviar el texto al Worker.
+- El Worker valida el secreto, la autenticación del dominio, el registro del remitente, la verificación independiente y sus permisos.
+- Las instrucciones generan propuestas para revisión; no ejecutan cambios de agenda.
 
-## Pendientes antes de autonomía real
-
-- Revisar autenticación de Google con mensajes reales de prueba y múltiples formatos MIME.
-- Configurar triggers solo tras autorización específica. No se ha habilitado ningún trigger desde este repositorio.
+No activar triggers ni procesar mensajes reales hasta que el entorno de pruebas, la cuenta institucional y los controles de seguridad hayan sido autorizados.
