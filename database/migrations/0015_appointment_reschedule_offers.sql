@@ -2,8 +2,8 @@ PRAGMA foreign_keys = ON;
 
 -- Ofertas de reprogramación a las familias.
 -- Solo conserva referencias técnicas y fechas/horas; no almacena PII.
--- La aceptación se registra aquí y la confirmación/movimiento de la cita
--- se realizará en una operación transaccional posterior, con auditoría.
+-- La aceptación y el movimiento del turno se coordinan desde el Worker en
+-- un lote D1 transaccional, con historial, auditoría y cola de notificación.
 
 CREATE TABLE IF NOT EXISTS appointment_reschedule_offers (
   id TEXT PRIMARY KEY,
