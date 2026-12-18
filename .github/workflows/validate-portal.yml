@@ -24,6 +24,7 @@ jobs:
           node --input-type=module --check < worker/src/operational_admin.js
           node --input-type=module --check < worker/src/operational_reschedule.js
           node --input-type=module --check < worker/src/operational_offers.js
+          node --input-type=module --check < worker/src/operational_offer_store.js
           node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
