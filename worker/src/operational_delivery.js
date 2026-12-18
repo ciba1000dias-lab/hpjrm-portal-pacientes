@@ -83,6 +83,33 @@ async function deliverOffer(env, row) {
   throw new Error("OFFER_CONTACT_UNAVAILABLE");
 }
 
+async function queueCriticalAlert(env, key, detail) {
+  if (typeof env.OPERATIONAL_ALERT_EMAIL !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return;
+  await env.DB.prepare("INSERT OR IGNORE INTO operational_alert_outbox (id,alert_key,recipient_email,subject,text_body) VALUES(?,?,?,?,?)")
+    .bind("alert-" + key, key, env.OPERATIONAL_ALERT_EMAIL, "ALERTA OPERATIVA HPJRM",
+      "El sistema detectó un fallo persistente en una cola operativa.\nReferencia técnica: " + jsonSafe(detail) + "\nRevise el panel administrativo. No se incluyen datos personales ni clínicos.").run();
+}
+
+export async function processOperationalAlertOutbox(env) {
+  if (!env.DB) return { processed: 0, failed: 0 };
+  await env.DB.prepare("UPDATE operational_alert_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4").run();
+  const rows = await env.DB.prepare("SELECT id,recipient_email,subject,text_body FROM operational_alert_outbox WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP AND attempt_count<4 ORDER BY scheduled_at LIMIT 5").all();
+  let processed = 0, failed = 0;
+  for (const row of rows.results || []) {
+    const claim = await env.DB.prepare("UPDATE operational_alert_outbox SET status='sending' WHERE id=? AND status IN ('queued','failed') AND attempt_count<4").bind(row.id).run();
+    if (claim.meta?.changes !== 1) continue;
+    try {
+      const rendered = renderInstitutionalEmail({ preheader: "Alerta técnica del Puesto de Mando HPJRM.", status: "Alerta operativa", title: "Requiere revisión administrativa", intro: row.text_body, notice: "Alerta técnica sin datos de pacientes. No ejecutar cambios automáticos como respuesta a este aviso." });
+      await sendInstitutionalEmail(env, { to: row.recipient_email, subject: row.subject, text: row.text_body, html: rendered.html });
+      await env.DB.prepare("UPDATE operational_alert_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=? AND status='sending'").bind(row.id).run();
+      processed++;
+    } catch (error) {
+      await env.DB.prepare("UPDATE operational_alert_outbox SET status='failed',attempt_count=attempt_count+1,last_error_code=?,scheduled_at=datetime('now','+30 minutes') WHERE id=? AND status='sending'").bind(jsonSafe(error?.message || "ALERT_DELIVERY_FAILED"),row.id).run();
+      failed++;
+    }
+  }
+  return { processed, failed };
+}
 export async function enqueueRescheduleOffer(db, offerId, appointmentId) {
   await db.prepare(`
     INSERT OR IGNORE INTO reschedule_offer_outbox(id, offer_id, appointment_id)
@@ -120,6 +147,7 @@ export async function processRescheduleOfferOutbox(env) {
         UPDATE reschedule_offer_outbox SET status='failed', attempt_count=attempt_count+1,
           last_error_code=?, scheduled_at=datetime('now','+30 minutes') WHERE id=? AND status='sending'
       `).bind(jsonSafe(error?.message || "OFFER_DELIVERY_FAILED"), row.id).run();
+      if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "offer-delivery-" + row.id, "OFFER_DELIVERY_EXHAUSTED");
       failed++;
     }
   }
