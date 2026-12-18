@@ -151,3 +151,18 @@ Esta validación cierra la prueba local del runtime y esquema D1. Continúan pen
 Se añadió `integrations/gmail-relay/Code.test.mjs`, con siete pruebas automatizadas mediante simulación de las APIs de Google Apps Script. GitHub Actions run 407: 7/7 aprobadas. Se verifican aceptación estricta HTTP 202 + accepted=true, rechazo de HTTP 200 como confirmación, circuit breaker ante HTTP 503, límite diario, bloqueo de concurrencia, mensajes sin texto y creación explícita del trigger.
 
 Estas pruebas no usan una cuenta Gmail real ni sustituyen la validación OAuth/API real. Apps Script sigue sin instalarse, las propiedades no se configuraron y no existe trigger habilitado.
+
+
+### Prueba integral del receptor institucional con D1 local (run 417)
+
+Se amplió `scripts/validate-d1-local.sh` para probar el endpoint real `POST /api/operational/inbox` del Worker arrancado localmente contra D1/Miniflare. La prueba crea un servicio y un remitente verificado exclusivamente sintéticos.
+
+GitHub Actions run 417, commit `2b6ad873f6a512ad9b726536939f8e68fd75cdaa`: **success**. Se comprobó:
+- Secreto de relay incorrecto: HTTP 401.
+- Orden inequívoca de remitente sintético autorizado: HTTP 202, estado `simulated`, acción registrada.
+- Reenvío del mismo `message_id`: marcado como duplicado, sin segunda acción.
+- Remitente desconocido: estado `unauthorized`, sin acción.
+- Conciliación administrativa deshabilitada: HTTP 404.
+- Reservas públicas deshabilitadas.
+
+La prueba no ejecuta la acción simulada, no modifica agendas, no procesa turnos y no envía el correo que queda en outbox. Los datos se crean en D1 local efímera y se destruyen al finalizar. La integración OAuth/Gmail real continúa pendiente.
