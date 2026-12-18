@@ -2,6 +2,7 @@ import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, a
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
 import { operationalAdminOverview, operationalAdminDecision } from "./operational_admin.js";
+import { adminSupportComplaints, adminRespondToComplaint } from "./support_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, processSupportEmailRetries, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -326,6 +327,9 @@ export default {
       if (url.pathname === "/api/admin/change-password" && request.method === "POST") return cors(await adminChangePassword(request, env));
       if (url.pathname === "/api/admin/overview" && request.method === "GET") return cors(await adminOverview(request, env));
       if (url.pathname === "/api/admin/catalog" && request.method === "GET") return cors(await adminCatalog(request, env));
+      if (url.pathname === "/api/admin/support/complaints" && request.method === "GET") return cors(await adminSupportComplaints(request, env));
+      const supportResponseMatch = url.pathname.match(/^\/api\/admin\/support\/complaints\/([0-9a-f-]{36})\/respond$/i);
+      if (supportResponseMatch && request.method === "POST") return cors(await adminRespondToComplaint(request, env, supportResponseMatch[1]));
       if (url.pathname === "/api/admin/operational/overview" && request.method === "GET") return cors(await operationalAdminOverview(request, env));
       const operationalDecisionMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/(approve|reject)$/);
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));

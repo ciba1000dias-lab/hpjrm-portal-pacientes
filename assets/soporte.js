@@ -162,6 +162,9 @@ function showTracking(mode){
    if(data.type)result.append(el("p","family-hint","Tipo: "+data.type));
    if(data.received_at||data.receivedAt)result.append(el("p","family-hint","Fecha de recepción: "+(data.received_at||data.receivedAt)));
    if(data.decision)result.append(el("p","",data.decision));
+   if(data.response)result.append(el("p","","Respuesta institucional: "+data.response));
+   if(data.responded_at)result.append(el("p","family-hint","Fecha de respuesta: "+data.responded_at));
+   if(data.due_at)result.append(el("p","family-hint","Fecha límite institucional: "+data.due_at));
    if(kind==="support"&&data.type==="complaint")result.append(el("p","family-hint","Plazo institucional de respuesta: 24 horas, desde las 8:00 a. m. del día de recepción hasta las 8:00 a. m. del día siguiente."));
   }catch(e){error.hidden=false;error.textContent=e.message}
   finally{btn.disabled=false}

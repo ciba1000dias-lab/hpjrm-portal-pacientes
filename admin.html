@@ -93,6 +93,19 @@ h2{font-size:27px;letter-spacing:-.6px;margin:9px 0 8px;color:#153d59}
 <div id="operationalSummary" class="muted">Cargando propuestas operativas…</div>
 <div class="table-wrap"><table><thead><tr><th>Recibido</th><th>Remitente</th><th>Operación</th><th>Servicio</th><th>Período</th><th>Estado</th><th>Revisión</th></tr></thead><tbody id="operationalRows"></tbody></table></div><div id="operationalPreview" class="muted" style="margin-top:16px"></div>
 </div>
+<div class="section" id="supportComplaintsSection">
+<div class="section-head"><h3>Quejas y reclamaciones</h3><button id="refreshComplaints" class="logout" type="button">Actualizar</button></div>
+<p class="muted">Revisión institucional, control del plazo y emisión de respuestas. Los datos personales solo se muestran en esta sesión administrativa protegida.</p>
+<div id="complaintSummary" class="muted">Pulse Actualizar para consultar las reclamaciones.</div>
+<div id="complaintList" class="modules"></div>
+<div id="complaintEditor" class="module hidden" style="margin-top:16px">
+<h3 id="complaintTitle">Revisión de reclamación</h3><p id="complaintMeta" class="muted"></p>
+<p id="complaintMessage" style="white-space:pre-wrap;line-height:1.65"></p>
+<div class="field"><label for="complaintDecision">Decisión institucional</label><select id="complaintDecision"><option value="">Seleccione una decisión</option><option value="family_right">Lo sentimos, usted tiene la razón.</option><option value="not_family_right">Lo sentimos, usted no tiene la razón.</option></select></div>
+<div class="field"><label for="complaintResponse">Respuesta institucional</label><textarea id="complaintResponse" rows="6" maxlength="5000" style="width:100%;border:1px solid #cbd9e2;border-radius:10px;padding:12px;font:inherit"></textarea></div>
+<button id="sendComplaintResponse" class="primary" type="button">Guardar y enviar respuesta</button><div id="complaintFeedback" class="message" role="status"></div>
+</div></div>
+<script src="./assets/admin-support.js"></script>
 <div class="section"><div class="section-head"><h3>Catálogo institucional</h3><span class="muted">Datos actuales de la base institucional</span></div><div id="catalogMessage" class="muted">Cargando catálogo…</div><div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Área</th><th>Estado</th><th>Hora de referencia</th></tr></thead><tbody id="catalogRows"></tbody></table></div></div>
 </section>
 </main></div>
