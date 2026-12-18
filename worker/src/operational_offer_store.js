@@ -80,7 +80,7 @@ export async function getRescheduleOfferByToken(db, token) {
  * Rejection/expiry only finalize and audit the offer.
  */
 export async function recordFamilyRescheduleDecision(db, env, token, decision, now = new Date().toISOString()) {
-  if (!["accepted", "rejected"].includes(decision)) throw new Error("OFFER_DECISION_INVALID");
+  if (!["accepted", "cancelled"].includes(decision)) throw new Error("OFFER_DECISION_INVALID");
   if (typeof token !== "string" || token.length < 32 || token.length > 200) throw new Error("OFFER_TOKEN_INVALID");
   const tokenHash = await sha256(token);
   const offer = await db.prepare(`
@@ -97,31 +97,33 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
   if (offer.status === decision) {
     const history = await db.prepare("SELECT new_date,new_time FROM appointment_reschedule_history WHERE operation_id=? AND appointment_id=?")
       .bind(offer.operation_id, offer.appointment_id).first();
-    return { id: offer.id, status: offer.status, idempotent: true, appointment_changed: !!history, appointment: history || null };
+    return {
+      id: offer.id, status: offer.status, idempotent: true,
+      appointment_changed: offer.status === "accepted" ? !!history : offer.status === "cancelled" && offer.appointment_status === "cancelled",
+      appointment: history || (offer.status === "cancelled" ? { status: "cancelled" } : null)
+    };
   }
   if (offer.status !== "offered") throw new Error("OFFER_ALREADY_FINAL");
   const transition = transitionRescheduleOffer({ offer, decision, now });
   if (!transition.changed) return { id: offer.id, status: offer.status, idempotent: true, appointment_changed: false };
 
-  if (transition.status !== "accepted") {
-    const auditId = "offer-" + offer.id + "-" + transition.status;
+  if (transition.status === "expired") {
     const batch = await db.batch([
       db.prepare(`
         UPDATE appointment_reschedule_offers
-        SET status=?, accepted_at=NULL, decided_at=?, decision_source='family', updated_at=CURRENT_TIMESTAMP
+        SET status='expired', accepted_at=NULL, decided_at=?, decision_source='family', updated_at=CURRENT_TIMESTAMP
         WHERE id=? AND status='offered'
-      `).bind(transition.status, now, offer.id),
+      `).bind(now, offer.id),
       db.prepare(`
         INSERT OR IGNORE INTO operational_audit
           (id, action_id, actor_type, actor_ref, event_type, details_json)
-        SELECT ?, ?, 'system', 'family_offer_token', ?, ?
-        WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status=? AND decided_at=?)
-      `).bind(auditId, offer.operation_id, "family_reschedule_offer_" + transition.status,
-        JSON.stringify({ offer_id: offer.id, decision, appointment_changed: false }),
-        offer.id, transition.status, now)
+        SELECT ?, ?, 'system', 'family_offer_token', 'family_reschedule_offer_expired', ?
+        WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='expired' AND decided_at=?)
+      `).bind("offer-" + offer.id + "-expired", offer.operation_id,
+        JSON.stringify({ offer_id: offer.id, appointment_changed: false }), offer.id, now)
     ]);
     if (batch?.[0]?.meta?.changes !== 1) throw new Error("OFFER_DECISION_CONFLICT");
-    return { id: offer.id, status: transition.status, idempotent: false, appointment_changed: false };
+    return { id: offer.id, status: "expired", idempotent: false, appointment_changed: false };
   }
 
   if (offer.appointment_status !== "confirmed" ||
@@ -136,6 +138,44 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
   const privatePayload = await decryptPrivatePayload(env, privateRow.encrypted_payload);
   const channel = privatePayload?.contact?.channel;
   if (!["email", "telegram"].includes(channel)) throw new Error("OFFER_CONTACT_UNAVAILABLE");
+
+  if (transition.status === "cancelled") {
+    const batch = await db.batch([
+      db.prepare(`
+        UPDATE appointment_requests SET status='cancelled', updated_at=?
+        WHERE id=? AND status='confirmed' AND appointment_date=?
+          AND COALESCE(slot_start,reference_time)=COALESCE(?,reference_time)
+          AND EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='offered' AND expires_at>?)
+      `).bind(now, offer.appointment_id, offer.previous_date, offer.previous_time, offer.id, now),
+      db.prepare(`
+        UPDATE appointment_reschedule_offers
+        SET status='cancelled', accepted_at=NULL, decided_at=?, decision_source='family', updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND status='offered'
+          AND EXISTS (SELECT 1 FROM appointment_requests WHERE id=? AND status='cancelled' AND updated_at=?)
+      `).bind(now, offer.id, offer.appointment_id, now),
+      db.prepare(`
+        INSERT OR IGNORE INTO operational_audit
+          (id, action_id, actor_type, actor_ref, event_type, details_json)
+        SELECT ?, ?, 'system', 'family_offer_token', 'family_reschedule_offer_cancelled', ?
+        WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='cancelled')
+      `).bind("offer-" + offer.id + "-cancelled", offer.operation_id,
+        JSON.stringify({ offer_id: offer.id, appointment_changed: true, decision: "cancelled" }), offer.id),
+      db.prepare(`
+        INSERT OR IGNORE INTO notification_outbox
+          (id, appointment_id, notification_type, channel, status, scheduled_at, event_key,
+           previous_appointment_date, previous_reference_time)
+        SELECT ?, ?, 'cancelled', ?, 'queued', CURRENT_TIMESTAMP, ?, ?, ?
+        WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='cancelled')
+      `).bind(crypto.randomUUID(), offer.appointment_id, channel, "reschedule-offer-cancelled:" + offer.id,
+        offer.previous_date, offer.previous_time, offer.id),
+      db.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')")
+        .bind(offer.appointment_id)
+    ]);
+    if (batch?.[0]?.meta?.changes !== 1 || batch?.[1]?.meta?.changes !== 1) {
+      throw new Error("OFFER_APPOINTMENT_CHANGED");
+    }
+    return { id: offer.id, status: "cancelled", idempotent: false, appointment_changed: true, appointment: { status: "cancelled" } };
+  }
 
   const auditId = "offer-" + offer.id + "-accepted";
   const eventKey = "reschedule-offer-accepted:" + offer.id;
@@ -172,10 +212,9 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
     `).bind(
       offer.proposed_date, offer.proposed_time, offer.proposed_time, now,
       offer.appointment_id, offer.previous_date, offer.previous_time,
-      offer.id, now, offer.proposed_date, offer.proposed_date,
-      offer.proposed_date, offer.proposed_date, offer.proposed_date,
-      offer.proposed_date, offer.proposed_date, offer.proposed_time,
-      offer.proposed_date, offer.proposed_time
+      offer.id, now, offer.proposed_date, offer.proposed_date, offer.proposed_date,
+      offer.proposed_date, offer.proposed_date, offer.proposed_date, offer.proposed_date,
+      offer.proposed_time, offer.proposed_date, offer.proposed_time
     ),
     db.prepare(`
       INSERT OR IGNORE INTO appointment_reschedule_history
@@ -225,7 +264,6 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
     appointment: { date: offer.proposed_date, time: offer.proposed_time || offer.current_reference_time }
   };
 }
-
 
 /** Finalizes expired offers and writes one audit event per offer. */
 export async function expireRescheduleOffers(db, now = new Date().toISOString()) {
