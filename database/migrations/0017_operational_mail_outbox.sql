@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS operational_mail_outbox (
   text_body TEXT NOT NULL,
   html_body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued'
-    CHECK (status IN ('queued','sending','sent','failed','cancelled')),
+    CHECK (status IN ('queued','sending','sent','failed','cancelled','uncertain')),
   attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 4),
   scheduled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   sent_at TEXT,
