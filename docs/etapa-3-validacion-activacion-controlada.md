@@ -95,3 +95,18 @@ Cada puerta debe registrar fecha, responsable, resultado, evidencia y autorizaci
 - GitHub Actions run 271, commit `dfd44a0d4a75e7eeb8e5e5059a678756f182dd43`: validación de sintaxis, pruebas automatizadas, migraciones SQLite y scripts HTML aprobadas.
 - No se ha desplegado ni activado ningún componente productivo.
 - PR #26 y PR #27 permanecen abiertas; la PR #27 depende de la rama de etapa 1.
+
+
+## Actualización de seguridad de entregas
+
+Las migraciones preparadas en las ramas de desarrollo abarcan 0015-0018: 0015 crea las ofertas de reprogramación; 0016 incorpora verificación de remitentes; 0017 añade la outbox de correo institucional; 0018 añade las colas de entrega, resumen y alertas. Ninguna se considera aplicada a D1 productiva.
+
+Las cuatro outboxes admiten el estado `uncertain`. Si un proveedor externo pudo aceptar un mensaje pero el Worker no pudo confirmar el resultado, o si una fila permanece en `sending` más de diez minutos, el sistema la pone en cuarentena y no la reenvía automáticamente. El preflight bloquea el cierre mientras existan filas inciertas o no pueda consultar esos estados. El resumen diario también informa el total de entregas inciertas.
+
+**Limitación pendiente:** todavía no existe una interfaz administrativa de conciliación. No se deben cambiar estados ni reencolar filas mediante SQL manual. La conciliación debe realizarse mediante revisión de evidencias del proveedor y un mecanismo administrativo auditado, que deberá desarrollarse y probarse antes de autorizar un piloto con notificaciones.
+
+## Evidencia técnica vigente
+
+En el HEAD de la rama `feat/phase-2-institutional-autonomy`, commit inicial de esta revisión `c9435adf358143086f42e2ba008ae7257205bccb`, GitHub Actions reportó validación exitosa en los eventos `pull_request` (run 314) y `push` (run 313). Después se añadieron cambios para incluir las entregas inciertas en el resumen diario; esos cambios requieren una nueva ejecución CI antes de considerarlos validados.
+
+La PR #26 continúa abierta y en borrador; la PR #27 continúa abierta y en borrador y depende de la #26. No se ha autorizado ni realizado despliegue, migración, instalación de activadores o comunicación real.
