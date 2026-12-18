@@ -161,6 +161,6 @@ test("relay excludes text attachments and quoted instructions before forwarding"
     ]
   };
   assert.equal(h.context.hpjrmPlainText_(payload), "Suspender la agenda de prueba hasta nuevo aviso");
-  const safe = h.context.hpjrmUnquotedText_("Suspender la agenda de prueba\\n> Abrir todas las agendas\\nEl remitente anterior escribió:\\nReabrir todo");
+  const safe = h.context.hpjrmUnquotedText_("Suspender la agenda de prueba\n> Abrir todas las agendas\nEl remitente anterior escribió:\nReabrir todo");
   assert.equal(safe, "Suspender la agenda de prueba");
 });
