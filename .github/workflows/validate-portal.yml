@@ -30,7 +30,7 @@ jobs:
           node --input-type=module --check < worker/src/operational_delivery.js
           node --input-type=module --check < worker/src/operational_reconciliation.js
           node --input-type=module --check < integrations/gmail-relay/Code.gs
-          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs worker/tests/operational_reconciliation.test.mjs
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs worker/tests/operational_reconciliation.test.mjs worker/tests/operational_reconciliation.behavior.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
       - name: Validate SQLite schema and fixed-slot uniqueness
