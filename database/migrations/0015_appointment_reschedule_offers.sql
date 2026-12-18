@@ -29,7 +29,13 @@ CREATE TABLE IF NOT EXISTS appointment_reschedule_offers (
   CHECK (previous_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   CHECK (proposed_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   CHECK (expires_at GLOB '????-??-??T??:??:??*'),
-  CHECK (accepted_at IS NULL OR status = 'accepted')
+  CHECK (
+    (status = 'offered' AND accepted_at IS NULL AND decided_at IS NULL AND decision_source IS NULL)
+    OR
+    (status = 'accepted' AND accepted_at IS NOT NULL AND decided_at IS NOT NULL AND decision_source IS NOT NULL)
+    OR
+    (status IN ('rejected','cancelled','expired') AND accepted_at IS NULL AND decided_at IS NOT NULL AND decision_source IS NOT NULL)
+  )
 );
 
 -- Una sola oferta pendiente por turno. Las ofertas terminales quedan en historial.
