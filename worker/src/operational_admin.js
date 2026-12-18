@@ -344,7 +344,7 @@ export async function operationalAdminReadiness(request, env) {
     reschedule_offer: typeof env.RESCHEDULE_OFFER_SECRET === "string" && env.RESCHEDULE_OFFER_SECRET.length >= 32,
     pii_encryption: typeof env.PII_ENCRYPTION_KEY === "string" && env.PII_ENCRYPTION_KEY.length >= 32,
     tracking: typeof env.TRACKING_SECRET === "string" && env.TRACKING_SECRET.length >= 32,
-    operational_alert_email: typeof env.OPERATIONAL_ALERT_EMAIL === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)
+    operational_alert_email: typeof env.OPERATIONAL_ALERT_EMAIL === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)
   };
   for (const [key, configured] of Object.entries(secrets)) {
     if (!configured) blockers.push("Configuración pendiente: " + key);
