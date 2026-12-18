@@ -11,7 +11,8 @@ const isolated = source
     });
   `)
   .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', "const confirmSenderChallenge = async () => ({ handled: true });")
-  .replace('const queueCriticalAlert = async () => {}; const markStaleOutboxUncertain = async () => 0;', "const queueCriticalAlert = async () => {};");
+  .replace('import { queueCriticalAlert, markStaleOutboxUncertain } from "./operational_delivery.js";', 'const queueCriticalAlert = async () => {}; const markStaleOutboxUncertain = async () => 0;')
+  .replace('import { queueCriticalAlert } from "./operational_delivery.js";', 'const queueCriticalAlert = async () => {}; const markStaleOutboxUncertain = async () => 0;'), "const queueCriticalAlert = async () => {};");
 const { operationalReplyTemplate } = await import(
   "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
 );
