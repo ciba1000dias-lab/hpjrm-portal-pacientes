@@ -11,7 +11,7 @@ const isolated = source
     });
   `)
   .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', "const confirmSenderChallenge = async () => ({ handled: true });")
-  .replace('import { queueCriticalAlert } from "./operational_delivery.js";', "const queueCriticalAlert = async () => {};");
+  .replace('const queueCriticalAlert = async () => {}; const markStaleOutboxUncertain = async () => 0;', "const queueCriticalAlert = async () => {};");
 const { operationalReplyTemplate } = await import(
   "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
 );
@@ -46,4 +46,9 @@ test("operational reply delivery errors enter manual-review state, not automatic
   assert.match(source, /status='uncertain'/);
   assert.match(source, /DELIVERY_OUTCOME_UNKNOWN/);
   assert.match(source, /markStaleOutboxUncertain/);
+});
+
+test("operational mail schema supports uncertain delivery quarantine", async () => {
+  const migration = await readFile(new URL("../../database/migrations/0017_operational_mail_outbox.sql", import.meta.url), "utf8");
+  assert.match(migration, /'uncertain'/);
 });
