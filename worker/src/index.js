@@ -163,7 +163,7 @@ async function calendar(db, serviceId, from, to) {
 }
 
 async function createAppointment(request, env) {
-  if (env.PUBLIC_BOOKING_ENABLED !== "true") {
+  if (!(await publicBookingIsEnabled(env))) {
     return json({ error: "El servicio de reservas no está disponible en este momento." }, 503);
   }
   const body = await request.json().catch(() => null);
