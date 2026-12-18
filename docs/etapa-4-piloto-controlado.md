@@ -97,4 +97,4 @@ La etapa 4 no autoriza aplicar migraciones a D1 productiva, desplegar cambios a 
 
 ## Estado actual
 
-Preparación documental y automatizaciones de prueba incorporadas en la rama de desarrollo. El piloto no se ha ejecutado. La etapa 3 continúa pendiente de revisión, CI y pruebas externas. No hay autorización para activar servicios reales.
+Preparación documental y automatizaciones de prueba incorporadas en la rama de desarrollo. El piloto no se ha ejecutado. La validación automatizada de código y esquema está aprobada en GitHub Actions (run 271). La etapa 3 sigue pendiente de revisión manual, backup/restauración y pruebas externas. No hay autorización para activar servicios reales.
