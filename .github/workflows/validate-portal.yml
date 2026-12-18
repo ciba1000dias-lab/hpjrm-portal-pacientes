@@ -34,6 +34,8 @@ jobs:
           node --experimental-sqlite --test worker/tests/operational_reconciliation.sqlite.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
+      - name: Validate Cloudflare D1 local runtime
+        run: bash scripts/validate-d1-local.sh
       - name: Validate SQLite schema and fixed-slot uniqueness
         run: |
           python - <<'PY'
