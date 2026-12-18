@@ -1,5 +1,5 @@
 import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
-import { queueCriticalAlert } from "./operational_delivery.js";
+import { queueCriticalAlert, markStaleOutboxUncertain } from "./operational_delivery.js";
 import { confirmSenderChallenge } from "./operational_sender_verification.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -169,7 +169,8 @@ async function enqueueOperationalReply(db, { messageId, recipient, status, inter
 
 export async function processOperationalMailOutbox(env) {
   if (!env.DB) return { processed: 0, failed: 0 };
-  await env.DB.prepare("UPDATE operational_mail_outbox SET status='queued' WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4").run();
+  const uncertainMail = await markStaleOutboxUncertain(env, "operational_mail_outbox");
+  if (uncertainMail) await queueCriticalAlert(env, "operational-mail-uncertain", "OPERATIONAL_MAIL_DELIVERY_OUTCOME_UNKNOWN");
   const due = await env.DB.prepare(`
     SELECT id, recipient_email, subject, text_body, html_body, attempt_count
     FROM operational_mail_outbox
@@ -180,7 +181,7 @@ export async function processOperationalMailOutbox(env) {
   let processed = 0, failed = 0;
   for (const row of due.results || []) {
     const claim = await env.DB.prepare(`
-      UPDATE operational_mail_outbox SET status='sending'
+      UPDATE operational_mail_outbox SET status='sending',scheduled_at=CURRENT_TIMESTAMP
       WHERE id=? AND status IN ('queued','failed') AND attempt_count<4
     `).bind(row.id).run();
     if (claim.meta?.changes !== 1) continue;
