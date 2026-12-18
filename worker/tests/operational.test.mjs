@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
-const { interpretOperationalInstruction, authenticatedByGoogle } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const isolated = source
+  .replace('import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";', 'const sendInstitutionalEmail = async () => {}; const renderInstitutionalEmail = () => ({ html: "", text: "" });')
+  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', 'const confirmSenderChallenge = async () => ({ handled: true });');
+const { interpretOperationalInstruction, authenticatedByGoogle } = await import(
+  "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
+);
 
 const services = [
   { id: "fisiatria", name: "Fisiatría" },
