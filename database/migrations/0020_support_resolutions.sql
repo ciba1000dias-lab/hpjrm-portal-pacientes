@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS support_resolutions (
   response_text TEXT NOT NULL,
   due_at TEXT NOT NULL,
   responded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  response_email_status TEXT NOT NULL DEFAULT 'pending' CHECK (response_email_status IN ('pending','sent','failed')),
+  response_email_status TEXT NOT NULL DEFAULT 'pending' CHECK (response_email_status IN ('pending','sent','failed','uncertain')),
   responded_by TEXT NOT NULL
 );
 
