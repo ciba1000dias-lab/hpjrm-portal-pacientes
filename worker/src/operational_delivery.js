@@ -110,7 +110,7 @@ export async function processOperationalAlertOutbox(env) {
       await env.DB.prepare("UPDATE operational_alert_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=? AND status='sending'").bind(row.id).run();
       processed++;
     } catch (error) {
-      await env.DB.prepare("UPDATE operational_alert_outbox SET status='failed',attempt_count=attempt_count+1,last_error_code=?,scheduled_at=datetime('now','+30 minutes') WHERE id=? AND status='sending'").bind(jsonSafe(error?.message || "ALERT_DELIVERY_FAILED"),row.id).run();
+      await env.DB.prepare("UPDATE operational_alert_outbox SET status='uncertain',attempt_count=MIN(attempt_count+1,4),last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE id=? AND status='sending'").bind(row.id).run();
       failed++;
     }
   }
@@ -154,9 +154,9 @@ export async function processRescheduleOfferOutbox(env) {
       processed++;
     } catch (error) {
       await env.DB.prepare(`
-        UPDATE reschedule_offer_outbox SET status='failed', attempt_count=attempt_count+1,
-          last_error_code=?, scheduled_at=datetime('now','+30 minutes') WHERE id=? AND status='sending'
-      `).bind(jsonSafe(error?.message || "OFFER_DELIVERY_FAILED"), row.id).run();
+        UPDATE reschedule_offer_outbox SET status='uncertain', attempt_count=MIN(attempt_count+1,4),
+          last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE id=? AND status='sending'
+      `).bind(row.id).run();
       if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "offer-delivery-" + row.id, "OFFER_DELIVERY_EXHAUSTED");
       failed++;
     }
@@ -221,7 +221,7 @@ export async function processOperationalDigestOutbox(env) {
       await env.DB.prepare("UPDATE operational_digest_outbox SET status='sent',sent_at=CURRENT_TIMESTAMP,attempt_count=attempt_count+1,last_error_code=NULL WHERE id=? AND status='sending'").bind(row.id).run();
       processed++;
     } catch (error) {
-      await env.DB.prepare("UPDATE operational_digest_outbox SET status='failed',attempt_count=attempt_count+1,last_error_code=?,scheduled_at=datetime('now','+30 minutes') WHERE id=? AND status='sending'").bind(jsonSafe(error?.message || "DIGEST_DELIVERY_FAILED"),row.id).run();
+      await env.DB.prepare("UPDATE operational_digest_outbox SET status='uncertain',attempt_count=MIN(attempt_count+1,4),last_error_code='DELIVERY_OUTCOME_UNKNOWN' WHERE id=? AND status='sending'").bind(row.id).run();
       failed++;
     }
   }
