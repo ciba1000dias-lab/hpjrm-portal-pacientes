@@ -63,3 +63,16 @@ Se incorporó `worker/tests/operational_reconciliation.behavior.test.mjs` al flu
 Estas pruebas son una simulación de comportamiento, no sustituyen las pruebas de integración contra una instancia D1 aislada ni la verificación de la atomicidad real de D1. Esa validación continúa pendiente.
 
 El listado administrativo consulta hasta 500 registros por cada una de las cuatro colas y devuelve hasta 2 000 elementos, con indicador `truncated`. Esto evita el recorte anterior a 200 registros que podía ocultar entregas inciertas y dificultar su conciliación completa.
+
+
+### Integración SQLite añadida
+
+Se añadió `worker/tests/operational_reconciliation.sqlite.test.mjs`, que ejecuta las funciones reales de conciliación y autenticación sobre SQLite en memoria, aplicando las migraciones 0017-0019 y usando un adaptador compatible con las operaciones D1 utilizadas por el módulo. La batería cubre:
+- Confirmación de entrega y auditoría dentro de una transacción real.
+- Autorización de un único reintento y persistencia del contador.
+- Dos decisiones concurrentes sobre la misma entrega, con un solo ganador.
+- Rollback de la actualización cuando falla la inserción de auditoría.
+- Límite máximo de intentos y conservación de la cuarentena.
+- Privacidad del listado y presencia de la columna de control en las cuatro colas.
+
+El workflow incorpora esta batería con Node 22 y `--experimental-sqlite`. La prueba utiliza SQLite real, no un mock, pero no es todavía una instancia Cloudflare D1 ni prueba la infraestructura/proveedor externo. El resultado CI del HEAD vigente debe comprobarse antes de considerar validada la batería.
