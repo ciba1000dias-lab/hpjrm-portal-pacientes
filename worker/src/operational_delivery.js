@@ -168,12 +168,16 @@ export async function enqueueDailyOperationalDigest(env) {
   if (!env.DB || typeof env.OPERATIONAL_ALERT_EMAIL !== "string" ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return { queued: false };
   const day = havanaDate();
-  const [messages, actions, failedMail, failedOffers, pendingOffers] = await Promise.all([
+  const [messages, actions, failedMail, failedOffers, pendingOffers, uncertainMail, uncertainOffers, uncertainDigests, uncertainAlerts] = await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS n FROM operational_inbox_messages WHERE date(received_at)=?").bind(day).first(),
     env.DB.prepare("SELECT processing_status,COUNT(*) AS n FROM operational_inbox_messages WHERE date(received_at)=? GROUP BY processing_status").bind(day).all(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM operational_mail_outbox WHERE status='failed' AND attempt_count>=4").first(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM reschedule_offer_outbox WHERE status='failed' AND attempt_count>=4").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM appointment_reschedule_offers WHERE status='offered'").first()
+    env.DB.prepare("SELECT COUNT(*) AS n FROM appointment_reschedule_offers WHERE status='offered'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM operational_mail_outbox WHERE status='uncertain'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM reschedule_offer_outbox WHERE status='uncertain'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM operational_digest_outbox WHERE status='uncertain'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM operational_alert_outbox WHERE status='uncertain'").first()
   ]);
   const states = (actions.results || []).map(row => row.processing_status + ": " + row.n);
   const text = [
@@ -183,6 +187,8 @@ export async function enqueueDailyOperationalDigest(env) {
     "Estados: " + (states.join("; ") || "Sin actividad"),
     "Correos operativos agotados: " + (failedMail?.n || 0),
     "Entregas de reprogramación agotadas: " + (failedOffers?.n || 0),
+    "Entregas con resultado incierto (correo/ofertas/resumen/alertas): " +
+      [uncertainMail, uncertainOffers, uncertainDigests, uncertainAlerts].reduce((sum, item) => sum + Number(item?.n || 0), 0),
     "Ofertas familiares pendientes de respuesta: " + (pendingOffers?.n || 0),
     "",
     "Resumen administrativo sin datos identificativos ni clínicos. Las propuestas no equivalen a cambios ejecutados."
