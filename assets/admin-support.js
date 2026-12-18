@@ -63,4 +63,9 @@
    feedback(result.message,true);await load();
   }catch(error){feedback(error.message);button.disabled=false}
  });
+ const dashboard=$('dashboard');
+ if(dashboard&&typeof MutationObserver!=='undefined'){
+  const observer=new MutationObserver(()=>{if(!dashboard.classList.contains('hidden'))load()});
+  observer.observe(dashboard,{attributes:true,attributeFilter:['class']});
+ }
 })();
