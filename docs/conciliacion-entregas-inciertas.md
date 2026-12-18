@@ -33,3 +33,25 @@ La rama incorpora el estado `uncertain` y el bloqueo del preflight, pero todaví
 - Prohibición de cambiar estados de forma masiva.
 - Preflight desbloqueado solo cuando no queden filas inciertas ni errores de consulta.
 - Pruebas con proveedores simulados y base D1 aislada antes de cualquier integración externa.
+
+
+## Conciliación administrativa implementada en rama de desarrollo
+
+La rama `feat/phase-2-delivery-reconciliation` incorpora una primera implementación técnica, todavía no desplegada:
+
+- Endpoint de consulta de entregas inciertas, con metadatos técnicos mínimos y sin destinatarios ni cuerpos.
+- Acceso condicionado a sesión administrativa válida, contraseña actualizada y bandera `OPERATIONAL_RECONCILIATION_ENABLED=true`.
+- Decisiones explícitas: confirmar entrega, mantener en cuarentena o autorizar un único reintento.
+- Justificación obligatoria de 20 a 500 caracteres y registro en `operational_audit`.
+- Transiciones condicionadas al estado actual `uncertain`, para evitar doble resolución concurrente.
+- Migración 0019 añade `admin_retry_count` a las cuatro colas y limita el reintento administrativo a uno por registro.
+- El reintento solo se permite si el contador de intentos permanece por debajo del máximo técnico de cuatro.
+
+La bandera de activación permanece sin configurar; por tanto, la interfaz de API devuelve la ruta como no disponible hasta que se habilite expresamente en un entorno de pruebas. La migración 0019 no se ha aplicado a ninguna D1. La función no constituye autorización para usar proveedores reales ni para operar entregas de pacientes o familias.
+
+### Validaciones pendientes
+
+- Ejecutar CI sobre el HEAD de esta rama y revisar los logs.
+- Probar las transiciones contra D1 aislada, incluidos doble envío de la misma decisión, concurrencia y reintento ya consumido.
+- Confirmar que el esquema de auditoría de la base aislada acepta los eventos previstos.
+- Mantener el preflight bloqueado ante cualquier fila incierta.
