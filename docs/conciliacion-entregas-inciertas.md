@@ -88,3 +88,21 @@ GitHub Actions run 383, para el HEAD `4976bfd51af29e44e62e247448cca6552d6fcc68`,
 - Validación de sintaxis, esquema/migraciones y scripts inline: aprobada.
 
 La cobertura de conciliación sobre SQLite queda ampliada a las cuatro colas. Sigue pendiente una prueba en Cloudflare D1 aislada y no se considera demostrada la integración con proveedores externos. El resultado tampoco autoriza aplicar migraciones, desplegar el Worker, activar Gmail/Cron ni enviar notificaciones reales.
+
+
+### Validación con D1 local y Worker real (run 392)
+
+Se añadió scripts/validate-d1-local.sh al workflow. Utiliza Wrangler 4.176.0 y Miniflare para crear D1 local efímera, cargar el esquema base, ejecutar todas las migraciones disponibles 0003-0019 y arrancar el Worker real (worker/src/index.js) con el binding DB local.
+
+GitHub Actions run 392 (ID 50251830120), HEAD 6083d21667ff32b1df2b740b7bb85db8a8c899df: **success**.
+- Suite principal: 53/53.
+- Integración SQLite de conciliación: 19/19.
+- Esquema base y 88 sentencias de migración ejecutadas satisfactoriamente en D1 local.
+- Worker responde correctamente a /api/health y /api/services.
+- La respuesta de salud confirma public_booking_enabled=false.
+- La API de conciliación devuelve 404 con OPERATIONAL_RECONCILIATION_ENABLED ausente, confirmando que permanece apagada por defecto.
+- Validaciones de sintaxis, esquema y scripts inline aprobadas.
+
+El primer intento de esta nueva prueba había esperado 401 en la ruta de conciliación y falló porque la protección correcta por bandera deshabilitada devuelve 404. Se corrigió la expectativa para verificar el comportamiento fail-closed y el run 392 pasó.
+
+Alcance: prueba del runtime Worker local y de D1 local/Miniflare; no es D1 remota, no comprueba proveedores externos ni autoriza despliegue, migraciones productivas, activación de Gmail/Cron o envío de comunicaciones. La D1 local es efímera y se elimina al finalizar.
