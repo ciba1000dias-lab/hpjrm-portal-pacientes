@@ -24,17 +24,18 @@ class SQLiteD1 {
       bind(...values) { params = values; return this; },
       async first() { return db.prepare(sql).get(...params) ?? null; },
       async all() { return { results: db.prepare(sql).all(...params) }; },
-      async run() {
+      runSync() {
         const result = db.prepare(sql).run(...params);
         return { meta: { changes: Number(result.changes), last_row_id: Number(result.lastInsertRowid || 0) } };
-      }
+      },
+      async run() { return this.runSync(); }
     };
   }
   async batch(statements) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const results = [];
-      for (const statement of statements) results.push(await statement.run());
+      for (const statement of statements) results.push(statement.runSync());
       this.db.exec("COMMIT");
       return results;
     } catch (error) {
