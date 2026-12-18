@@ -103,17 +103,17 @@ Las migraciones preparadas en las ramas de desarrollo abarcan 0015-0018: 0015 cr
 
 Las cuatro outboxes admiten el estado `uncertain`. Si un proveedor externo pudo aceptar un mensaje pero el Worker no pudo confirmar el resultado, o si una fila permanece en `sending` más de diez minutos, el sistema la pone en cuarentena y no la reenvía automáticamente. El preflight bloquea el cierre mientras existan filas inciertas o no pueda consultar esos estados. El resumen diario también informa el total de entregas inciertas.
 
-**Limitación pendiente:** todavía no existe una interfaz administrativa de conciliación. No se deben cambiar estados ni reencolar filas mediante SQL manual. La conciliación debe realizarse mediante revisión de evidencias del proveedor y un mecanismo administrativo auditado, que deberá desarrollarse y probarse antes de autorizar un piloto con notificaciones.
+**Estado actualizado:** la API administrativa de conciliación ya está desarrollada en la PR #28. Permite listar entregas inciertas y, con sesión maestra y autorización explícita, confirmar, mantener en cuarentena o autorizar un único reintento. La ruta permanece deshabilitada por defecto. No se deben cambiar estados ni reencolar filas mediante SQL manual.
 
 ## Evidencia técnica vigente
 
-En el HEAD de la rama `feat/phase-2-institutional-autonomy`, commit inicial de esta revisión `c9435adf358143086f42e2ba008ae7257205bccb`, GitHub Actions reportó validación exitosa en los eventos `pull_request` (run 314) y `push` (run 313). Después se añadieron cambios para incluir las entregas inciertas en el resumen diario; esos cambios requieren una nueva ejecución CI antes de considerarlos validados.
+La validación técnica más reciente está documentada abajo: run 392, con 53/53 pruebas principales, 19/19 pruebas SQLite y D1 local/Worker real ejecutados satisfactoriamente.
 
 La PR #26 continúa abierta y en borrador; la PR #27 continúa abierta y en borrador y depende de la #26. No se ha autorizado ni realizado despliegue, migración, instalación de activadores o comunicación real.
 
 
 ### Bloqueo adicional de conciliación
-La validación/piloto requiere también la migración 0019 y la conciliación administrativa probada en D1 aislada. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada hasta una autorización específica y no se han enviado comunicaciones reales.
+La migración 0019 y la conciliación administrativa ya fueron probadas en SQLite y en el runtime local D1/Miniflare (run 392). El siguiente bloqueo antes de un piloto es la configuración y validación externa en un entorno Cloudflare aislado, junto con respaldo/restauración y pruebas Gmail/Telegram. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada y no se han enviado comunicaciones reales.
 
 
 ## Validación D1 local y Worker (18 de diciembre de 2026)
