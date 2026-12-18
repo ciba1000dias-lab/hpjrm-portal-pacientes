@@ -26,6 +26,9 @@ async function authorize(request, env) {
   if (admin.must_change_password) {
     return { response: json({ error: "Debe cambiar la contraseña antes de continuar." }, 403) };
   }
+  if (admin.username !== "hpjrm") {
+    return { response: json({ error: "Esta operación requiere la cuenta maestra institucional." }, 403) };
+  }
   return { admin };
 }
 
@@ -84,15 +87,20 @@ export async function reconcileUncertainDelivery(request, env, outboxType, outbo
   }
 
   if (decision === "keep_uncertain") {
-    await env.DB.prepare(`
+    const audited = await env.DB.prepare(`
       INSERT INTO operational_audit
         (id, actor_type, actor_ref, event_type, details_json)
-      VALUES (?, 'system', ?, 'delivery_uncertainty_kept', ?)
+      SELECT ?, 'system', ?, 'delivery_uncertainty_kept', ?
+      WHERE EXISTS (SELECT 1 FROM ${table} WHERE id=? AND status='uncertain')
     `).bind(
       crypto.randomUUID(),
       "admin:" + auth.admin.username,
-      JSON.stringify({ outbox_type: outboxType, outbox_id: outboxId, decision, reason })
+      JSON.stringify({ outbox_type: outboxType, outbox_id: outboxId, decision, reason }),
+      outboxId
     ).run();
+    if (audited?.meta?.changes !== 1) {
+      return json({ error: "La entrega cambió durante la conciliación. Actualice el listado." }, 409);
+    }
     return json({ ok: true, status: "uncertain", message: "La entrega permanece en cuarentena." });
   }
 
