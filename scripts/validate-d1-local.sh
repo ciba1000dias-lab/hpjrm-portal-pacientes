@@ -25,6 +25,7 @@ compatibility_date = "2026-12-18"
 
 [vars]
 APP_MODE = "staging"
+OPERATIONAL_INGEST_SECRET = "local-validation-only-secret-00000000000000000000000000000000"
 
 [[d1_databases]]
 binding = "DB"
@@ -81,12 +82,75 @@ if (!Array.isArray(services)) throw new Error("Services endpoint did not return 
 const protectedResponse = await fetch("http://127.0.0.1:8787/api/admin/operational/uncertain-deliveries");
 if (protectedResponse.status !== 404) throw new Error(`Expected reconciliation route to remain disabled by default (404), got ${protectedResponse.status}`);
 
+const ingestUrl = "http://127.0.0.1:8787/api/operational/inbox";
+const ingestSecret = "local-validation-only-secret-00000000000000000000000000000000";
+const service = services[0];
+if (!service || !service.id || !service.name) throw new Error("No active service available for synthetic operational test");
+const message = {
+  message_id: "ci-relay-message-0001",
+  thread_id: "ci-relay-thread-0001",
+  sender: "CI Relay <ci-relay@example.org>",
+  received_at: new Date().toISOString(),
+  subject: "Suspender agenda de prueba",
+  body: `Suspender la agenda de ${service.name} hasta nuevo aviso`,
+  authentication_results: "mx.google.com; dmarc=pass header.from=example.org; spf=pass; dkim=pass"
+};
+const unauthorized = await fetch(ingestUrl, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-hpjrm-operational-secret": "wrong-secret" },
+  body: JSON.stringify(message)
+});
+if (unauthorized.status !== 401) throw new Error(`Expected invalid relay secret to return 401, got ${unauthorized.status}`);
+
+const acceptedResponse = await fetch(ingestUrl, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-hpjrm-operational-secret": ingestSecret },
+  body: JSON.stringify(message)
+});
+if (acceptedResponse.status !== 202) throw new Error(`Expected synthetic operational message to return 202, got ${acceptedResponse.status}`);
+const accepted = await acceptedResponse.json();
+if (accepted.accepted !== true || accepted.status !== "simulated" ||
+    accepted.sender_authorized !== true || accepted.action_recorded !== true) {
+  throw new Error("Synthetic authorized message did not produce the expected simulated action");
+}
+
+const duplicateResponse = await fetch(ingestUrl, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-hpjrm-operational-secret": ingestSecret },
+  body: JSON.stringify(message)
+});
+const duplicate = await duplicateResponse.json();
+if (duplicateResponse.status !== 202 || duplicate.duplicate !== true) {
+  throw new Error("Repeated Gmail message was not safely recognized as duplicate");
+}
+
+const unknownSenderMessage = {
+  ...message,
+  message_id: "ci-relay-message-0002",
+  sender: "Unknown Sender <unknown@example.org>"
+};
+const unknownSenderResponse = await fetch(ingestUrl, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-hpjrm-operational-secret": ingestSecret },
+  body: JSON.stringify(unknownSenderMessage)
+});
+const unknownSender = await unknownSenderResponse.json();
+if (unknownSenderResponse.status !== 202 || unknownSender.sender_authorized !== false ||
+    unknownSender.status !== "unauthorized" || unknownSender.action_recorded !== false) {
+  throw new Error("Unknown sender was not rejected without creating an action");
+}
+
 console.log(JSON.stringify({
   worker: "ok",
   mode: health.mode,
   public_booking_enabled: health.booking_enabled,
   services_endpoint: "ok",
-  reconciliation_route_default_off: protectedResponse.status
+  reconciliation_route_default_off: protectedResponse.status,
+  invalid_relay_secret: unauthorized.status,
+  synthetic_authorized_instruction: accepted.status,
+  duplicate_message: duplicate.duplicate,
+  unknown_sender_status: unknownSender.status,
+  unknown_sender_action_recorded: unknownSender.action_recorded
 }, null, 2));
 NODE
 
