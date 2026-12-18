@@ -32,7 +32,7 @@
     status.textContent=(item.status==='answered'?'Respuesta emitida':item.status==='closed'?'Cerrada':item.overdue?'Plazo vencido':'Pendiente')+' · '+(item.email||'Sin correo');card.append(status);
     const meta=document.createElement('p');meta.className='muted';meta.textContent='Recibida: '+date(item.received_at)+' · Vence: '+date(item.due_at);card.append(meta);
     const action=document.createElement('button');action.type='button';action.className='logout';
-    action.textContent=item.response_email_status==='failed'?'Reintentar envío':item.response_text?'Ver respuesta':'Revisar reclamación';
+    action.textContent=item.response_email_status==='uncertain'?'Entrega incierta: verificar':item.response_email_status==='failed'?'Reintentar envío':item.response_text?'Ver respuesta':'Revisar reclamación';
     action.addEventListener('click',()=>open(item));card.append(action);list.append(card);
    });
   } catch(error) {summary.textContent='No se pudo cargar el registro: '+error.message}
@@ -44,11 +44,12 @@
   $('complaintMessage').textContent=item.message||'Sin descripción.';
   $('complaintDecision').value=item.decision||'';
   $('complaintResponse').value=item.response_text||'';
-  const saved=!!item.response_text,sent=item.response_email_status==='sent';
+  const saved=!!item.response_text,sent=item.response_email_status==='sent',uncertain=item.response_email_status==='uncertain';
   $('complaintDecision').disabled=saved;$('complaintResponse').disabled=saved;
-  $('sendComplaintResponse').disabled=sent;
-  $('sendComplaintResponse').textContent=sent?'Respuesta enviada':saved?'Reintentar envío de respuesta':'Guardar y enviar respuesta';
+  $('sendComplaintResponse').disabled=sent||uncertain;
+  $('sendComplaintResponse').textContent=sent?'Respuesta enviada':uncertain?'Entrega incierta: verifique el correo':saved?'Reintentar envío de respuesta':'Guardar y enviar respuesta';
   $('complaintFeedback').className='message';
+  if(uncertain)feedback('La entrega no pudo confirmarse. Compruebe primero las bandejas de correo antes de solicitar otro envío.');
   $('complaintEditor').scrollIntoView({behavior:'smooth',block:'start'});
  }
  $('refreshComplaints')?.addEventListener('click',load);
