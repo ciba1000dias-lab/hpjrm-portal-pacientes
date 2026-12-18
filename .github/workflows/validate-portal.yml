@@ -55,6 +55,9 @@ jobs:
           db.executescript(Path("database/migrations/0016_operational_sender_verification.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0017_operational_mail_outbox.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0018_operational_delivery_and_digest.sql").read_text(encoding="utf-8"))
+          for table in ("operational_mail_outbox", "reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"):
+              sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]
+              assert "'uncertain'" in sql, f"{table} must support uncertain delivery quarantine"
           for table in ("reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"):
               assert db.execute("SELECT count(*) FROM sqlite_master WHERE type=? AND name=?", ("table", table)).fetchone() == (1,), table
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='operational_mail_outbox'").fetchone() == (1,)
