@@ -10,7 +10,8 @@ const isolated = source
       text: [status, title, intro, ...details.map(item => item.label + ": " + item.value), notice].join("\\n")
     });
   `)
-  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', "const confirmSenderChallenge = async () => ({ handled: true });");
+  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', "const confirmSenderChallenge = async () => ({ handled: true });")
+  .replace('import { queueCriticalAlert } from "./operational_delivery.js";', "const queueCriticalAlert = async () => {};");
 const { operationalReplyTemplate } = await import(
   "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
 );
