@@ -1,7 +1,8 @@
 import { transitionRescheduleOffer } from "./operational_offers.js";
+import { decryptPrivatePayload } from "./family.js";
 
 const validDate = value => {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
   const date = new Date(value + "T12:00:00.000Z");
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
@@ -11,22 +12,17 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Persists an offer in D1. The bearer token is never stored in plaintext.
- * Repeating the same idempotency key returns the original offer only when
- * every immutable offer field matches.
- */
 export async function createRescheduleOffer(db, input) {
   if (!db || !input || typeof input !== "object") throw new Error("OFFER_INPUT_INVALID");
   const required = ["id", "operation_id", "appointment_id", "token", "idempotency_key",
     "previous_date", "proposed_date", "expires_at"];
-  if (required.some(key => typeof input[key] !== "string" || !input[key].trim())) {
-    throw new Error("OFFER_INPUT_INVALID");
-  }
+  if (required.some(key => typeof input[key] !== "string" || !input[key].trim())) throw new Error("OFFER_INPUT_INVALID");
   if (input.token.length < 32 || input.token.length > 200 ||
       input.idempotency_key.length < 16 || input.idempotency_key.length > 128 ||
       !validDate(input.previous_date) || !validDate(input.proposed_date) ||
-      !Number.isFinite(Date.parse(input.expires_at))) {
+      !Number.isFinite(Date.parse(input.expires_at)) ||
+      (input.previous_time && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.previous_time)) ||
+      (input.proposed_time && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.proposed_time))) {
     throw new Error("OFFER_INPUT_INVALID");
   }
 
@@ -35,11 +31,17 @@ export async function createRescheduleOffer(db, input) {
     INSERT OR IGNORE INTO appointment_reschedule_offers
       (id, operation_id, appointment_id, token_hash, idempotency_key,
        previous_date, previous_time, proposed_date, proposed_time, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    SELECT ?, ?, a.id, ?, ?, ?, ?, ?, ?, ?
+    FROM appointment_requests a
+    WHERE a.id = ? AND a.status = 'confirmed'
+      AND a.appointment_date = ?
+      AND COALESCE(a.slot_start, a.reference_time) = COALESCE(?, a.reference_time)
+      AND EXISTS (SELECT 1 FROM operational_actions op WHERE op.id = ? AND op.status = 'ready')
   `).bind(
-    input.id, input.operation_id, input.appointment_id, tokenHash,
-    input.idempotency_key, input.previous_date, input.previous_time || null,
-    input.proposed_date, input.proposed_time || null, input.expires_at
+    input.id, input.operation_id, tokenHash, input.idempotency_key,
+    input.previous_date, input.previous_time || null, input.proposed_date,
+    input.proposed_time || null, input.expires_at, input.appointment_id,
+    input.previous_date, input.previous_time || null, input.operation_id
   ).run();
 
   const saved = await db.prepare(`
@@ -47,40 +49,37 @@ export async function createRescheduleOffer(db, input) {
            previous_date, previous_time, proposed_date, proposed_time, expires_at, status
     FROM appointment_reschedule_offers WHERE idempotency_key = ?
   `).bind(input.idempotency_key).first();
-
-  if (!saved) throw new Error("OFFER_PERSISTENCE_FAILED");
-  const matches = saved.id === input.id &&
-    saved.operation_id === input.operation_id &&
-    saved.appointment_id === input.appointment_id &&
-    saved.token_hash === tokenHash &&
+  if (!saved) throw new Error("OFFER_APPOINTMENT_NOT_ELIGIBLE");
+  const matches = saved.id === input.id && saved.operation_id === input.operation_id &&
+    saved.appointment_id === input.appointment_id && saved.token_hash === tokenHash &&
     saved.previous_date === input.previous_date &&
     (saved.previous_time || null) === (input.previous_time || null) &&
     saved.proposed_date === input.proposed_date &&
     (saved.proposed_time || null) === (input.proposed_time || null) &&
     saved.expires_at === input.expires_at;
   if (!matches) throw new Error("OFFER_IDEMPOTENCY_CONFLICT");
-
   return { id: saved.id, status: saved.status, token: input.token, idempotent: inserted?.meta?.changes !== 1 };
 }
 
-/** Resolves a family link without exposing token hashes or private appointment data. */
 export async function getRescheduleOfferByToken(db, token) {
   if (typeof token !== "string" || token.length < 32 || token.length > 200) return null;
   const tokenHash = await sha256(token);
   return db.prepare(`
-    SELECT id, appointment_id, previous_date, previous_time,
-           proposed_date, proposed_time, expires_at, status, accepted_at
-    FROM appointment_reschedule_offers
-    WHERE token_hash = ?
+    SELECT o.id, o.appointment_id, o.previous_date, o.previous_time,
+           o.proposed_date, o.proposed_time, o.expires_at, o.status, o.accepted_at,
+           a.service_name_snapshot
+    FROM appointment_reschedule_offers o
+    JOIN appointment_requests a ON a.id = o.appointment_id
+    WHERE o.token_hash = ?
   `).bind(tokenHash).first();
 }
 
 /**
- * Records a family's accept/reject decision in D1.
- * This function does NOT move or confirm the appointment and does NOT send mail.
- * The update and deterministic audit event are committed as one D1 batch.
+ * A family acceptance moves the existing appointment, writes its history,
+ * finalizes the offer and queues the new confirmation in one D1 batch.
+ * Rejection/expiry only finalize and audit the offer.
  */
-export async function recordFamilyRescheduleDecision(db, token, decision, now = new Date().toISOString()) {
+export async function recordFamilyRescheduleDecision(db, env, token, decision, now = new Date().toISOString()) {
   if (!["accepted", "rejected"].includes(decision)) throw new Error("OFFER_DECISION_INVALID");
   if (typeof token !== "string" || token.length < 32 || token.length > 200) throw new Error("OFFER_TOKEN_INVALID");
   const tokenHash = await sha256(token);
@@ -95,55 +94,133 @@ export async function recordFamilyRescheduleDecision(db, token, decision, now = 
   `).bind(tokenHash).first();
   if (!offer) throw new Error("OFFER_NOT_FOUND");
 
-  if (decision === "accepted" && (
-    offer.appointment_status !== "confirmed" ||
-    offer.current_date !== offer.previous_date ||
-    (offer.previous_time && (offer.current_slot_start || offer.current_reference_time) !== offer.previous_time)
-  )) throw new Error("OFFER_APPOINTMENT_CHANGED");
-
+  if (offer.status === decision) {
+    const history = await db.prepare("SELECT new_date,new_time FROM appointment_reschedule_history WHERE operation_id=? AND appointment_id=?")
+      .bind(offer.operation_id, offer.appointment_id).first();
+    return { id: offer.id, status: offer.status, idempotent: true, appointment_changed: !!history, appointment: history || null };
+  }
+  if (offer.status !== "offered") throw new Error("OFFER_ALREADY_FINAL");
   const transition = transitionRescheduleOffer({ offer, decision, now });
-  if (!transition.changed) {
-    return { id: offer.id, status: offer.status, idempotent: true, appointment_changed: false };
+  if (!transition.changed) return { id: offer.id, status: offer.status, idempotent: true, appointment_changed: false };
+
+  if (transition.status !== "accepted") {
+    const auditId = "offer-" + offer.id + "-" + transition.status;
+    const batch = await db.batch([
+      db.prepare(`
+        UPDATE appointment_reschedule_offers
+        SET status=?, accepted_at=NULL, decided_at=?, decision_source='family', updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND status='offered'
+      `).bind(transition.status, now, offer.id),
+      db.prepare(`
+        INSERT OR IGNORE INTO operational_audit
+          (id, action_id, actor_type, actor_ref, event_type, details_json)
+        SELECT ?, ?, 'system', 'family_offer_token', ?, ?
+        WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status=? AND decided_at=?)
+      `).bind(auditId, offer.operation_id, "family_reschedule_offer_" + transition.status,
+        JSON.stringify({ offer_id: offer.id, decision, appointment_changed: false }),
+        offer.id, transition.status, now)
+    ]);
+    if (batch?.[0]?.meta?.changes !== 1) throw new Error("OFFER_DECISION_CONFLICT");
+    return { id: offer.id, status: transition.status, idempotent: false, appointment_changed: false };
   }
 
-  const decidedAt = now;
-  const auditId = "offer-" + offer.id + "-" + transition.status;
+  if (offer.appointment_status !== "confirmed" ||
+      offer.current_date !== offer.previous_date ||
+      (offer.previous_time && (offer.current_slot_start || offer.current_reference_time) !== offer.previous_time)) {
+    throw new Error("OFFER_APPOINTMENT_CHANGED");
+  }
+
+  const privateRow = await db.prepare("SELECT encrypted_payload FROM appointment_private_data WHERE appointment_id=?")
+    .bind(offer.appointment_id).first();
+  if (!privateRow?.encrypted_payload) throw new Error("OFFER_CONTACT_UNAVAILABLE");
+  const privatePayload = await decryptPrivatePayload(env, privateRow.encrypted_payload);
+  const channel = privatePayload?.contact?.channel;
+  if (!["email", "telegram"].includes(channel)) throw new Error("OFFER_CONTACT_UNAVAILABLE");
+
+  const auditId = "offer-" + offer.id + "-accepted";
+  const eventKey = "reschedule-offer-accepted:" + offer.id;
   const batch = await db.batch([
     db.prepare(`
+      UPDATE appointment_requests
+      SET appointment_date=?, reference_time=CASE
+            WHEN (SELECT schedule_mode FROM service_catalog WHERE id=appointment_requests.service_id)='fixed_slots'
+            THEN ? ELSE reference_time END,
+          slot_start=CASE
+            WHEN (SELECT schedule_mode FROM service_catalog WHERE id=appointment_requests.service_id)='fixed_slots'
+            THEN ? ELSE NULL END,
+          updated_at=?
+      WHERE id=? AND status='confirmed' AND appointment_date=?
+        AND COALESCE(slot_start,reference_time)=COALESCE(?,reference_time)
+        AND EXISTS (SELECT 1 FROM appointment_reschedule_offers o WHERE o.id=? AND o.status='offered' AND o.expires_at>?)
+        AND EXISTS (
+          SELECT 1 FROM service_schedule_rules r
+          WHERE r.service_id=appointment_requests.service_id
+            AND r.weekday=CASE CAST(strftime('%w',?) AS INTEGER) WHEN 0 THEN 7 ELSE CAST(strftime('%w',?) AS INTEGER) END
+            AND r.enabled=1 AND r.starts_on<=? AND (r.ends_on IS NULL OR r.ends_on>=?)
+            AND (SELECT COUNT(*) FROM appointment_requests a2
+                 WHERE a2.service_id=appointment_requests.service_id AND a2.appointment_date=?
+                   AND a2.status='confirmed' AND a2.id<>appointment_requests.id)<r.capacity
+        )
+        AND NOT EXISTS (SELECT 1 FROM service_closures c WHERE c.service_id=appointment_requests.service_id AND c.closed_date=?)
+        AND NOT EXISTS (SELECT 1 FROM institutional_calendar ic WHERE ic.calendar_date=? AND ic.active=1 AND ic.blocks_all_services=1)
+        AND (? IS NULL OR NOT EXISTS (
+          SELECT 1 FROM appointment_requests a3
+          WHERE a3.service_id=appointment_requests.service_id AND a3.appointment_date=?
+            AND a3.slot_start=? AND a3.status='confirmed' AND a3.id<>appointment_requests.id
+        ))
+    `).bind(
+      offer.proposed_date, offer.proposed_time, offer.proposed_time, now,
+      offer.appointment_id, offer.previous_date, offer.previous_time,
+      offer.id, now, offer.proposed_date, offer.proposed_date,
+      offer.proposed_date, offer.proposed_date, offer.proposed_date,
+      offer.proposed_date, offer.proposed_date, offer.proposed_time,
+      offer.proposed_date, offer.proposed_time
+    ),
+    db.prepare(`
+      INSERT OR IGNORE INTO appointment_reschedule_history
+        (id, operation_id, appointment_id, previous_date, previous_time, new_date, new_time, reason)
+      SELECT ?, ?, ?, ?, ?, ?, ?, 'specialist_absence'
+      WHERE EXISTS (
+        SELECT 1 FROM appointment_requests
+        WHERE id=? AND appointment_date=? AND updated_at=?
+      )
+      AND EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='offered')
+    `).bind(
+      crypto.randomUUID(), offer.operation_id, offer.appointment_id,
+      offer.previous_date, offer.previous_time, offer.proposed_date, offer.proposed_time,
+      offer.appointment_id, offer.proposed_date, now, offer.id
+    ),
+    db.prepare(`
       UPDATE appointment_reschedule_offers
-      SET status = ?, accepted_at = ?, decided_at = ?,
-          decision_source = 'family', updated_at = CURRENT_TIMESTAMP
-      WHERE id = ? AND status = 'offered'
-    `).bind(transition.status, transition.accepted_at || null, decidedAt, offer.id),
+      SET status='accepted', accepted_at=?, decided_at=?, decision_source='family', updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status='offered'
+        AND EXISTS (SELECT 1 FROM appointment_reschedule_history WHERE operation_id=? AND appointment_id=?)
+    `).bind(now, now, offer.id, offer.operation_id, offer.appointment_id),
     db.prepare(`
       INSERT OR IGNORE INTO operational_audit
         (id, action_id, actor_type, actor_ref, event_type, details_json)
-      SELECT ?, ?, 'system', 'family_offer_token', ?, ?
-      WHERE EXISTS (
-        SELECT 1 FROM appointment_reschedule_offers
-        WHERE id = ? AND status = ? AND decided_at = ?
-      )
-    `).bind(
-      auditId, offer.operation_id, "family_reschedule_offer_" + transition.status,
-      JSON.stringify({ offer_id: offer.id, decision, appointment_changed: false }),
-      offer.id, transition.status, decidedAt
-    )
+      SELECT ?, ?, 'system', 'family_offer_token', 'family_reschedule_offer_accepted', ?
+      WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='accepted')
+    `).bind(auditId, offer.operation_id,
+      JSON.stringify({ offer_id: offer.id, appointment_changed: true, new_date: offer.proposed_date, new_time: offer.proposed_time }),
+      offer.id),
+    db.prepare(`
+      INSERT OR IGNORE INTO notification_outbox
+        (id, appointment_id, notification_type, channel, status, scheduled_at, event_key,
+         previous_appointment_date, previous_reference_time)
+      SELECT ?, ?, 'rescheduled', ?, 'queued', CURRENT_TIMESTAMP, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM appointment_reschedule_offers WHERE id=? AND status='accepted')
+    `).bind(crypto.randomUUID(), offer.appointment_id, channel, eventKey,
+      offer.previous_date, offer.previous_time, offer.id),
+    db.prepare("UPDATE notification_outbox SET status='cancelled' WHERE appointment_id=? AND notification_type='reminder' AND status IN ('queued','failed')")
+      .bind(offer.appointment_id)
   ]);
 
-  if (batch?.[0]?.meta?.changes !== 1) {
-    const latest = await db.prepare("SELECT status FROM appointment_reschedule_offers WHERE id = ?")
-      .bind(offer.id).first();
-    if (latest?.status === transition.status) {
-      return { id: offer.id, status: latest.status, idempotent: true, appointment_changed: false };
-    }
-    throw new Error("OFFER_DECISION_CONFLICT");
+  if (batch?.[0]?.meta?.changes !== 1 || batch?.[2]?.meta?.changes !== 1) {
+    throw new Error("OFFER_CAPACITY_OR_APPOINTMENT_CHANGED");
   }
-
   return {
-    id: offer.id,
-    status: transition.status,
-    idempotent: false,
-    appointment_changed: false,
-    accepted_at: transition.accepted_at || null
+    id: offer.id, status: "accepted", idempotent: false, appointment_changed: true,
+    appointment: { date: offer.proposed_date, time: offer.proposed_time || offer.current_reference_time }
   };
 }
