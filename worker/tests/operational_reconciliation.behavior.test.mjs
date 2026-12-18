@@ -32,7 +32,7 @@ function makeDb({ username = "hpjrm", mustChange = 0, rows = {} } = {}) {
         async all() {
           for (const [table, records] of Object.entries(state.rows)) {
             if (sql.includes("FROM " + table) && sql.includes("status='uncertain'")) {
-              return { results: records.filter(x => x.status === "uncertain").slice(0, 100).map(x => ({...x})) };
+              return { results: records.filter(x => x.status === "uncertain").slice(0, 501).map(x => ({...x})) };
             }
           }
           return { results: [] };
@@ -211,4 +211,25 @@ test("listing does not silently omit records across the four queues", async () =
   assert.equal(body.count, 240);
   assert.equal(body.items.length, 240);
   assert.equal(body.truncated, false);
+});
+
+
+test("listing marks a per-queue overflow instead of silently hiding records", async () => {
+  const rows = seededRows();
+  rows.operational_mail_outbox = Array.from({ length: 501 }, (_, i) => ({
+    id: "mail-" + String(i).padStart(6, "0"),
+    status: "uncertain",
+    attempt_count: 1,
+    admin_retry_count: 0,
+    scheduled_at: "2026-12-18",
+    created_at: "2026-12-17",
+    sent_at: null,
+    last_error_code: "DELIVERY_OUTCOME_UNKNOWN"
+  }));
+  const db = makeDb({ rows });
+  const response = await listUncertainDeliveries(new Request("https://x", { headers: { authorization: "Bearer " + TOKEN } }), makeEnv(db));
+  const body = await responseBody(response);
+  assert.equal(body.count, 500);
+  assert.equal(body.items.length, 500);
+  assert.equal(body.truncated, true);
 });
