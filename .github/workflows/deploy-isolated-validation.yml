@@ -49,7 +49,6 @@ jobs:
           [vars]
           APP_MODE = "staging"
           PUBLIC_BOOKING_ENABLED = "false"
-          OPERATIONAL_INGEST_SECRET = "isolated-validation-only-secret-00000000000000000000000000000000"
 
           [[d1_databases]]
           binding = "DB"
@@ -60,35 +59,24 @@ jobs:
       - name: Install pinned Wrangler
         run: npm install --no-save --no-package-lock wrangler@4.176.0
 
-      - name: Initialize the isolated D1 schema
-        shell: bash
-        run: |
-          npx wrangler d1 execute hpjrm-portal-validation-20261218 --remote --config wrangler.validation.toml --file database/schema.sql
-
-      - name: Apply repository migrations to isolated D1 only
-        shell: bash
-        run: |
-          for migration in database/migrations/*.sql; do
-            echo "Applying isolated migration: $migration"
-            npx wrangler d1 execute hpjrm-portal-validation-20261218 --remote --config wrangler.validation.toml --file "$migration"
-          done
-
       - name: Deploy application code to the temporary Worker only
         run: npx wrangler deploy --config wrangler.validation.toml
 
-      - name: Verify health, catalog and safety gates
+      - name: Verify health and safety gates
         shell: bash
         run: |
           BASE="https://hpjrm-portal-validation-20261218.ciba-1000dias-125.workers.dev"
           curl --fail --silent --show-error "$BASE/api/health" > /tmp/health.json
-          curl --fail --silent --show-error "$BASE/api/services" > /tmp/services.json
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const health = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
-          const services = JSON.parse(fs.readFileSync("/tmp/services.json", "utf8"));
           if (health.status !== "ok") throw new Error("Worker health check failed");
           if (health.mode !== "staging") throw new Error("Worker is not in staging mode");
           if (health.booking_enabled !== false) throw new Error("Public booking must remain disabled");
-          if (!Array.isArray(services)) throw new Error("Services endpoint did not return an array");
-          console.log(JSON.stringify({health:"ok",mode:health.mode,public_booking_enabled:health.booking_enabled,services_endpoint:"ok",service_count:services.length},null,2));
+          console.log(JSON.stringify({
+            health: "ok",
+            mode: health.mode,
+            public_booking_enabled: health.booking_enabled,
+            note: "D1 schema and application data are intentionally not modified by this Worker-only deployment."
+          }, null, 2));
           NODE
