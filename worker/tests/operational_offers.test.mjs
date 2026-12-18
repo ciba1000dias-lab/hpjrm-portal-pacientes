@@ -11,7 +11,7 @@ test("la aceptación es la única decisión que habilita confirmar la cita propu
   const result = transitionRescheduleOffer({offer:offer(),decision:"accepted",now:"2027-01-18T12:00:00.000Z"});
   assert.equal(result.status,"accepted");
   assert.equal(result.appointment_may_be_confirmed,true);
-  assert.equal(canConfirmOfferedAppointment({offer:{...offer(),status:"accepted"},appointment:{status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:00"},now:"2027-01-18T12:00:00.000Z"}),true);
+  assert.equal(canConfirmOfferedAppointment({offer:{...offer(),status:"accepted",accepted_at:"2027-01-18T12:00:00.000Z"},appointment:{status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:00"},now:"2027-01-18T12:00:00.000Z"}),true);
 });
 
 test("rechazar, cancelar o vencer nunca confirma una cita", () => {
@@ -55,4 +55,12 @@ test("rechaza una aceptación registrada después del vencimiento", () => {
   const accepted = {...offer({status:"accepted"}),accepted_at:"2027-01-21T00:00:00.000Z"};
   const appointment = {status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:00"};
   assert.equal(canConfirmOfferedAppointment({offer:accepted,appointment,now:"2027-01-22T00:00:00.000Z"}),false);
+});
+
+test("rechaza fechas de calendario imposibles", () => {
+  assert.throws(() => transitionRescheduleOffer({
+    offer: offer({proposed_date:"2027-02-30"}),
+    decision:"accepted",
+    now:"2027-01-18T12:00:00.000Z"
+  }), /OFFER_DATES_INVALID/);
 });
