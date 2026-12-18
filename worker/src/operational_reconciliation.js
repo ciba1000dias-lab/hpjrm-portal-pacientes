@@ -36,6 +36,7 @@ export async function listUncertainDeliveries(request, env) {
   const auth = await authorize(request, env);
   if (auth.response) return auth.response;
   const results = [];
+  let truncated = false;
   for (const [type, table] of Object.entries(TABLES)) {
     const rows = await env.DB.prepare(`
       SELECT id, status, attempt_count, admin_retry_count, scheduled_at,
@@ -43,9 +44,11 @@ export async function listUncertainDeliveries(request, env) {
       FROM ${table}
       WHERE status='uncertain'
       ORDER BY created_at ASC
-      LIMIT 500
+      LIMIT 501
     `).all();
-    for (const row of rows.results || []) {
+    const fetched = rows.results || [];
+    if (fetched.length > 500) truncated = true;
+    for (const row of fetched.slice(0, 500)) {
       results.push({
         outbox_type: type,
         id: row.id,
@@ -59,7 +62,8 @@ export async function listUncertainDeliveries(request, env) {
       });
     }
   }
-  return json({ items: results.slice(0, 2000), count: Math.min(results.length, 2000), truncated: results.length >= 2000 });
+  if (results.length > 2000) truncated = true;
+  return json({ items: results.slice(0, 2000), count: Math.min(results.length, 2000), truncated });
 }
 
 export async function reconcileUncertainDelivery(request, env, outboxType, outboxId) {
