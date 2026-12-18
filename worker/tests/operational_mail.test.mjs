@@ -40,3 +40,10 @@ test("clarification response contains only bounded deterministic questions", () 
 test("unrecognized states do not produce an operational reply", () => {
   assert.match(source, /\["simulated", "needs_clarification"\]/);
 });
+
+test("operational reply delivery errors enter manual-review state, not automatic retry", async () => {
+  const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
+  assert.match(source, /status='uncertain'/);
+  assert.match(source, /DELIVERY_OUTCOME_UNKNOWN/);
+  assert.match(source, /markStaleOutboxUncertain/);
+});
