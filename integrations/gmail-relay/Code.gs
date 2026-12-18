@@ -50,6 +50,10 @@ function hpjrmDecodePart_(part) {
 
 function hpjrmPlainText_(payload) {
   if (!payload) return "";
+  const filename = String(payload.filename || "").trim();
+  const headers = payload.headers || [];
+  const disposition = String((headers.find(h => String(h.name || "").toLowerCase() === "content-disposition") || {}).value || "");
+  if (filename || /\battachment\b/i.test(disposition)) return "";
   const mime = String(payload.mimeType || "").toLowerCase();
   if (mime === "text/plain") return hpjrmDecodePart_(payload);
   const parts = payload.parts || [];
@@ -58,6 +62,17 @@ function hpjrmPlainText_(payload) {
     if (nested) return nested;
   }
   return "";
+}
+
+function hpjrmUnquotedText_(value) {
+  const lines = String(value || "").replace(/\r\n/g, "\n").split("\n");
+  const kept = [];
+  for (const line of lines) {
+    if (/^\s*>/.test(line)) continue;
+    if (/^\s*(?:On .{1,180}wrote:|El .{1,180}escribi[oó]:|-----Original Message-----|Mensaje original:|De:\s+.{1,160})/i.test(line)) break;
+    kept.push(line);
+  }
+  return kept.join("\n").trim();
 }
 
 function hpjrmLabelId_() {
@@ -135,7 +150,7 @@ function pollOperationalInbox() {
         const subject = hpjrmHeader_(headers, "Subject").slice(0, HPJRM_RELAY.maxSubjectChars);
         const received = hpjrmHeader_(headers, "Date");
         const authResults = hpjrmHeader_(headers, "Authentication-Results");
-        const plain = hpjrmPlainText_(message.payload).slice(0, HPJRM_RELAY.maxBodyChars);
+        const plain = hpjrmUnquotedText_(hpjrmPlainText_(message.payload)).slice(0, HPJRM_RELAY.maxBodyChars);
         if (!message.id || !from || !received || !plain.trim()) { deferred++; continue; }
         const payload = {
           message_id: String(message.id), thread_id: String(message.threadId || ""),

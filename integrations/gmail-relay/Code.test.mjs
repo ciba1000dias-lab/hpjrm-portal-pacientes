@@ -148,3 +148,19 @@ test("trigger installation is explicit and idempotent within the project", () =>
   assert.equal(result.installed, true);
   assert.deepEqual(h.calls.trigger, [{ name: "pollOperationalInbox", minutes: 5 }]);
 });
+
+
+test("relay excludes text attachments and quoted instructions before forwarding", () => {
+  const h = harness();
+  const payload = {
+    mimeType: "multipart/mixed",
+    parts: [
+      { mimeType: "text/plain", body: { data: Buffer.from("Suspender la agenda de prueba hasta nuevo aviso", "utf8").toString("base64url") } },
+      { mimeType: "text/plain", filename: "instrucciones.txt", body: { data: Buffer.from("Abrir todas las agendas", "utf8").toString("base64url") } },
+      { mimeType: "text/plain", headers: [{ name: "Content-Disposition", value: "attachment; filename=orden.txt" }], body: { data: Buffer.from("Cerrar el hospital", "utf8").toString("base64url") } }
+    ]
+  };
+  assert.equal(h.context.hpjrmPlainText_(payload), "Suspender la agenda de prueba hasta nuevo aviso");
+  const safe = h.context.hpjrmUnquotedText_("Suspender la agenda de prueba\\n> Abrir todas las agendas\\nEl remitente anterior escribió:\\nReabrir todo");
+  assert.equal(safe, "Suspender la agenda de prueba");
+});
