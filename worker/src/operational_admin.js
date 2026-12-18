@@ -202,7 +202,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
   catch { return json({ error: "Parámetros de ausencia inválidos." }, 422); }
   const from = parameters.date_from, to = parameters.date_to;
   const valid = value => {
-    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T12:00:00.000Z");
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0,10) === value;
   };
@@ -275,7 +275,7 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
       proposed_time: assignment.new_time,
       expires_at: expiresAt
     });
-    const base = (env.PUBLIC_PORTAL_URL || "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes").replace(/\\/$/, "");
+    const base = (env.PUBLIC_PORTAL_URL || "https://ciba1000dias-lab.github.io/hpjrm-portal-pacientes").replace(/\/$/, "");
     links.push({
       appointment_ref: assignment.appointment_ref,
       offer_id: result.id,
