@@ -2,7 +2,7 @@ name: Validate portal and Worker syntax
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/phase-1-operational-completion]
   push:
     branches: [main, feat/gmail-operational-receiver-v2, feat/phase-2-institutional-autonomy]
 
