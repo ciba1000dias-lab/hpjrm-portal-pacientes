@@ -131,3 +131,7 @@ El inicio de cada intento actualiza la marca temporal de la fila para evitar con
 La ruta de correo de prueba también exige `EMAIL_TEST_RECIPIENT` válido y distinto de `EMAIL_FROM`; nunca usa un destinatario institucional fijo.
 
 La validación CI aprobada para el commit `8fd6a9feb3b0e2bf8b1a2838d7670942dea9fe5b` (runs 285 y 286) es anterior a estos cambios de cuarentena. Los commits posteriores todavía no tienen una ejecución de Actions confirmada. No declarar la validación de esta revisión como aprobada hasta que el último HEAD pase CI.
+
+
+### Conciliación de entregas inciertas
+La rama de desarrollo `feat/phase-2-delivery-reconciliation` añade una API administrativa protegida para listar, confirmar, mantener en cuarentena o autorizar un único reintento de entregas inciertas. Requiere la cuenta maestra `hpjrm`, sesión válida, contraseña actualizada y bandera `OPERATIONAL_RECONCILIATION_ENABLED=true`. La migración 0019 limita a uno el reintento administrativo por registro. La API no muestra destinatarios ni cuerpos. Esta implementación está pendiente de CI y pruebas D1 aisladas; no está desplegada ni habilitada.
