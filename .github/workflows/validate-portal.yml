@@ -23,7 +23,10 @@ jobs:
           node --input-type=module --check < worker/src/operational.js
           node --input-type=module --check < worker/src/operational_admin.js
           node --input-type=module --check < worker/src/operational_reschedule.js
-          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs
+          node --input-type=module --check < worker/src/operational_offers.js
+          node --input-type=module --check < worker/src/operational_offer_store.js
+          node --input-type=module --check < worker/src/operational_family.js
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
       - name: Validate SQLite schema and fixed-slot uniqueness
@@ -45,6 +48,7 @@ jobs:
           db.executescript(Path("database/migrations/0012_admin_access.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0013_operational_automation.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0014_operational_master_sender.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0015_appointment_reschedule_offers.sql").read_text(encoding="utf-8"))
           assert db.execute("SELECT role, verification_status, active FROM operational_authorized_senders WHERE sender_email='rodneyjauregui@gmail.com'").fetchone() == ("master", "pending", 0)
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_users'").fetchone() == (1,)
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_sessions'").fetchone() == (1,)
@@ -64,14 +68,35 @@ jobs:
               pass
           else:
               raise SystemExit("Fixed time slot accepted duplicate reservations")
-          print("SQLite schema and fixed-slot uniqueness validated")
+          db.execute("""INSERT INTO operational_inbox_messages
+            (message_id,sender_email,received_at,message_hash)
+            VALUES('msg-1','responsable@example.org','2026-12-17T10:00:00Z','hash-message')""")
+          db.execute("""INSERT INTO operational_actions
+            (id,message_id,action_type,service_id,parameters_json,status,idempotency_key)
+            VALUES('action-1','msg-1','specialist_absence','confeccion-hc','{}','ready','action-idempotency-0001')""")
+          db.execute("""INSERT INTO appointment_reschedule_offers
+            (id,operation_id,appointment_id,token_hash,idempotency_key,previous_date,previous_time,
+             proposed_date,proposed_time,expires_at)
+            VALUES('offer-1','action-1','a1',?, 'offer-idempotency-0001','2026-12-14','10:00',
+                   '2026-12-21','10:00','2026-12-18T23:59:59.000Z')""", ("a"*64,))
+          assert db.execute("SELECT status FROM appointment_reschedule_offers WHERE id='offer-1'").fetchone() == ("offered",)
+          try:
+              db.execute("""INSERT INTO appointment_reschedule_offers
+                (id,operation_id,appointment_id,token_hash,idempotency_key,previous_date,proposed_date,expires_at)
+                VALUES('offer-2','action-1','a1',?, 'offer-idempotency-0002','2026-12-14',
+                       '2026-12-22','2026-12-18T23:59:59.000Z')""", ("b"*64,))
+          except sqlite3.IntegrityError:
+              pass
+          else:
+              raise SystemExit("More than one pending offer accepted for the same appointment")
+          print("SQLite schema, reschedule-offer constraints and fixed-slot uniqueness validated")
           PY
       - name: Check inline scripts in portal pages
         run: |
           python - <<'PY'
           from pathlib import Path
           import re
-          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html", "soporte.html", "admin.html"):
+          for page in ("index.html", "consultas.html", "examenes.html", "archivo.html", "soporte.html", "admin.html", "reprogramacion.html"):
               source = Path(page).read_text(encoding="utf-8")
               blocks = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", source)
               for number, block in enumerate(blocks):

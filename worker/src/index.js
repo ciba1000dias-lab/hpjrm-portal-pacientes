@@ -1,7 +1,9 @@
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
-import { operationalAdminOverview, operationalAdminDecision } from "./operational_admin.js";
+import { familyRescheduleOffer } from "./operational_family.js";
+import { expireRescheduleOffers } from "./operational_offer_store.js";
+import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, processSupportEmailRetries, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -320,6 +322,8 @@ export default {
     try {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
       if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
+      const familyOfferMatch = url.pathname.match(/^\/api\/family\/reschedule-offers\/([A-Za-z0-9_-]{32,200})$/);
+      if (familyOfferMatch && ["GET", "POST"].includes(request.method)) return cors(await familyRescheduleOffer(request, env, ctx, familyOfferMatch[1], request.method));
       if (url.pathname === "/api/admin/login" && request.method === "POST") return cors(await adminLogin(request, env));
       if (url.pathname === "/api/admin/me" && request.method === "GET") return cors(await adminMe(request, env));
       if (url.pathname === "/api/admin/logout" && request.method === "POST") return cors(await adminLogout(request, env));
@@ -329,6 +333,10 @@ export default {
       if (url.pathname === "/api/admin/operational/overview" && request.method === "GET") return cors(await operationalAdminOverview(request, env));
       const operationalDecisionMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/(approve|reject)$/);
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
+      const operationalPreviewMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/reschedule-preview$/);
+      if (operationalPreviewMatch && request.method === "GET") return cors(await operationalAdminReschedulePreview(request, env, operationalPreviewMatch[1]));
+      const operationalCreateOffersMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/create-reschedule-offers$/);
+      if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
         if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
           return cors(json({ error: "Ruta no disponible." }, 404));
@@ -420,6 +428,7 @@ export default {
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil((async () => {
+      await expireRescheduleOffers(env.DB);
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
       await processSupportEmailRetries(env);
