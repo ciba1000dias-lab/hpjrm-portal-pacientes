@@ -25,13 +25,13 @@ El endpoint no puede comprobar por sí solo la existencia de un backup válido, 
 
 ## Pendientes heredados que bloquean el cierre completo de etapa 2
 
-Antes de considerar el sistema listo para activación institucional también deben completarse y probarse:
-- Entrega automática idempotente de las ofertas familiares de reprogramación, usando una outbox y enlaces individuales sin datos personales.
-- Resumen diario del Puesto de Mando y alertas críticas deduplicadas, sin datos clínicos ni personales.
-- Backoff persistente, circuit breaker y límites de cuota del relay Gmail, incluida la parada segura ante errores repetidos.
-- Pruebas integrales de extremo a extremo con buzones y datos ficticios.
+Funciones de etapa 2 ahora incorporadas en la rama:
+- Entrega idempotente de ofertas familiares por correo o Telegram, recuperando contactos desde el bloque cifrado y sin guardar destinatarios en la cola.
+- Resumen diario del Puesto de Mando y alertas técnicas deduplicadas, sin datos clínicos ni personales, dirigidas solo a `OPERATIONAL_ALERT_EMAIL` configurado.
+- Backoff exponencial persistente, circuit breaker y presupuesto diario de 300 mensajes en el relay Gmail.
+- Pruebas de regresión añadidas para estas funciones. La ejecución CI y las pruebas integrales con servicios externos siguen pendientes de evidencia.
 
-La etapa 3 está preparada como procedimiento y preflight técnico, pero estos pendientes impiden declarar cerrada la etapa 2 o autorizar una activación completa.
+La etapa 2 está funcionalmente ampliada en código, pero no se declara validada ni lista para producción hasta que CI y pruebas integrales aisladas estén aprobadas.
 
 ## Puertas obligatorias antes de activar
 
