@@ -67,3 +67,8 @@ Cobertura validada en GitHub Actions run 407:
 - La instalación del trigger es explícita y crea intervalo de cinco minutos.
 
 Resultado: 7/7 pruebas aprobadas. Esto valida el contrato local del relay y su comportamiento defensivo, pero no sustituye la prueba OAuth/Gmail real. No se instaló Apps Script, no se configuraron propiedades ni se creó trigger.
+
+
+## Prueba integral del Worker receptor
+
+El workflow ejecuta también una prueba sintética de extremo a extremo contra el Worker local y D1/Miniflare. Se verifican secreto inválido (401), orden de un remitente autorizado (simulada, sin ejecución), detección idempotente de duplicados y rechazo de remitente desconocido sin acción. La prueba utiliza un servicio y un remitente ficticios, no se conecta a Gmail y no envía el correo generado en outbox. Run 417: success.
