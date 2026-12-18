@@ -1,7 +1,7 @@
 import { listOperationalSenders, createSenderChallenge, activateVerifiedSender, revokeOperationalSender } from "./operational_sender_verification.js";
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
-import { ingestOperationalMessage } from "./operational.js";
+import { ingestOperationalMessage, processOperationalMailOutbox } from "./operational.js";
 import { familyRescheduleOffer } from "./operational_family.js";
 import { expireRescheduleOffers } from "./operational_offer_store.js";
 import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
@@ -441,6 +441,7 @@ export default {
       await expireRescheduleOffers(env.DB);
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
+      await processOperationalMailOutbox(env);
     })());
   },
 };
