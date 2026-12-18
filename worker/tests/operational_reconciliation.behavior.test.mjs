@@ -42,9 +42,9 @@ function makeDb({ username = "hpjrm", mustChange = 0, rows = {} } = {}) {
             state.sessionUpdates++;
             return { meta: { changes: 1 } };
           }
-          const update = sql.match(/UPDATE ([a-z_]+)\\s+SET status='(sent|queued)'/);
-          if (update) {
-            const [, table, nextStatus] = update;
+          const table = Object.keys(state.rows).find(name => sql.includes("UPDATE " + name) && (sql.includes("SET status='sent'") || sql.includes("SET status='queued'")));
+          if (table) {
+            const nextStatus = sql.includes("SET status='sent'") ? "sent" : "queued";
             const id = params[1];
             const row = state.rows[table]?.find(x => x.id === id && x.status === "uncertain");
             if (!row) return { meta: { changes: 0 } };
