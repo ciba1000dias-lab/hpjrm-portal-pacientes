@@ -70,6 +70,7 @@ test("exige capacidad expresada con unidad", () => {
 test("acepta autenticación de Google con DMARC alineado al remitente", () => {
   const header = "Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=NONE) header.from=gmail.com";
   assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), true);
+  assert.equal(authenticatedByGoogle(header.replace("Authentication-Results: ", ""), "rodneyjauregui@gmail.com"), true);
 });
 
 test("rechaza cabecera de autenticación sin servidor Google", () => {
