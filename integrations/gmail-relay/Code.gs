@@ -17,7 +17,11 @@ const HPJRM_RELAY = Object.freeze({
   maxMessagesPerRun: 10,
   maxBodyChars: 12000,
   maxSubjectChars: 180,
-  maxAgeDays: 14
+  maxAgeDays: 14,
+  maxDailyMessages: 300,
+  maxConsecutiveFailures: 5,
+  baseBackoffMs: 60000,
+  maxBackoffMs: 21600000
 });
 
 function hpjrmProperties_() {
@@ -72,22 +76,57 @@ function hpjrmLabelId_() {
  * Procesa un lote acotado. Un correo solo se etiqueta después de que el
  * Worker responda 202 y JSON accepted=true. Errores quedan para reintento.
  */
+function hpjrmCircuitOpen_() {
+  const props = PropertiesService.getScriptProperties();
+  const until = Number(props.getProperty("HPJRM_CIRCUIT_OPEN_UNTIL") || "0");
+  return until > Date.now() ? until : 0;
+}
+function hpjrmRecordFailure_(reason) {
+  const props = PropertiesService.getScriptProperties();
+  const count = Number(props.getProperty("HPJRM_CONSECUTIVE_FAILURES") || "0") + 1;
+  const exponent = Math.min(8, Math.max(0, count - 1));
+  const delay = Math.min(HPJRM_RELAY.maxBackoffMs, HPJRM_RELAY.baseBackoffMs * Math.pow(2, exponent));
+  const until = Date.now() + (count >= HPJRM_RELAY.maxConsecutiveFailures ? Math.max(900000, delay) : delay);
+  props.setProperties({ HPJRM_CONSECUTIVE_FAILURES: String(count), HPJRM_CIRCUIT_OPEN_UNTIL: String(until),
+    HPJRM_LAST_FAILURE: String(reason || "RELAY_FAILURE").slice(0, 100) }, false);
+  return { count: count, retry_after: new Date(until).toISOString() };
+}
+function hpjrmRecordSuccess_() {
+  PropertiesService.getScriptProperties().setProperties({
+    HPJRM_CONSECUTIVE_FAILURES: "0", HPJRM_CIRCUIT_OPEN_UNTIL: "0", HPJRM_LAST_FAILURE: ""
+  }, false);
+}
+function hpjrmDailyBudget_() {
+  const props = PropertiesService.getScriptProperties();
+  const day = Utilities.formatDate(new Date(), "America/Havana", "yyyy-MM-dd");
+  if (props.getProperty("HPJRM_DAILY_COUNT_DATE") !== day) {
+    props.setProperties({ HPJRM_DAILY_COUNT_DATE: day, HPJRM_DAILY_COUNT: "0" }, false);
+  }
+  return Number(props.getProperty("HPJRM_DAILY_COUNT") || "0");
+}
+function hpjrmIncrementDailyBudget_() {
+  PropertiesService.getScriptProperties().setProperty("HPJRM_DAILY_COUNT", String(hpjrmDailyBudget_() + 1));
+}
+
+/** Backoff persistente, circuit breaker y presupuesto diario conservador. */
 function pollOperationalInbox() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { skipped: true, reason: "another_run_active" };
   try {
+    const openUntil = hpjrmCircuitOpen_();
+    if (openUntil) return { skipped: true, reason: "circuit_open", retry_after: new Date(openUntil).toISOString() };
+    const dailyCount = hpjrmDailyBudget_();
+    if (dailyCount >= HPJRM_RELAY.maxDailyMessages) return { skipped: true, reason: "daily_budget_exhausted", daily_count: dailyCount };
     const config = hpjrmProperties_();
     const labelId = hpjrmLabelId_();
-    const query = "in:inbox -label:" + HPJRM_RELAY.label +
-      " newer_than:" + HPJRM_RELAY.maxAgeDays + "d";
+    const query = "in:inbox -label:" + HPJRM_RELAY.label + " newer_than:" + HPJRM_RELAY.maxAgeDays + "d";
     const listed = Gmail.Users.Messages.list("me", {
-      q: query,
-      maxResults: HPJRM_RELAY.maxMessagesPerRun
+      q: query, maxResults: Math.min(HPJRM_RELAY.maxMessagesPerRun, HPJRM_RELAY.maxDailyMessages - dailyCount)
     });
     const messages = listed.messages || [];
-    let delivered = 0;
-    let deferred = 0;
+    let delivered = 0, deferred = 0;
     for (const item of messages) {
+      let deferredCounted = false;
       try {
         const message = Gmail.Users.Messages.get("me", item.id, { format: "full" });
         const headers = message.payload && message.payload.headers || [];
@@ -96,47 +135,43 @@ function pollOperationalInbox() {
         const received = hpjrmHeader_(headers, "Date");
         const authResults = hpjrmHeader_(headers, "Authentication-Results");
         const plain = hpjrmPlainText_(message.payload).slice(0, HPJRM_RELAY.maxBodyChars);
-        if (!message.id || !from || !received || !plain.trim()) {
-          deferred++;
-          continue;
-        }
+        if (!message.id || !from || !received || !plain.trim()) { deferred++; continue; }
         const payload = {
-          message_id: String(message.id),
-          thread_id: String(message.threadId || ""),
-          sender: from,
-          received_at: new Date(Number(message.internalDate)).toISOString(),
-          subject: subject,
-          body: plain,
-          authentication_results: authResults
+          message_id: String(message.id), thread_id: String(message.threadId || ""),
+          sender: from, received_at: new Date(Number(message.internalDate)).toISOString(),
+          subject: subject, body: plain, authentication_results: authResults
         };
         const response = UrlFetchApp.fetch(config.url, {
-          method: "post",
-          contentType: "application/json",
+          method: "post", contentType: "application/json",
           headers: { "x-hpjrm-operational-secret": config.secret },
-          payload: JSON.stringify(payload),
-          muteHttpExceptions: true
+          payload: JSON.stringify(payload), muteHttpExceptions: true
         });
+        hpjrmIncrementDailyBudget_();
         const status = response.getResponseCode();
         let result = null;
         try { result = JSON.parse(response.getContentText()); } catch (_) {}
         if (status === 202 && result && result.accepted === true) {
           Gmail.Users.Messages.modify({ addLabelIds: [labelId] }, "me", item.id);
           delivered++;
+          hpjrmRecordSuccess_();
         } else {
-          deferred++;
-          if (status === 401 || status === 403) {
-            throw new Error("Relay authentication rejected; stop batch.");
-          }
-          if (status === 429 || status >= 500) {
-            throw new Error("Worker temporarily unavailable; stop batch for safe retry.");
+          deferred++; deferredCounted = true;
+          if (status === 401 || status === 403 || status === 429 || status >= 500) {
+            hpjrmRecordFailure_("WORKER_HTTP_" + status);
+            throw new Error("Worker unavailable or authentication rejected; circuit breaker activated.");
           }
         }
       } catch (error) {
-        deferred++;
-        if (/authentication rejected|temporarily unavailable/i.test(String(error))) throw error;
+        if (!deferredCounted) deferred++;
+        hpjrmRecordFailure_(String(error && error.message || "RELAY_EXCEPTION"));
+        throw new Error("Relay paused after an API or delivery failure: " + String(error && error.message || "RELAY_EXCEPTION"));
       }
     }
-    return { examined: messages.length, delivered: delivered, deferred: deferred };
+    return { examined: messages.length, delivered: delivered, deferred: deferred, daily_count: hpjrmDailyBudget_() };
+  } catch (error) {
+    const until = hpjrmCircuitOpen_();
+    return { stopped: true, reason: String(error && error.message || "RELAY_FAILURE"),
+      retry_after: until ? new Date(until).toISOString() : null };
   } finally {
     lock.releaseLock();
   }
