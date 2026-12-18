@@ -20,15 +20,12 @@ jobs:
           node --input-type=module --check < worker/src/admin.js
           node --input-type=module --check < worker/src/index.js
           node --input-type=module --check < worker/src/mcp.js
-          node --input-type=module --check < worker/src/operational.js
           node --input-type=module --check < worker/src/operational_admin.js
           node --input-type=module --check < worker/src/operational_reschedule.js
           node --input-type=module --check < worker/src/operational_offers.js
           node --input-type=module --check < worker/src/operational_offer_store.js
           node --input-type=module --check < worker/src/operational_family.js
           node --input-type=module --check < worker/src/operational_sender_verification.js
-          node --input-type=module --check < worker/src/operational.js
-          node --input-type=module --check < worker/src/index.js
           node --input-type=module --check < integrations/gmail-relay/Code.gs
           node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs
           node --check assets/solicitudes.js
