@@ -2,6 +2,7 @@ import { listOperationalSenders, createSenderChallenge, activateVerifiedSender, 
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage, processOperationalMailOutbox } from "./operational.js";
+import { processRescheduleOfferOutbox, enqueueDailyOperationalDigest, processOperationalDigestOutbox } from "./operational_delivery.js";
 import { familyRescheduleOffer } from "./operational_family.js";
 import { expireRescheduleOffers } from "./operational_offer_store.js";
 import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers, operationalAdminReadiness } from "./operational_admin.js";
@@ -443,6 +444,10 @@ export default {
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
       await processOperationalMailOutbox(env);
+      await processRescheduleOfferOutbox(env);
+      const localParts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Havana", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      if (localParts.find(part => part.type === "hour")?.value === "07") await enqueueDailyOperationalDigest(env);
+      await processOperationalDigestOutbox(env);
     })());
   },
 };
