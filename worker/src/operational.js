@@ -200,10 +200,10 @@ export async function processOperationalMailOutbox(env) {
     } catch (error) {
       await env.DB.prepare(`
         UPDATE operational_mail_outbox
-        SET status='failed', attempt_count=attempt_count+1,
-            last_error_code=?, scheduled_at=datetime('now','+30 minutes')
+        SET status='uncertain', attempt_count=MIN(attempt_count+1,4),
+            last_error_code='DELIVERY_OUTCOME_UNKNOWN'
         WHERE id=? AND status='sending'
-      `).bind(String(error?.message || "DELIVERY_ERROR").slice(0, 80), row.id).run();
+      `).bind(row.id).run();
       if (Number(row.attempt_count || 0) >= 3) await queueCriticalAlert(env, "operational-mail-" + row.id, "OPERATIONAL_MAIL_DELIVERY_EXHAUSTED");
       failed++;
     }
