@@ -321,7 +321,11 @@ export async function operationalAdminReadiness(request, env) {
     ["operational_audit", "SELECT 1 FROM operational_audit LIMIT 1"],
     ["offer_delivery_outbox", "SELECT 1 FROM reschedule_offer_outbox LIMIT 1"],
     ["digest_outbox", "SELECT 1 FROM operational_digest_outbox LIMIT 1"],
-    ["alert_outbox", "SELECT 1 FROM operational_alert_outbox LIMIT 1"]
+    ["alert_outbox", "SELECT 1 FROM operational_alert_outbox LIMIT 1"],
+    ["retry_guard_operational_mail", "SELECT admin_retry_count FROM operational_mail_outbox LIMIT 1"],
+    ["retry_guard_reschedule_offer", "SELECT admin_retry_count FROM reschedule_offer_outbox LIMIT 1"],
+    ["retry_guard_digest", "SELECT admin_retry_count FROM operational_digest_outbox LIMIT 1"],
+    ["retry_guard_alert", "SELECT admin_retry_count FROM operational_alert_outbox LIMIT 1"]
   ].map(async ([key, sql]) => {
     try { await env.DB.prepare(sql).first(); return [key, true]; }
     catch { return [key, false]; }
