@@ -9,6 +9,7 @@ const migration = await readFile(new URL("../../database/migrations/0018_operati
 test("family reschedule offers use an idempotent outbox without storing recipient data", () => {
   assert.match(delivery, /export async function enqueueRescheduleOffer/);
   assert.match(delivery, /INSERT OR IGNORE INTO reschedule_offer_outbox/);
+  assert.match(delivery, /FROM appointment_reschedule_offers o/);
   assert.match(delivery, /decryptPrivatePayload/);
   assert.match(migration, /offer_id TEXT NOT NULL UNIQUE/);
   const offerOutbox = migration.split("CREATE TABLE IF NOT EXISTS reschedule_offer_outbox")[1].split("CREATE TABLE IF NOT EXISTS operational_digest_outbox")[0];
