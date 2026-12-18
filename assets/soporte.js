@@ -31,7 +31,7 @@ function showForm(item){
  const panel=el("div","family-booking");panel.append(el("h3","",item.label));
  panel.append(el("p","family-hint",guidance[item.type]||"Complete los datos para que el hospital pueda revisar su comunicación."));
  const form=document.createElement("form");
- let name=null,email=null,message=null,consent=null,attention=null,conditions=null;
+ let name=null,email=null,message=null,consent=null,attention=null,conditions=null,publicationConsent=null;
  if(!anonymous){
   name=field("Nombre y apellidos","text");email=field("Correo electrónico","email");email.input.autocomplete="email";name.input.autocomplete="name";
   message=field("Describa su comunicación","textarea");message.input.minLength=8;
@@ -44,6 +44,9 @@ function showForm(item){
    const attachInput=document.createElement("input");attachInput.type="file";attachInput.multiple=true;attachInput.accept="image/jpeg,image/png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
    attachLabel.append(attachInput,el("small","family-hint","Hasta 2 archivos. Formatos: JPG, PNG, PDF o Word. Tamaño máximo: 300 KB por archivo."));
    form.append(attachLabel);form.dataset.attachments="1";
+   publicationConsent=el("label","family-check");const publicationCheck=document.createElement("input");publicationCheck.type="checkbox";
+   publicationConsent.append(publicationCheck,document.createTextNode("Autorizo la difusión institucional de este reconocimiento."));
+   form.append(publicationConsent);
   }
   consent=el("label","family-check");const check=document.createElement("input");check.type="checkbox";check.required=true;
   consent.append(check,document.createTextNode("Autorizo el uso de estos datos para gestionar esta comunicación y responder por el correo indicado."));
@@ -67,7 +70,8 @@ function showForm(item){
    message:message.input.value.trim(),
    rating_attention:anonymous?Number(attention.input.value):null,
    rating_conditions:anonymous?Number(conditions.input.value):null,
-   consent:anonymous?false:consent.querySelector("input").checked
+   consent:anonymous?false:consent.querySelector("input").checked,
+   publication_consent:item.type==="recognition"?!!publicationConsent?.querySelector("input").checked:false
   };
   try{
   if(item.type==="recognition"){
