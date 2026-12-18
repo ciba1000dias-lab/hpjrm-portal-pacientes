@@ -58,7 +58,9 @@ async function load(){
  }catch{status("No se pudo conectar con el servicio. Compruebe su conexión e inténtelo nuevamente.","error")}
 }
 async function decide(decision){
- if(busy)return;busy=true;$("accept").disabled=true;$("reject").disabled=true;status("Registrando su respuesta…");
+ if(busy)return;
+ if(decision==="cancelled" && !window.confirm("¿Confirma que desea cancelar este turno? Esta acción no se puede deshacer desde este enlace."))return;
+ busy=true;$("accept").disabled=true;$("reject").disabled=true;status("Registrando su respuesta…");
  try{
   const response=await fetch(API+"/api/family/reschedule-offers/"+encodeURIComponent(token),{
    method:"POST",headers:{"content-type":"application/json","accept":"application/json"},
