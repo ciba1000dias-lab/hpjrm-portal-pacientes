@@ -84,5 +84,5 @@ test("rechaza DMARC pass de un dominio distinto al remitente", () => {
 
 test("el módulo administrativo exporta el endpoint de simulación importado por el Worker", async () => {
   const adminSource = await readFile(new URL("../src/operational_admin.js", import.meta.url), "utf8");
-  assert.match(adminSource, /export\\s+async\\s+function\\s+operationalAdminReschedulePreview\\s*\\(/);
+  assert.match(adminSource, /export\s+async\s+function\s+operationalAdminReschedulePreview\s*\\(/);
 });
