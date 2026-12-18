@@ -90,8 +90,9 @@ export async function adminRespondToComplaint(request, env, requestId) {
     if (existing.response_email_status === "sent") return json({ error: "La respuesta ya fue enviada a la familia." }, 409);
     if (existing.response_email_status === "uncertain") return json({ error: "La entrega del correo no pudo confirmarse. Verifique primero las bandejas de correo antes de autorizar otro envío, para evitar duplicados." }, 409);
   } else {
-    const requestRow = await env.DB.prepare("SELECT id, request_type, requested_at, due_at, encrypted_payload FROM support_requests WHERE id=?").bind(requestId).first();
+    const requestRow = await env.DB.prepare("SELECT id, request_type, status, requested_at, due_at, encrypted_payload FROM support_requests WHERE id=?").bind(requestId).first();
     if (!requestRow || requestRow.request_type !== "complaint") return json({ error: "No se encontró la reclamación." }, 404);
+    if (!["received","under_review"].includes(requestRow.status)) return json({ error: "La reclamación ya fue respondida o cerrada." }, 409);
     if (!body || !Object.hasOwn(DECISIONS, body.decision) || typeof body.response_text !== "string" ||
         body.response_text.trim().length < 20 || body.response_text.trim().length > 5000) {
       return json({ error: "Seleccione la decisión institucional y redacte una respuesta de 20 a 5000 caracteres." }, 400);
