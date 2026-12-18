@@ -33,7 +33,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #e6ad4c;outline-offset:3p
 .navlink:hover,.navlink.selected{background:var(--soft-blue);color:var(--navy)}
 .navcaption{margin-left:auto;color:#8494a0;font-size:10px;white-space:nowrap}
 .hero{background:#fff;color:var(--ink);padding:30px 20px 25px;border-bottom:1px solid var(--line)}
-.hero-background{display:none}
+.hero-photo{display:flex;align-items:center;justify-content:center;gap:34px;padding:28px 20px 26px}
+.hero-background{display:block;order:2;width:min(38%,420px);height:205px;flex:none;overflow:hidden;border-radius:15px;background:#eaf1f5}
+.hero-background img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.hero-photo .hero-inner{width:min(58%,660px);margin:0}
+.hero-photo .hero-copy{max-width:660px}
+.hero-photo .hero-copy h1{font-size:clamp(23px,3vw,32px)}
+.hero-photo .hero-copy p{max-width:590px}
+@media(max-width:560px){.hero-photo{flex-direction:column;align-items:stretch;gap:15px;padding:19px 15px 17px}.hero-photo .hero-inner{width:100%}.hero-background{order:2;width:100%;height:148px;max-width:none;border-radius:11px}.hero-photo .hero-copy h1{font-size:22px}.hero-photo .hero-copy p{font-size:11px}}
 .hero-inner{max-width:1080px;margin:auto}
 .hero-copy{max-width:720px}
 .hero h1{margin:0 0 8px;color:var(--navy);font-size:clamp(24px,3.2vw,34px);line-height:1.18;letter-spacing:-.025em}
