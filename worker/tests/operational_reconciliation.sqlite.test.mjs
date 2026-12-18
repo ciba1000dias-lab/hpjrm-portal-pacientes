@@ -81,8 +81,8 @@ async function makeDb() {
 
   raw.prepare("INSERT INTO admin_users(id,username,email,password_salt,password_hash,must_change_password,active) VALUES(?,?,?,?,?,0,1)")
     .run("admin-1", "hpjrm", "hpjrmenlinea@gmail.com", "salt", "hash");
-  raw.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,last_seen_at,expires_at) VALUES(?,?,?,?,datetime('now','+1 hour'))")
-    .run("session-1", "admin-1", hash(TOKEN), "now");
+  raw.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,last_seen_at,expires_at) VALUES(?,?,?,CURRENT_TIMESTAMP,datetime('now','+1 hour'))")
+    .run("session-1", "admin-1", hash(TOKEN));
   raw.prepare("INSERT INTO operational_inbox_messages(message_id) VALUES(?)").run("source-1");
   raw.prepare("INSERT INTO operational_mail_outbox(id,source_message_id,recipient_email,template_key,subject,text_body,html_body,status,attempt_count,last_error_code) VALUES(?,?,?,?,?,?,?,?,?,?)")
     .run("mail-000001", "source-1", "private@example.org", "received", "private subject", "private body", "<p>private</p>", "uncertain", 1, "DELIVERY_OUTCOME_UNKNOWN");
