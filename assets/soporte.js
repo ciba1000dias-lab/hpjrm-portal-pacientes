@@ -39,6 +39,12 @@ function showForm(item){
   if(item.type==="recognition")message.input.placeholder="Mencione al trabajador por su nombre y describa el motivo del reconocimiento.";
   if(item.type==="contact")message.input.placeholder="Indique con qué departamento necesita contactar y el motivo.";
   form.append(name.wrap,email.wrap,message.wrap);
+  if(item.type==="recognition"){
+   const attachLabel=el("label","family-field");attachLabel.append(el("span","","Fotografías o documentos (opcional)"));
+   const attachInput=document.createElement("input");attachInput.type="file";attachInput.multiple=true;attachInput.accept="image/jpeg,image/png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+   attachLabel.append(attachInput,el("small","family-hint","Hasta 2 archivos. Formatos: JPG, PNG, PDF o Word. Tamaño máximo: 300 KB por archivo."));
+   form.append(attachLabel);form.dataset.attachments="1";
+  }
   consent=el("label","family-check");const check=document.createElement("input");check.type="checkbox";check.required=true;
   consent.append(check,document.createTextNode("Autorizo el uso de estos datos para gestionar esta comunicación y responder por el correo indicado."));
   form.append(consent);
@@ -63,6 +69,14 @@ function showForm(item){
    rating_conditions:anonymous?Number(conditions.input.value):null,
    consent:anonymous?false:consent.querySelector("input").checked
   };
+  if(item.type==="recognition"){
+   const input=form.querySelector('input[type="file"]'),files=[...(input?.files||[])];
+   if(files.length>2){error.hidden=false;error.textContent="Puede adjuntar como máximo 2 archivos.";submit.disabled=false;submit.textContent="Enviar comunicación";return}
+   if(files.some(file=>file.size>300*1024)){error.hidden=false;error.textContent="Cada archivo debe pesar 300 KB o menos.";submit.disabled=false;submit.textContent="Enviar comunicación";return}
+   const total=files.reduce((sum,file)=>sum+file.size,0);
+   if(total>600*1024){error.hidden=false;error.textContent="El tamaño total de los archivos no puede superar 600 KB.";submit.disabled=false;submit.textContent="Enviar comunicación";return}
+   payload.attachments=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,type:file.type,data:String(reader.result)});reader.onerror=()=>reject(new Error("No se pudo leer uno de los archivos."));reader.readAsDataURL(file)})));
+  }
   try{
    const response=await fetch(API+"/api/support",{method:"POST",headers:{"content-type":"application/json","idempotency-key":idempotency},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"No se pudo registrar la comunicación.");
@@ -77,7 +91,7 @@ function showForm(item){
 }
 function statusLabel(d){
  if(d.status_label)return d.status_label;
- const labels={received:"Recibida",in_review:"Estamos trabajando",in_progress:"Estamos trabajando",accepted:"Reclamación aceptada",not_accepted:"Reclamación no aceptada",rejected:"Reclamación no aceptada",confirmed:"Confirmada",pending_review:"Pendiente de revisión",cancelled:"Cancelada",rescheduled:"Reprogramada"};
+ const labels={received:"Recibida",under_review:"Estamos trabajando",answered:"Respuesta institucional emitida",closed:"Cerrada",confirmed:"Confirmada",pending_review:"Pendiente de revisión",cancelled:"Cancelada",rescheduled:"Reprogramada"};
  return labels[d.status]||d.status||"Estado no disponible";
 }
 function showTracking(mode){
