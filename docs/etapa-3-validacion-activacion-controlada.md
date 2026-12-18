@@ -23,6 +23,16 @@ Comprueba:
 
 El endpoint no puede comprobar por sí solo la existencia de un backup válido, la configuración del Cron de Cloudflare, la instalación y el trigger de Apps Script ni la revisión exacta desplegada. Estos controles requieren comprobación externa y evidencia documentada.
 
+## Pendientes heredados que bloquean el cierre completo de etapa 2
+
+Antes de considerar el sistema listo para activación institucional también deben completarse y probarse:
+- Entrega automática idempotente de las ofertas familiares de reprogramación, usando una outbox y enlaces individuales sin datos personales.
+- Resumen diario del Puesto de Mando y alertas críticas deduplicadas, sin datos clínicos ni personales.
+- Backoff persistente, circuit breaker y límites de cuota del relay Gmail, incluida la parada segura ante errores repetidos.
+- Pruebas integrales de extremo a extremo con buzones y datos ficticios.
+
+La etapa 3 está preparada como procedimiento y preflight técnico, pero estos pendientes impiden declarar cerrada la etapa 2 o autorizar una activación completa.
+
 ## Puertas obligatorias antes de activar
 
 ### Puerta 1. Revisión del código
