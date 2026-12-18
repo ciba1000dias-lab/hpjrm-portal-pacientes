@@ -1,3 +1,6 @@
+import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";
+import { queueCriticalAlert, markStaleOutboxUncertain } from "./operational_delivery.js";
+import { confirmSenderChallenge } from "./operational_sender_verification.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
@@ -113,7 +116,7 @@ function extractAddress(value) {
 // permanece desactivada hasta completar la verificación independiente de identidad.
 export function authenticatedByGoogle(value, sender) {
   const header = String(value || "").replace(/\r?\n[ \t]+/g, " ").trim();
-  if (!/^Authentication-Results:\s*mx\.google\.com;/i.test(header)) return false;
+  if (!/^(?:Authentication-Results:\s*)?mx\.google\.com;/i.test(header)) return false;
   // Require DMARC pass and exact From-domain alignment with the parsed sender.
   // Exact alignment is deliberately conservative for the first release.
   const senderDomain = String(sender || "").toLowerCase().split("@").pop();
@@ -121,6 +124,91 @@ export function authenticatedByGoogle(value, sender) {
   return Boolean(senderDomain && dmarc && dmarc[1].toLowerCase() === senderDomain) &&
     /\bspf=pass\b/i.test(header) &&
     /\bdkim=pass\b/i.test(header);
+}
+
+export function operationalReplyTemplate(status, interpretation) {
+  if (status === "needs_clarification") {
+    const questions = Array.isArray(interpretation?.clarification)
+      ? interpretation.clarification.slice(0, 4).map(item => String(item).slice(0, 220))
+      : ["La instrucción requiere información adicional."];
+    const intro = "El mensaje fue recibido, pero no se ha generado una propuesta porque faltan datos o existe alguna ambigüedad.";
+    const notice = "Si desea continuar, envíe una nueva comunicación completa al canal institucional, indicando servicio, operación y fechas. No envíe solo el dato pendiente ni incluya datos de pacientes o información clínica.";
+    const rendered = renderInstitutionalEmail({
+      preheader: "Se necesita una aclaración para continuar.",
+      status: "Requiere aclaración",
+      title: "Necesitamos precisar su comunicación",
+      intro,
+      details: questions.map((value, index) => ({ label: "Dato pendiente " + (index + 1), value })),
+      notice
+    });
+    return { template: "clarification", subject: "Aclaración necesaria · HPJRM", ...rendered };
+  }
+  const rendered = renderInstitutionalEmail({
+    preheader: "Su comunicación institucional fue recibida.",
+    status: "Recepción confirmada",
+    title: "Su comunicación fue recibida",
+    intro: "El HPJRM recibió su mensaje. La interpretación inicial quedó registrada para revisión administrativa.",
+    details: [{ label: "Estado", value: "Pendiente de revisión. No se ha modificado ninguna agenda ni turno." }],
+    notice: "Este mensaje confirma únicamente la recepción. No constituye aprobación ni ejecución de una instrucción."
+  });
+  return { template: "received", subject: "Comunicación recibida · HPJRM", ...rendered };
+}
+
+async function enqueueOperationalReply(db, { messageId, recipient, status, interpretation }) {
+  if (!["simulated", "needs_clarification"].includes(status)) return;
+  const mail = operationalReplyTemplate(status, interpretation);
+  await db.prepare(`
+    INSERT OR IGNORE INTO operational_mail_outbox
+      (id, source_message_id, recipient_email, template_key, subject, text_body, html_body)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    crypto.randomUUID(), messageId, recipient, mail.template,
+    mail.subject, mail.text, mail.html
+  ).run();
+}
+
+export async function processOperationalMailOutbox(env) {
+  if (!env.DB) return { processed: 0, failed: 0 };
+  const uncertainMail = await markStaleOutboxUncertain(env, "operational_mail_outbox");
+  if (uncertainMail) await queueCriticalAlert(env, "operational-mail-uncertain", "OPERATIONAL_MAIL_DELIVERY_OUTCOME_UNKNOWN");
+  const due = await env.DB.prepare(`
+    SELECT id, recipient_email, subject, text_body, html_body, attempt_count
+    FROM operational_mail_outbox
+    WHERE status IN ('queued','failed') AND scheduled_at<=CURRENT_TIMESTAMP
+      AND attempt_count<4
+    ORDER BY scheduled_at LIMIT 10
+  `).all();
+  let processed = 0, failed = 0;
+  for (const row of due.results || []) {
+    const claim = await env.DB.prepare(`
+      UPDATE operational_mail_outbox SET status='sending',scheduled_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status IN ('queued','failed') AND attempt_count<4
+    `).bind(row.id).run();
+    if (claim.meta?.changes !== 1) continue;
+    try {
+      await sendInstitutionalEmail(env, {
+        to: row.recipient_email, subject: row.subject,
+        text: row.text_body, html: row.html_body
+      });
+      await env.DB.prepare(`
+        UPDATE operational_mail_outbox
+        SET status='sent', sent_at=CURRENT_TIMESTAMP,
+            attempt_count=attempt_count+1, last_error_code=NULL
+        WHERE id=? AND status='sending'
+      `).bind(row.id).run();
+      processed++;
+    } catch (error) {
+      await env.DB.prepare(`
+        UPDATE operational_mail_outbox
+        SET status='uncertain', attempt_count=MIN(attempt_count+1,4),
+            last_error_code='DELIVERY_OUTCOME_UNKNOWN'
+        WHERE id=? AND status='sending'
+      `).bind(row.id).run();
+      await queueCriticalAlert(env, "operational-mail-" + row.id, "OPERATIONAL_MAIL_DELIVERY_OUTCOME_UNKNOWN");
+      failed++;
+    }
+  }
+  return { processed, failed };
 }
 
 export async function ingestOperationalMessage(request, env) {
@@ -144,6 +232,14 @@ export async function ingestOperationalMessage(request, env) {
   }
 
   const authPassed = authenticatedByGoogle(body.authentication_results, sender);
+  const verificationMatch = instruction.match(/^VERIFICAR\s+([A-F0-9]{24})$/i);
+  if (verificationMatch) {
+    if (!authPassed) return json({ accepted: false, status: "email_authentication_failed" }, 202);
+    const verification = await confirmSenderChallenge(env.DB, {
+      email: sender, code: verificationMatch[1].toUpperCase(), messageId
+    });
+    return json({ accepted: true, verification: verification.status }, 202);
+  }
   const authorized = authPassed ? await env.DB.prepare(`
     SELECT role, service_scope_json, permissions_json
     FROM operational_authorized_senders
@@ -168,9 +264,15 @@ export async function ingestOperationalMessage(request, env) {
     let serviceScope = [];
     try { permissions = JSON.parse(authorized.permissions_json || "[]"); } catch {}
     try { serviceScope = JSON.parse(authorized.service_scope_json || "[]"); } catch {}
-    const permissionGranted = Array.isArray(permissions) && permissions.includes(interpretation.intent);
+    const clarificationOnly = interpretation.status === "needs_clarification";
+    const permissionGranted = Array.isArray(permissions) &&
+      (clarificationOnly
+        ? (permissions.includes("read") || (interpretation.intent && permissions.includes(interpretation.intent)))
+        : permissions.includes(interpretation.intent));
     const scopeGranted = authorized.role === "master" ||
-      (Array.isArray(serviceScope) && serviceScope.includes(interpretation.service_id));
+      (interpretation.service_id
+        ? (Array.isArray(serviceScope) && serviceScope.includes(interpretation.service_id))
+        : clarificationOnly && Array.isArray(permissions) && permissions.includes("read"));
     if (!permissionGranted || !scopeGranted) {
       status = "unauthorized";
       errorCode = "SENDER_PERMISSION_DENIED";
@@ -219,6 +321,12 @@ export async function ingestOperationalMessage(request, env) {
       JSON.stringify({ confidence: interpretation.confidence, service_id: interpretation.service_id, intent: interpretation.intent })
     ).run();
     actionRecorded = true;
+  }
+
+  if (authorized && ["simulated", "needs_clarification"].includes(status)) {
+    await enqueueOperationalReply(env.DB, {
+      messageId, recipient: sender, status, interpretation
+    });
   }
 
   return json({

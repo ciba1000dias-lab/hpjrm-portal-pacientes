@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/gmail-operational-receiver-v2]
+    branches: [main, integration/phase2-rebased-main]
 
 jobs:
   syntax:
@@ -26,9 +26,17 @@ jobs:
           node --input-type=module --check < worker/src/operational_offers.js
           node --input-type=module --check < worker/src/operational_offer_store.js
           node --input-type=module --check < worker/src/operational_family.js
-          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs
+          node --input-type=module --check < worker/src/operational_sender_verification.js
+          node --input-type=module --check < worker/src/operational_delivery.js
+          node --input-type=module --check < worker/src/operational_reconciliation.js
+          node --input-type=module --check < integrations/gmail-relay/Code.gs
+          node --test integrations/gmail-relay/Code.test.mjs
+          node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs worker/tests/operational_reconciliation.test.mjs worker/tests/operational_reconciliation.behavior.test.mjs
+          node --experimental-sqlite --test worker/tests/operational_reconciliation.sqlite.test.mjs
           node --check assets/solicitudes.js
           node --check assets/soporte.js
+      - name: Validate Cloudflare D1 local runtime
+        run: bash scripts/validate-d1-local.sh
       - name: Validate SQLite schema and fixed-slot uniqueness
         run: |
           python - <<'PY'
@@ -49,6 +57,18 @@ jobs:
           db.executescript(Path("database/migrations/0013_operational_automation.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0014_operational_master_sender.sql").read_text(encoding="utf-8"))
           db.executescript(Path("database/migrations/0015_appointment_reschedule_offers.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0016_operational_sender_verification.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0017_operational_mail_outbox.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0018_operational_delivery_and_digest.sql").read_text(encoding="utf-8"))
+          db.executescript(Path("database/migrations/0019_delivery_admin_retry_limit.sql").read_text(encoding="utf-8"))
+          for table in ("operational_mail_outbox", "reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"):
+              sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]
+              assert "'uncertain'" in sql, f"{table} must support uncertain delivery quarantine"
+          for table in ("reschedule_offer_outbox", "operational_digest_outbox", "operational_alert_outbox"):
+              assert db.execute("SELECT count(*) FROM sqlite_master WHERE type=? AND name=?", ("table", table)).fetchone() == (1,), table
+          assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='operational_mail_outbox'").fetchone() == (1,)
+          assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='operational_sender_challenges'").fetchone() == (1,)
+          assert db.execute("SELECT count(*) FROM pragma_table_info('operational_sender_challenges') WHERE name='challenge_hash'").fetchone() == (1,)
           assert db.execute("SELECT role, verification_status, active FROM operational_authorized_senders WHERE sender_email='rodneyjauregui@gmail.com'").fetchone() == ("master", "pending", 0)
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_users'").fetchone() == (1,)
           assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='admin_sessions'").fetchone() == (1,)

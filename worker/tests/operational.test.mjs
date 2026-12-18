@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/operational.js", import.meta.url), "utf8");
-const { interpretOperationalInstruction, authenticatedByGoogle } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const isolated = source
+  .replace('import { sendInstitutionalEmail, renderInstitutionalEmail } from "./family.js";', 'const sendInstitutionalEmail = async () => {}; const renderInstitutionalEmail = () => ({ html: "", text: "" });')
+  .replace('import { confirmSenderChallenge } from "./operational_sender_verification.js";', 'const confirmSenderChallenge = async () => ({ handled: true });')
+  .replace('import { queueCriticalAlert, markStaleOutboxUncertain } from "./operational_delivery.js";', 'const queueCriticalAlert = async () => {}; const markStaleOutboxUncertain = async () => 0;');
+const { interpretOperationalInstruction, authenticatedByGoogle } = await import(
+  "data:text/javascript;base64," + Buffer.from(isolated).toString("base64")
+);
 
 const services = [
   { id: "fisiatria", name: "Fisiatría" },
@@ -70,6 +76,7 @@ test("exige capacidad expresada con unidad", () => {
 test("acepta autenticación de Google con DMARC alineado al remitente", () => {
   const header = "Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=NONE) header.from=gmail.com";
   assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), true);
+  assert.equal(authenticatedByGoogle(header.replace("Authentication-Results: ", ""), "rodneyjauregui@gmail.com"), true);
 });
 
 test("rechaza cabecera de autenticación sin servidor Google", () => {

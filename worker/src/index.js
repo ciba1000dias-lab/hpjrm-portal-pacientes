@@ -1,9 +1,12 @@
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
-import { ingestOperationalMessage } from "./operational.js";
+import { ingestOperationalMessage, processOperationalMailOutbox } from "./operational.js";
+import { listOperationalSenders, createSenderChallenge, activateVerifiedSender, revokeOperationalSender } from "./operational_sender_verification.js";
+import { processRescheduleOfferOutbox, enqueueDailyOperationalDigest, processOperationalDigestOutbox, processOperationalAlertOutbox } from "./operational_delivery.js";
+import { listUncertainDeliveries, reconcileUncertainDelivery } from "./operational_reconciliation.js";
 import { familyRescheduleOffer } from "./operational_family.js";
 import { expireRescheduleOffers } from "./operational_offer_store.js";
-import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
+import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers, operationalAdminReadiness } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, processSupportEmailRetries, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -322,6 +325,13 @@ export default {
     try {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
       if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
+      if (url.pathname === "/api/admin/operational/senders" && request.method === "GET") return cors(await listOperationalSenders(request, env));
+      const senderChallengeMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/challenge$/);
+      if (senderChallengeMatch && request.method === "POST") return cors(await createSenderChallenge(request, env, decodeURIComponent(senderChallengeMatch[1])));
+      const senderActivateMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/activate$/);
+      if (senderActivateMatch && request.method === "POST") return cors(await activateVerifiedSender(request, env, decodeURIComponent(senderActivateMatch[1])));
+      const senderRevokeMatch = url.pathname.match(/^\/api\/admin\/operational\/senders\/([^/]+)\/revoke$/);
+      if (senderRevokeMatch && request.method === "POST") return cors(await revokeOperationalSender(request, env, decodeURIComponent(senderRevokeMatch[1])));
       const familyOfferMatch = url.pathname.match(/^\/api\/family\/reschedule-offers\/([A-Za-z0-9_-]{32,200})$/);
       if (familyOfferMatch && ["GET", "POST"].includes(request.method)) return cors(await familyRescheduleOffer(request, env, ctx, familyOfferMatch[1], request.method));
       if (url.pathname === "/api/admin/login" && request.method === "POST") return cors(await adminLogin(request, env));
@@ -331,6 +341,10 @@ export default {
       if (url.pathname === "/api/admin/overview" && request.method === "GET") return cors(await adminOverview(request, env));
       if (url.pathname === "/api/admin/catalog" && request.method === "GET") return cors(await adminCatalog(request, env));
       if (url.pathname === "/api/admin/operational/overview" && request.method === "GET") return cors(await operationalAdminOverview(request, env));
+      if (url.pathname === "/api/admin/operational/readiness" && request.method === "GET") return cors(await operationalAdminReadiness(request, env));
+      if (url.pathname === "/api/admin/operational/uncertain-deliveries" && request.method === "GET") return cors(await listUncertainDeliveries(request, env));
+      const deliveryReconcileMatch = url.pathname.match(/^\/api\/admin\/operational\/deliveries\/([a-z_]+)\/([A-Za-z0-9_-]{8,100})\/reconcile$/);
+      if (deliveryReconcileMatch && request.method === "POST") return cors(await reconcileUncertainDelivery(request, env, deliveryReconcileMatch[1], deliveryReconcileMatch[2]));
       const operationalDecisionMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/(approve|reject)$/);
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
       const operationalPreviewMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/reschedule-preview$/);
@@ -338,13 +352,14 @@ export default {
       const operationalCreateOffersMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/create-reschedule-offers$/);
       if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
-        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
-          return cors(json({ error: "Ruta no disponible." }, 404));
+        const testRecipient = String(env.EMAIL_TEST_RECIPIENT || "").trim();
+        const validTestRecipient = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testRecipient);
+        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET ||
+            !validTestRecipient || testRecipient.toLowerCase() === String(env.EMAIL_FROM || "").toLowerCase()) {
+          return cors(json({ error: "Ruta no disponible: falta un destinatario de pruebas válido y separado del remitente institucional." }, 404));
         }
         const supplied = request.headers.get("x-hpjrm-email-test-token") || "";
-        if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) {
-          return cors(json({ error: "No autorizado." }, 401));
-        }
+        if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) return cors(json({ error: "No autorizado." }, 401));
         const testMail = renderInstitutionalEmail({
           preheader: "Prueba técnica de la integración de correo institucional.",
           status: "Prueba técnica",
@@ -353,13 +368,8 @@ export default {
           details: [{ label: "Recorrido", value: "Worker → Apps Script → Gmail" }],
           notice: "Este mensaje es una prueba técnica. No corresponde a una solicitud ni contiene datos de pacientes."
         });
-        await sendInstitutionalEmail(env, {
-          to: "hpjrmenlinea@gmail.com",
-          subject: "Prueba de integración Worker | HPJRM en línea",
-          text: testMail.text,
-          html: testMail.html
-        });
-        return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
+        await sendInstitutionalEmail(env, { to: testRecipient, subject: "Prueba de integración Worker | HPJRM en línea", text: testMail.text, html: testMail.html });
+        return cors(json({ ok: true, destination: "configured-test-mailbox" }));
       }
       if (url.pathname === "/api/health" && request.method === "GET") {
         const bookingEnabled = await publicBookingIsEnabled(env);
@@ -432,6 +442,12 @@ export default {
       await scheduleTomorrowReminders(env);
       await processNotificationOutbox(env);
       await processSupportEmailRetries(env);
+      await processOperationalMailOutbox(env);
+      await processRescheduleOfferOutbox(env);
+      const localParts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Havana", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      if (localParts.find(part => part.type === "hour")?.value === "07") await enqueueDailyOperationalDigest(env);
+      await processOperationalDigestOutbox(env);
+      await processOperationalAlertOutbox(env);
     })());
   },
 };
