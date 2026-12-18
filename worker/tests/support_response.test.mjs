@@ -29,7 +29,7 @@ async function fixture() {
      return null;
     },
     async run(){
-     if(sql.includes("UPDATE support_resolutions SET response_email_status")){state.emailStatus=params[0];if(state.resolution)state.resolution.response_email_status=params[0];}
+     if(sql.includes("UPDATE support_resolutions SET response_email_status")){const value=sql.includes("'sent'")?"sent":params[0];state.emailStatus=value;if(state.resolution)state.resolution.response_email_status=value;}
      if(sql.includes("UPDATE support_requests SET status"))state.requestStatus="answered";
      if(sql.includes("INSERT INTO access_audit"))state.audit.push(params);
      return {success:true,meta:{changes:1}};
