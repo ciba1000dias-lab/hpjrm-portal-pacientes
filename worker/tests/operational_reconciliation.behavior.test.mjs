@@ -169,3 +169,23 @@ test("keep uncertain preserves quarantine and records an audit event", async () 
   assert.equal(db.state.rows.operational_mail_outbox[0].status, "uncertain");
   assert.equal(db.state.audit.length, 1);
 });
+
+test("two simultaneous decisions cannot both resolve the same uncertain delivery", async () => {
+  const db = makeDb({ rows: seededRows() });
+  const requestA = makeRequest({ decision: "confirm_delivered", reason: REASON });
+  const requestB = makeRequest({ decision: "authorize_single_retry", reason: REASON });
+  const results = await Promise.all([
+    reconcileUncertainDelivery(requestA, makeEnv(db), "operational_mail", "mail-000001"),
+    reconcileUncertainDelivery(requestB, makeEnv(db), "operational_mail", "mail-000001")
+  ]);
+  const statuses = results.map(result => result.status).sort();
+  assert.deepEqual(statuses, [200, 409]);
+  assert.equal(db.state.audit.length, 1);
+});
+
+test("unknown outbox types and malformed identifiers are rejected", async () => {
+  const db = makeDb({ rows: seededRows() });
+  const request = makeRequest({ decision: "confirm_delivered", reason: REASON });
+  assert.equal((await reconcileUncertainDelivery(request, makeEnv(db), "unknown_table", "mail-000001")).status, 400);
+  assert.equal((await reconcileUncertainDelivery(request, makeEnv(db), "operational_mail", "bad/id")).status, 400);
+});
