@@ -44,3 +44,15 @@ test("no confirma si la cita no coincide exactamente con la oferta", () => {
   assert.equal(canConfirmOfferedAppointment({offer:accepted,appointment:{status:"confirmed",appointment_date:"2027-02-02",slot_start:"10:00"}}),false);
   assert.equal(canConfirmOfferedAppointment({offer:accepted,appointment:{status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:10"}}),false);
 });
+
+test("una aceptación válida no caduca retroactivamente después del vencimiento", () => {
+  const accepted = {...offer({status:"accepted"}),accepted_at:"2027-01-18T12:00:00.000Z"};
+  const appointment = {status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:00"};
+  assert.equal(canConfirmOfferedAppointment({offer:accepted,appointment,now:"2027-01-22T00:00:00.000Z"}),true);
+});
+
+test("rechaza una aceptación registrada después del vencimiento", () => {
+  const accepted = {...offer({status:"accepted"}),accepted_at:"2027-01-21T00:00:00.000Z"};
+  const appointment = {status:"confirmed",appointment_date:"2027-02-01",slot_start:"10:00"};
+  assert.equal(canConfirmOfferedAppointment({offer:accepted,appointment,now:"2027-01-22T00:00:00.000Z"}),false);
+});
