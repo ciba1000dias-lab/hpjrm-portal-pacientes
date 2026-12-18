@@ -118,3 +118,16 @@ Se añadieron:
 - Endpoint de readiness ampliado para comprobar la existencia de las nuevas tablas y la configuración de correo de alertas.
 
 La migración `0018_operational_delivery_and_digest.sql` crea las nuevas colas. No se ha aplicado a D1 productiva. La entrega automática depende de un Cron Cloudflare aún no configurado. La CI del commit `dfd44a0d4a75e7eeb8e5e5059a678756f182dd43` finalizó correctamente (run 271: sintaxis, pruebas automatizadas, migraciones SQLite y scripts HTML). Las pruebas integrales externas y la configuración del Cron siguen pendientes.
+
+
+### Control de entregas con resultado incierto
+
+La revisión de resiliencia identificó que reencolar automáticamente una fila que permanece en estado `sending` puede duplicar un correo o mensaje si el proveedor externo ya lo aceptó y el Worker se interrumpió antes de registrar la confirmación.
+
+Se incorporó el estado `uncertain` en las migraciones 0017 y 0018. Si una entrega permanece en curso más de diez minutos, o el envío produce una excepción cuyo resultado externo no puede confirmarse, la fila pasa a `uncertain` y no vuelve a la cola automática. Se genera una alerta técnica cuando el canal de alertas está disponible. El endpoint readiness bloquea la preparación si encuentra entregas inciertas, que requieren conciliación manual antes de cualquier reintento.
+
+El inicio de cada intento actualiza la marca temporal de la fila para evitar confundir una espera prolongada en cola con un envío realmente atascado. Este enfoque prioriza evitar duplicados; puede dejar una entrega sin confirmar hasta que un operador la concilie.
+
+La ruta de correo de prueba también exige `EMAIL_TEST_RECIPIENT` válido y distinto de `EMAIL_FROM`; nunca usa un destinatario institucional fijo.
+
+La validación CI aprobada para el commit `8fd6a9feb3b0e2bf8b1a2838d7670942dea9fe5b` (runs 285 y 286) es anterior a estos cambios de cuarentena. Los commits posteriores todavía no tienen una ejecución de Actions confirmada. No declarar la validación de esta revisión como aprobada hasta que el último HEAD pase CI.
