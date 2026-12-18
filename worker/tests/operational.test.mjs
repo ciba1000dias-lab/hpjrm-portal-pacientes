@@ -81,3 +81,8 @@ test("rechaza DMARC pass de un dominio distinto al remitente", () => {
   const header = "Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass header.from=attacker.example";
   assert.equal(authenticatedByGoogle(header, "rodneyjauregui@gmail.com"), false);
 });
+
+test("el módulo administrativo exporta el endpoint de simulación importado por el Worker", async () => {
+  const adminSource = await readFile(new URL("../src/operational_admin.js", import.meta.url), "utf8");
+  assert.match(adminSource, /export\\s+async\\s+function\\s+operationalAdminReschedulePreview\\s*\\(/);
+});
