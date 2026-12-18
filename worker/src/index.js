@@ -351,7 +351,7 @@ export default {
       if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
         const testRecipient = String(env.EMAIL_TEST_RECIPIENT || "").trim();
-        const validTestRecipient = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(testRecipient);
+        const validTestRecipient = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testRecipient);
         if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET ||
             !validTestRecipient || testRecipient.toLowerCase() === String(env.EMAIL_FROM || "").toLowerCase()) {
           return cors(json({ error: "Ruta no disponible: falta un destinatario de pruebas válido y separado del remitente institucional." }, 404));
