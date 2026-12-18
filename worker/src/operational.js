@@ -114,7 +114,7 @@ function extractAddress(value) {
 // permanece desactivada hasta completar la verificación independiente de identidad.
 export function authenticatedByGoogle(value, sender) {
   const header = String(value || "").replace(/\r?\n[ \t]+/g, " ").trim();
-  if (!/^Authentication-Results:\s*mx\.google\.com;/i.test(header)) return false;
+  if (!/^(?:Authentication-Results:\s*)?mx\.google\.com;/i.test(header)) return false;
   // Require DMARC pass and exact From-domain alignment with the parsed sender.
   // Exact alignment is deliberately conservative for the first release.
   const senderDomain = String(sender || "").toLowerCase().split("@").pop();
