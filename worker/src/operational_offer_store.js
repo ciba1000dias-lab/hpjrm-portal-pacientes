@@ -31,7 +31,7 @@ export async function createRescheduleOffer(db, input) {
   }
 
   const tokenHash = await sha256(input.token);
-  await db.prepare(`
+  const inserted = await db.prepare(`
     INSERT OR IGNORE INTO appointment_reschedule_offers
       (id, operation_id, appointment_id, token_hash, idempotency_key,
        previous_date, previous_time, proposed_date, proposed_time, expires_at)
@@ -60,7 +60,7 @@ export async function createRescheduleOffer(db, input) {
     saved.expires_at === input.expires_at;
   if (!matches) throw new Error("OFFER_IDEMPOTENCY_CONFLICT");
 
-  return { id: saved.id, status: saved.status, token: input.token, idempotent: saved.status !== "offered" };
+  return { id: saved.id, status: saved.status, token: input.token, idempotent: inserted?.meta?.changes !== 1 };
 }
 
 /** Resolves a family link without exposing token hashes or private appointment data. */
@@ -82,13 +82,24 @@ export async function getRescheduleOfferByToken(db, token) {
  */
 export async function recordFamilyRescheduleDecision(db, token, decision, now = new Date().toISOString()) {
   if (!["accepted", "rejected"].includes(decision)) throw new Error("OFFER_DECISION_INVALID");
-  const tokenHash = await sha256(token || "");
+  if (typeof token !== "string" || token.length < 32 || token.length > 200) throw new Error("OFFER_TOKEN_INVALID");
+  const tokenHash = await sha256(token);
   const offer = await db.prepare(`
-    SELECT id, operation_id, appointment_id, previous_date, previous_time,
-           proposed_date, proposed_time, expires_at, status, accepted_at
-    FROM appointment_reschedule_offers WHERE token_hash = ?
+    SELECT o.id, o.operation_id, o.appointment_id, o.previous_date, o.previous_time,
+           o.proposed_date, o.proposed_time, o.expires_at, o.status, o.accepted_at,
+           a.appointment_date AS current_date, a.reference_time AS current_reference_time,
+           a.slot_start AS current_slot_start, a.status AS appointment_status
+    FROM appointment_reschedule_offers o
+    JOIN appointment_requests a ON a.id = o.appointment_id
+    WHERE o.token_hash = ?
   `).bind(tokenHash).first();
   if (!offer) throw new Error("OFFER_NOT_FOUND");
+
+  if (decision === "accepted" && (
+    offer.appointment_status !== "confirmed" ||
+    offer.current_date !== offer.previous_date ||
+    (offer.previous_time && (offer.current_slot_start || offer.current_reference_time) !== offer.previous_time)
+  )) throw new Error("OFFER_APPOINTMENT_CHANGED");
 
   const transition = transitionRescheduleOffer({ offer, decision, now });
   if (!transition.changed) {
