@@ -15,7 +15,7 @@ test("family reschedule offers use an idempotent outbox without storing recipien
 });
 
 test("daily command-post digest is scoped to Havana date and configured institutional recipient", () => {
-  assert.match(delivery, /America\\/Havana/);
+  assert.match(delivery, /America.Havana/);
   assert.match(delivery, /OPERATIONAL_ALERT_EMAIL/);
   assert.match(delivery, /operational_digest_outbox/);
   assert.match(delivery, /No contiene datos de pacientes/);
