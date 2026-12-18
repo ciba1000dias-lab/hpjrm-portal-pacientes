@@ -117,4 +117,4 @@ Se añadieron:
 - Pruebas automatizadas para colas, resumen, alertas, presupuesto y circuit breaker.
 - Endpoint de readiness ampliado para comprobar la existencia de las nuevas tablas y la configuración de correo de alertas.
 
-La migración `0018_operational_delivery_and_digest.sql` crea las nuevas colas. No se ha aplicado a D1 productiva. La entrega automática depende de un Cron Cloudflare aún no configurado. La CI se debe verificar en GitHub antes de considerar cerrada esta etapa.
+La migración `0018_operational_delivery_and_digest.sql` crea las nuevas colas. No se ha aplicado a D1 productiva. La entrega automática depende de un Cron Cloudflare aún no configurado. La CI del commit `dfd44a0d4a75e7eeb8e5e5059a678756f182dd43` finalizó correctamente (run 271: sintaxis, pruebas automatizadas, migraciones SQLite y scripts HTML). Las pruebas integrales externas y la configuración del Cron siguen pendientes.
