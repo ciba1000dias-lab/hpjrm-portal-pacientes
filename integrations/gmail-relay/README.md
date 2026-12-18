@@ -51,3 +51,19 @@ Para detener el polling, ejecutar manualmente `removeOperationalInboxTrigger`.
 
 - Revisar autenticación de Google con mensajes reales de prueba y múltiples formatos MIME.
 - Configurar triggers solo tras autorización específica. No se ha habilitado ningún trigger desde este repositorio.
+
+
+## Pruebas automatizadas del relay (sin cuenta Gmail real)
+
+El archivo `integrations/gmail-relay/Code.test.mjs` ejecuta el relay en un entorno simulado de Google Apps Script, con Gmail API, propiedades, bloqueo y UrlFetchApp falsos. La prueba no accede a cuentas reales, no lee correos y no envía mensajes.
+
+Cobertura validada en GitHub Actions run 407:
+- Solo HTTP 202 con `accepted=true` aplica la etiqueta de procesado.
+- HTTP 200 no se considera entrega aceptada.
+- HTTP 503 abre el circuito y detiene el polling.
+- El límite diario impide llamadas adicionales al alcanzar 300 mensajes.
+- El bloqueo impide dos ejecuciones simultáneas.
+- El contenido sin texto legible se difiere y no se transmite.
+- La instalación del trigger es explícita y crea intervalo de cinco minutos.
+
+Resultado: 7/7 pruebas aprobadas. Esto valida el contrato local del relay y su comportamiento defensivo, pero no sustituye la prueba OAuth/Gmail real. No se instaló Apps Script, no se configuraron propiedades ni se creó trigger.
