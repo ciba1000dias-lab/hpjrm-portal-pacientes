@@ -19,6 +19,8 @@ test("uncertain delivery listing exposes technical metadata only", () => {
   assert.match(reconciliation, /attempt_count, admin_retry_count/);
   assert.doesNotMatch(reconciliation, /recipient_email|text_body|html_body|patient_name|diagnosis/);
   assert.match(reconciliation, /Object\.entries\(TABLES\)/);
+  assert.match(reconciliation, /LIMIT 500/);
+  assert.ok(reconciliation.includes("results.slice(0, 2000)"));
 });
 
 test("reconciliation requires a reason and uses compare-and-set state transitions", () => {
