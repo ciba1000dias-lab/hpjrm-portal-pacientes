@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { markStaleOutboxUncertain } from "../src/operational_delivery.js";
 
 const delivery = await readFile(new URL("../src/operational_delivery.js", import.meta.url), "utf8");
 const relay = await readFile(new URL("../../integrations/gmail-relay/Code.gs", import.meta.url), "utf8");
@@ -60,4 +61,22 @@ test("readiness blocks while delivery outcomes remain uncertain", async () => {
   assert.match(admin, /uncertain_delivery_counts/);
   assert.match(admin, /unresolvedDeliveries/);
   assert.match(admin, /requieren conciliación manual/);
+});
+
+
+test("stale sending rows are quarantined and table names are allowlisted", async () => {
+  const statements = [];
+  const env = { DB: { prepare(sql) {
+    statements.push(sql);
+    return { run: async () => ({ meta: { changes: 2 } }) };
+  } } };
+  const changed = await markStaleOutboxUncertain(env, "operational_mail_outbox");
+  assert.equal(changed, 2);
+  assert.match(statements[0], /UPDATE operational_mail_outbox SET status='uncertain'/);
+  assert.match(statements[0], /status='sending'/);
+  assert.match(statements[0], /-10 minutes/);
+  const before = statements.length;
+  const rejected = await markStaleOutboxUncertain(env, "users; DROP TABLE users");
+  assert.equal(rejected, 0);
+  assert.equal(statements.length, before);
 });
