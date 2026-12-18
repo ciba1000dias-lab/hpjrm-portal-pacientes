@@ -44,10 +44,14 @@ export function transitionRescheduleOffer({ offer, decision, now = new Date().to
 }
 
 export function canConfirmOfferedAppointment({ offer, appointment, now = new Date().toISOString() }) {
-  if (!offer || offer.status !== "accepted") return false;
+  if (!offer || offer.status !== "accepted" || !offer.accepted_at) return false;
   if (!appointment || appointment.status !== "confirmed") return false;
   if (!validIsoDate(offer.proposed_date) || appointment.appointment_date !== offer.proposed_date) return false;
   if (offer.proposed_time && appointment.slot_start !== offer.proposed_time) return false;
-  if (Date.parse(offer.expires_at) <= Date.parse(now)) return false;
+  // La validez se determina en el momento de aceptar. Una aceptación válida
+  // no caduca retroactivamente cuando el reloj supera expires_at.
+  const acceptedAt = Date.parse(offer.accepted_at);
+  const expiresAt = Date.parse(offer.expires_at);
+  if (!Number.isFinite(acceptedAt) || !Number.isFinite(expiresAt) || acceptedAt >= expiresAt) return false;
   return true;
 }
