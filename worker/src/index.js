@@ -2,7 +2,7 @@ import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, a
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
 import { familyRescheduleOffer } from "./operational_family.js";
-import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview } from "./operational_admin.js";
+import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview, operationalAdminCreateRescheduleOffers } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
 const json = (data, status = 200, extraHeaders = {}) =>
@@ -336,6 +336,8 @@ export default {
       if (operationalDecisionMatch && request.method === "POST") return cors(await operationalAdminDecision(request, env, operationalDecisionMatch[1], operationalDecisionMatch[2]));
       const operationalPreviewMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/reschedule-preview$/);
       if (operationalPreviewMatch && request.method === "GET") return cors(await operationalAdminReschedulePreview(request, env, operationalPreviewMatch[1]));
+      const operationalCreateOffersMatch = url.pathname.match(/^\\/api\\/admin\\/operational\\/actions\\/([A-Fa-f0-9-]{20,80})\\/create-reschedule-offers$/);
+      if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
         if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
           return cors(json({ error: "Ruta no disponible." }, 404));
