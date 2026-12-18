@@ -22,7 +22,7 @@ test("daily command-post digest is scoped to Havana date and configured institut
 });
 
 test("critical alerts are deduplicated and omit patient information", () => {
-  assert.match(delivery, /alert_key TEXT NOT NULL UNIQUE/);
+  assert.match(migration, /alert_key TEXT NOT NULL UNIQUE/);
   assert.match(delivery, /INSERT OR IGNORE INTO operational_alert_outbox/);
   assert.match(delivery, /No se incluyen datos personales ni clínicos/);
 });
