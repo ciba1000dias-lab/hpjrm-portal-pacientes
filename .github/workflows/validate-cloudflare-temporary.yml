@@ -1,0 +1,36 @@
+name: Temporary Cloudflare remote validation
+
+on:
+  push:
+    branches:
+      - feat/phase-2-delivery-reconciliation
+
+permissions:
+  contents: read
+
+jobs:
+  remote-d1-worker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check temporary Worker health
+        env:
+          BASE_URL: https://hpjrm-portal-validation-20261218.ciba-1000dias-125.workers.dev
+        run: |
+          set -euo pipefail
+          health="$(curl --fail --silent --show-error "$BASE_URL/health")"
+          echo "$health" | jq -e '.ok == true and .public_booking_enabled == false'
+      - name: Check remote D1 schema through Worker binding
+        env:
+          BASE_URL: https://hpjrm-portal-validation-20261218.ciba-1000dias-125.workers.dev
+        run: |
+          set -euo pipefail
+          schema="$(curl --fail --silent --show-error "$BASE_URL/schema")"
+          echo "$schema" | jq -e '
+            (.tables | index("operational_inbox_messages")) != null and
+            (.tables | index("operational_mail_outbox")) != null and
+            (.tables | index("reschedule_offer_outbox")) != null and
+            (.tables | index("operational_digest_outbox")) != null and
+            (.tables | index("operational_alert_outbox")) != null and
+            (.tables | index("worker_validation_modules")) != null
+          '
