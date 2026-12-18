@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b63">
+<meta name="referrer" content="no-referrer">
+<title>Propuesta de reprogramación | HPJRM en línea</title>
+<style>
+:root{--navy:#123b63;--blue:#1769aa;--ink:#20384b;--muted:#647b8e;--line:#dce7ef;--bg:#f3f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#102f4c;color:#fff;padding:14px 18px}.head{max-width:760px;margin:auto;display:flex;align-items:center;gap:13px}.head img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}.head strong{display:block;font-size:17px}.head span{font-size:11px;color:#cbddea}
+main{max-width:680px;margin:44px auto;padding:0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 14px 34px #183d5a10}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#168f91;font-weight:800}h1{font-size:27px;line-height:1.2;color:var(--navy);margin:9px 0 8px}.intro{color:var(--muted);font-size:14px;margin:0 0 22px}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px}.datebox{border:1px solid var(--line);border-radius:14px;padding:16px;background:#f8fafc}.datebox.new{background:#eef7fb;border-color:#cfe2ed}.datebox span{display:block;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.datebox strong{display:block;color:var(--navy);font-size:17px;margin-top:7px}.datebox small{display:block;color:#557083;margin-top:3px}.notice{margin:18px 0;padding:13px 15px;background:#fff7e8;border:1px solid #f0dfb8;border-radius:11px;color:#76551b;font-size:12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.actions button{flex:1;min-width:150px;min-height:48px;border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:750;cursor:pointer}.accept{background:var(--blue);color:#fff}.reject{background:#eaf0f5;color:#294a63}.actions button:disabled{opacity:.5;cursor:not-allowed}.status{margin-top:16px;padding:13px 15px;border-radius:11px;background:#edf4f8;color:#34576e;font-size:13px}.status.error{background:#fff0ef;color:#8b2825}.status.success{background:#eaf7f0;color:#145b42}.foot{margin:18px 3px 0;color:#708395;font-size:11px;text-align:center}
+@media(max-width:520px){main{margin:22px auto}.card{padding:20px}.details{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="head"><img src="./assets/logo-hpjrm.svg" alt="Logotipo HPJRM"><div><strong>HPJRM en línea</strong><span>Hospital Pediátrico Docente José Ramón Martínez Álvarez</span></div></div></header>
+<main><section class="card">
+<div class="eyebrow">Atención a las familias</div>
+<h1>Propuesta de cambio de fecha</h1>
+<p class="intro">El hospital necesita reprogramar el turno indicado. Revise la propuesta antes de responder.</p>
+<div id="details" class="details" hidden>
+<div class="datebox"><span>Turno original</span><strong id="old-date">-</strong><small id="old-time"></small></div>
+<div class="datebox new"><span>Nueva propuesta</span><strong id="new-date">-</strong><small id="new-time"></small></div>
+</div>
+<div id="notice" class="notice" hidden></div>
+<div class="actions" id="actions" hidden>
+<button class="accept" id="accept" type="button">Aceptar nueva fecha</button>
+<button class="reject" id="reject" type="button">Cancelar turno</button>
+</div>
+<div id="status" class="status" role="status" aria-live="polite">Consultando la propuesta…</div>
+</section><p class="foot">Si acepta, el turno se trasladará a la nueva fecha. Si cancela, el turno original quedará cancelado. Este enlace es personal y no debe compartirse.</p></main>
+<script>
+(() => {
+"use strict";
+const API="https://hpjrm-portal-pacientes-api-dev.ciba-1000dias-125.workers.dev";
+const params=new URLSearchParams(location.search);
+const token=params.get("token")||"";
+history.replaceState(null,"",location.pathname);
+const $=id=>document.getElementById(id);
+const status=(message,type="")=>{$("status").textContent=message;$("status").className="status "+type};
+const date=value=>{if(!value)return"Hora no especificada";const d=new Date(value+"T12:00:00Z");return new Intl.DateTimeFormat("es-CU",{dateStyle:"long",timeZone:"UTC"}).format(d)};
+const time=value=>value?"Hora: "+value:"Horario de referencia del servicio";
+let busy=false;
+async function load(){
+ if(!/^[A-Za-z0-9_-]{32,200}$/.test(token)){status("El enlace está incompleto o no es válido.","error");return}
+ try{
+  const response=await fetch(API+"/api/family/reschedule-offers/"+encodeURIComponent(token),{headers:{"accept":"application/json"},cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok){status(data.error||data.message||"No se pudo consultar la propuesta.", "error");return}
+  $("details").hidden=false;
+  $("old-date").textContent=date(data.previous.date);$("old-time").textContent=time(data.previous.time);
+  $("new-date").textContent=date(data.proposed.date);$("new-time").textContent=time(data.proposed.time);
+  $("notice").hidden=false;$("notice").textContent=data.message||"";
+  if(data.can_respond){$("actions").hidden=false;status("La propuesta está pendiente de su respuesta.");}
+  else status(data.message||"Esta propuesta ya fue respondida.",data.status==="accepted"?"success":"");
+ }catch{status("No se pudo conectar con el servicio. Compruebe su conexión e inténtelo nuevamente.","error")}
+}
+async function decide(decision){
+ if(busy)return;
+ if(decision==="cancelled" && !window.confirm("¿Confirma que desea cancelar este turno? Esta acción no se puede deshacer desde este enlace."))return;
+ busy=true;$("accept").disabled=true;$("reject").disabled=true;status("Registrando su respuesta…");
+ try{
+  const response=await fetch(API+"/api/family/reschedule-offers/"+encodeURIComponent(token),{
+   method:"POST",headers:{"content-type":"application/json","accept":"application/json"},
+   body:JSON.stringify({decision})
+  });
+  const data=await response.json();
+  if(!response.ok){status(data.error||"No se pudo registrar la respuesta.","error");$("accept").disabled=false;$("reject").disabled=false;busy=false;return}
+  $("actions").hidden=true;
+  status(data.message||"Respuesta registrada.",data.status==="accepted"?"success":"");
+ }catch{$("accept").disabled=false;$("reject").disabled=false;busy=false;status("No se pudo conectar con el servicio. Su respuesta no se ha confirmado; inténtelo nuevamente.","error")}
+}
+$("accept").addEventListener("click",()=>decide("accepted"));
+$("reject").addEventListener("click",()=>decide("cancelled"));
+load();
+})();
+</script>
+</body>
+</html>
