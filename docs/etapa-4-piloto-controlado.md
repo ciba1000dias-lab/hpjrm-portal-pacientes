@@ -17,6 +17,7 @@ La etapa se ejecutará solo después de cerrar las puertas de la etapa 3 y obten
 
 ## Entorno obligatorio
 
+- `EMAIL_TEST_RECIPIENT` debe apuntar a un buzón de ensayo controlado y distinto de `EMAIL_FROM`. La ruta de prueba de correo no debe utilizar el buzón institucional ni direcciones de familias.
 - Worker separado de producción, con URL y credenciales identificadas como pruebas.
 - Base D1 separada, creada desde cero o con datos sintéticos. Nunca copiar datos personales de producción.
 - Buzón Gmail de prueba; no usar el buzón institucional productivo como destinatario de mensajes de prueba sin autorización.
