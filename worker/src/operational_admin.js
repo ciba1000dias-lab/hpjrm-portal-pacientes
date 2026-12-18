@@ -302,3 +302,70 @@ export async function operationalAdminCreateRescheduleOffers(request, env, actio
     message: "Ofertas creadas. Las familias aún no han sido notificadas; la integración de envío se completa en la etapa 2."
   });
 }
+
+/**
+ * Read-only production readiness probe. It exposes booleans and blockers only;
+ * it never returns secrets, recipient addresses, patient data or message bodies.
+ */
+export async function operationalAdminReadiness(request, env) {
+  const auth = await authenticatedAdmin(request, env);
+  if (auth.response) return auth.response;
+  const blockers = [];
+  const probes = await Promise.all([
+    ["sender_challenges", "SELECT 1 FROM operational_sender_challenges LIMIT 1"],
+    ["mail_outbox", "SELECT 1 FROM operational_mail_outbox LIMIT 1"],
+    ["reschedule_offers", "SELECT 1 FROM appointment_reschedule_offers LIMIT 1"],
+    ["operational_audit", "SELECT 1 FROM operational_audit LIMIT 1"]
+  ].map(async ([key, sql]) => {
+    try { await env.DB.prepare(sql).first(); return [key, true]; }
+    catch { return [key, false]; }
+  }));
+  const database = Object.fromEntries(probes);
+  for (const [key, present] of Object.entries(database)) {
+    if (!present) blockers.push("Falta estructura D1: " + key);
+  }
+  let publicBooking = null;
+  try {
+    const setting = await env.DB.prepare("SELECT value FROM portal_settings WHERE key='public_booking_enabled'").first();
+    publicBooking = setting?.value === "false" && env.PUBLIC_BOOKING_ENABLED !== "true";
+  } catch {}
+  if (!publicBooking) blockers.push("Las reservas públicas no están confirmadas como desactivadas.");
+  const secrets = {
+    operational_ingest: typeof env.OPERATIONAL_INGEST_SECRET === "string" && env.OPERATIONAL_INGEST_SECRET.length >= 32,
+    gmail_relay: typeof env.GMAIL_RELAY_URL === "string" && env.GMAIL_RELAY_URL.startsWith("https://") &&
+      typeof env.GMAIL_RELAY_SECRET === "string" && env.GMAIL_RELAY_SECRET.length >= 32,
+    email_identity: env.EMAIL_FROM === "hpjrmenlinea@gmail.com",
+    reschedule_offer: typeof env.RESCHEDULE_OFFER_SECRET === "string" && env.RESCHEDULE_OFFER_SECRET.length >= 32,
+    pii_encryption: typeof env.PII_ENCRYPTION_KEY === "string" && env.PII_ENCRYPTION_KEY.length >= 32,
+    tracking: typeof env.TRACKING_SECRET === "string" && env.TRACKING_SECRET.length >= 32
+  };
+  for (const [key, configured] of Object.entries(secrets)) {
+    if (!configured) blockers.push("Configuración pendiente: " + key);
+  }
+  let masterSender = null;
+  try {
+    masterSender = await env.DB.prepare(`
+      SELECT verification_status, active, revoked_at
+      FROM operational_authorized_senders
+      WHERE role='master' ORDER BY created_at LIMIT 1
+    `).first();
+  } catch {}
+  const masterVerifiedInactive = Boolean(masterSender &&
+    masterSender.verification_status === "verified" && masterSender.active === 0 && !masterSender.revoked_at);
+  if (!masterVerifiedInactive) blockers.push("La cuenta maestra no ha completado la verificación independiente.");
+  return json({
+    ok: blockers.length === 0,
+    mode: "read_only_preflight",
+    database,
+    secrets_configured: secrets,
+    public_booking_disabled: Boolean(publicBooking),
+    master_sender_verified_but_inactive: masterVerifiedInactive,
+    external_checks: {
+      gmail_apps_script_trigger: "requires_manual_confirmation",
+      cloudflare_cron: "requires_manual_confirmation",
+      backup_and_restore_test: "requires_manual_confirmation",
+      worker_deployment_revision: "requires_manual_confirmation"
+    },
+    blockers
+  });
+}
