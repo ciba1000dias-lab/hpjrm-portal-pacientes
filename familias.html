@@ -423,6 +423,114 @@ a:focus-visible,button:focus-visible{outline:3px solid #e3ad4d!important;outline
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+
+/* HPJRM · simplificación de la portada de familias */
+:root{
+  --navy:#123b5b;--blue:#1769a6;--teal:#16877f;
+  --ink:#20384b;--muted:#687d8d;--line:#e1e8ed;--bg:#f7f9fa;
+}
+body{background:#f7f9fa}
+.topbar{padding:8px 18px}
+.brandmark{width:44px;height:44px;border-radius:9px}
+.brandname{font-size:15px}
+.brandtag{font-size:10px}
+.mainnav{border-bottom:1px solid #e7edf1}
+.navinner{min-height:44px}
+.navlink{padding:9px 11px;font-size:11px}
+.hero.hero-photo{min-height:0;background:#173e5b}
+.hero-background img{transform:none;animation:none;object-position:center 45%}
+.hero-background:before{background:linear-gradient(90deg,rgba(10,43,65,.88),rgba(12,55,79,.65))}
+.hero-background:after{display:none}
+.hero-photo-inner{min-height:0;padding:25px 20px 28px;max-width:1080px}
+.hero-copy{max-width:620px;animation:none}
+.hero-photo .eyebrow{font-size:9px;letter-spacing:.12em;padding:5px 9px}
+.hero-photo h1{font-size:clamp(27px,4vw,38px);line-height:1.1;margin:10px 0 8px;letter-spacing:-.03em}
+.hero-photo h1 em{color:#b7e5df}
+.hero-photo p{font-size:13px;line-height:1.5;max-width:550px}
+.hero-actions,.hero-side-stamp{display:none!important}
+.hero-photo .hero-note{margin-top:10px;font-size:10px;padding:6px 10px}
+.container{max-width:1080px;padding:0 20px 34px}
+#home{padding-top:0}
+.home-intro{margin:23px 0 13px}
+.home-intro h2{font-size:clamp(21px,2.8vw,25px);margin:3px 0}
+.home-intro p{font-size:12px;line-height:1.45}
+.home-intro-note{display:none}
+.service-finder{display:none!important}
+.sector-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sector{
+ min-height:0;padding:0 0 13px;border:1px solid var(--line);border-radius:12px;
+ background:#fff!important;color:var(--ink);box-shadow:0 2px 8px rgba(20,55,78,.035);
+ transform:none!important;transition:border-color .15s,box-shadow .15s;
+}
+.sector:hover{border-color:#b7cbd8;box-shadow:0 5px 14px rgba(20,55,78,.07)}
+.sector:before,.sector:after,.sector-art:before,.sector-art:after{display:none!important}
+.sector-art,.sector.med .sector-art,.sector.exam .sector-art,.sector.archive .sector-art,.sector.support .sector-art{
+ height:72px;padding:9px 13px;background:#f0f5f7;border:0
+}
+.sector.med .sector-art{background:#edf3f8}
+.sector.exam .sector-art{background:#edf5f3}
+.sector.archive .sector-art{background:#f6f3ed}
+.sector.support .sector-art{background:#f1eff6}
+.sector-art-symbol,.sector-art-symbol svg{width:54px;height:50px;filter:none;transform:none}
+.sector-art-label{display:none}
+.sector h3{font-size:14px;line-height:1.25;min-height:0;margin:12px 13px 5px;color:#173d5b}
+.sector p{font-size:10px;line-height:1.45;min-height:0;margin:0 13px;color:#6b7f8e}
+.sector-bottom{margin:10px 13px 0;padding-top:8px;border-top:1px solid #edf1f4;font-size:10px;color:#1769a6}
+.sector.exam .sector-bottom{color:#16877f}
+.sector.archive .sector-bottom{color:#a96c27}
+.sector.support .sector-bottom{color:#7058a2}
+.vbg-home-banner{margin:15px 0 0;border-radius:11px;box-shadow:none}
+.tracking-access{margin:11px 0 0;padding:12px 14px;border-radius:11px;box-shadow:none}
+.tracking-symbol{width:36px;height:36px}
+.tracking-copy span{font-size:9px}
+.tracking-copy strong{font-size:12px}
+.tracking-copy small{font-size:10px}
+.tracking-button{font-size:10px;box-shadow:none}
+.quicknote{margin:11px 0 0;padding:10px 12px;font-size:10px;border-radius:9px}
+.home-panels,.info-section{display:none!important}
+.footer{margin-top:0;padding:20px}
+.footerinner{max-width:1080px}
+.footer-brand img{width:45px;height:43px}
+.reveal{opacity:1;transform:none;transition:none}
+a:focus-visible,button:focus-visible{outline:3px solid #dda84b!important;outline-offset:3px}
+@media(max-width:820px){
+ .sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero-photo-inner{padding:23px 18px}
+}
+@media(max-width:560px){
+ .topbar{padding:7px 12px}.brandmark{width:40px;height:40px}
+ .brandname{font-size:13px}.brandtag{font-size:9px}.topright{display:none}
+ .navinner{overflow-x:auto;white-space:nowrap;padding:0 8px;min-height:42px}
+ .navlink{padding:10px 9px;font-size:10px}
+ .hero-photo-inner{padding:22px 15px 24px}
+ .hero-photo h1{font-size:27px;line-height:1.1}
+ .hero-photo p{font-size:11px}
+ .container{padding:0 12px 26px}
+ .home-intro{margin:19px 0 11px}
+ .home-intro h2{font-size:20px}
+ .home-intro p{font-size:10px}
+ .sector-grid{gap:8px}
+ .sector{border-radius:10px;padding-bottom:10px}
+ .sector-art,.sector.med .sector-art,.sector.exam .sector-art,.sector.archive .sector-art,.sector.support .sector-art{height:61px;padding:7px 10px}
+ .sector-art-symbol,.sector-art-symbol svg{width:47px;height:44px}
+ .sector h3{font-size:12px;margin:9px 10px 4px}
+ .sector p{font-size:9px;margin:0 10px}
+ .sector-bottom{font-size:9px;margin:8px 10px 0;padding-top:7px}
+ .vbg-home-banner{padding:11px;gap:8px}
+ .tracking-access{padding:10px;gap:8px}
+ .tracking-copy strong{font-size:10px}
+ .tracking-copy small{font-size:9px}
+ .tracking-button{font-size:9px;padding:8px}
+ .quicknote{font-size:9px;padding:9px 10px}
+ .footer{padding:16px 12px}
+}
+@media(max-width:360px){
+ .sector h3{font-size:11px}
+ .sector p{font-size:8px}
+ .hero-photo h1{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
