@@ -99,3 +99,15 @@ La etapa 4 no autoriza aplicar migraciones a D1 productiva, desplegar cambios a 
 ## Estado actual
 
 Preparación documental y automatizaciones de prueba incorporadas en la rama de desarrollo. El piloto no se ha ejecutado. La validación automatizada de código y esquema está aprobada en GitHub Actions (run 271). La etapa 3 sigue pendiente de revisión manual, backup/restauración y pruebas externas. No hay autorización para activar servicios reales.
+
+## Control adicional: resultados inciertos de entrega
+
+Las pruebas P14, P16 y P18 deben cubrir explícitamente la cuarentena de entregas inciertas:
+
+- Simular que el proveedor acepta un correo y que el Worker pierde la confirmación antes de registrar `sent`.
+- Comprobar que la fila termina en `uncertain`, no vuelve a `queued` y no se reenvía en ciclos posteriores.
+- Comprobar que el preflight bloquea la etapa mientras haya filas inciertas y que el resumen diario refleja su cantidad.
+- Simular una fila `sending` con más de diez minutos y comprobar que pasa a `uncertain`.
+- Documentar la conciliación con evidencia del proveedor. No se permite reintento automático ni modificación directa de D1.
+
+La interfaz/mecanismo administrativo de conciliación aún no está implementado. Por tanto, el piloto con notificaciones queda bloqueado hasta desarrollar y probar esa capacidad en el entorno aislado.
