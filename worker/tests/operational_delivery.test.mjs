@@ -35,3 +35,12 @@ test("Gmail relay has persistent circuit breaker and daily budget", () => {
   assert.match(relay, /maxDailyMessages: 300/);
   assert.match(relay, /daily_budget_exhausted/);
 });
+
+test("staging email test requires a separate configured test recipient", async () => {
+  const index = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const route = index.split('url.pathname === "/api/internal/email-test"')[1]?.split('if (url.pathname === "/api/health"')[0] || "";
+  assert.match(route, /EMAIL_TEST_RECIPIENT/);
+  assert.match(route, /testRecipient.toLowerCase\(\).*EMAIL_FROM/);
+  assert.match(route, /to: testRecipient/);
+  assert.doesNotMatch(route, /to:\s*["']hpjrmenlinea@gmail\.com["']/);
+});
