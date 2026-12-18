@@ -1,6 +1,7 @@
 import { adminLogin, adminMe, adminLogout, adminChangePassword, adminOverview, adminCatalog } from "./admin.js";
 import { handleMcpRequest } from "./mcp.js";
 import { ingestOperationalMessage } from "./operational.js";
+import { familyRescheduleOffer } from "./operational_family.js";
 import { operationalAdminOverview, operationalAdminDecision, operationalAdminReschedulePreview } from "./operational_admin.js";
 import { createPrivateAppointment, createArchiveSummary, createSupportRequest, lookupSupportRequest, createTelegramLink, telegramWebhook, telegramLinkStatus, manageAppointment, lookupFamilyRequest, processNotificationOutbox, scheduleTomorrowReminders, sendInstitutionalEmail, renderInstitutionalEmail, publicBookingIsEnabled } from "./family.js";
 
@@ -320,6 +321,10 @@ export default {
     try {
       if (url.pathname === "/mcp") return await handleMcpRequest(request, env, listServices, calendar, dateWindow);
       if (url.pathname === "/api/operational/inbox" && request.method === "POST") return await ingestOperationalMessage(request, env);
+      const familyOfferMatch = url.pathname.match(/^\\/api\\/family\\/reschedule-offers\\/([A-Za-z0-9_-]{32,200})$/);
+      if (familyOfferMatch && ["GET", "POST"].includes(request.method)) {
+        return cors(await familyRescheduleOffer(request, env, ctx, familyOfferMatch[1], request.method));
+      }
       if (url.pathname === "/api/admin/login" && request.method === "POST") return cors(await adminLogin(request, env));
       if (url.pathname === "/api/admin/me" && request.method === "GET") return cors(await adminMe(request, env));
       if (url.pathname === "/api/admin/logout" && request.method === "POST") return cors(await adminLogout(request, env));
