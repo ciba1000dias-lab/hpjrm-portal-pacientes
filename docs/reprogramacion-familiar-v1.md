@@ -31,6 +31,7 @@ La etapa 1.3 incorpora el ciclo central de oferta y respuesta familiar, todavía
 
 - Crear y guardar `RESCHEDULE_OFFER_SECRET` como secreto del Worker de desarrollo.
 - Automatizar el envío de los enlaces mediante el canal de contacto cifrado de cada familia (correo/Telegram).
+- Configurar el trigger Cron de Cloudflare para ejecutar el handler programado que vence ofertas caducadas y procesa la cola de notificaciones.
 - Añadir resumen diario, reintentos y alertas de fallos de notificación.
 - Verificar el flujo de punta a punta en entorno de pruebas.
 
