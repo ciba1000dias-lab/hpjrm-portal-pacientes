@@ -120,6 +120,12 @@ export async function enqueueRescheduleOffer(db, offerId, appointmentId) {
 export async function processRescheduleOfferOutbox(env) {
   if (!env.DB) return { processed: 0, failed: 0 };
   await env.DB.prepare(`
+    INSERT OR IGNORE INTO reschedule_offer_outbox(id,offer_id,appointment_id)
+    SELECT "offer-delivery-" || o.id, o.id, o.appointment_id
+    FROM appointment_reschedule_offers o
+    WHERE o.status="offered" AND o.expires_at>CURRENT_TIMESTAMP
+  `).run();
+  await env.DB.prepare(`
     UPDATE reschedule_offer_outbox SET status='queued'
     WHERE status='sending' AND scheduled_at<datetime('now','-10 minutes') AND attempt_count<4
   `).run();
