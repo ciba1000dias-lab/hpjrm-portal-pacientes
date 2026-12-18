@@ -1,0 +1,94 @@
+name: Deploy isolated HPJRM validation Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_target:
+        description: "Type the exact temporary Worker name to authorize this isolated deployment"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hpjrm-isolated-cloudflare-validation
+  cancel-in-progress: false
+
+jobs:
+  deploy-and-smoke-test:
+    if: ${{ inputs.confirm_target == 'hpjrm-portal-validation-20261218' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.HPJRM_VALIDATION_CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.HPJRM_VALIDATION_CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check out the isolated validation branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify required scoped credentials
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing HPJRM_VALIDATION_CLOUDFLARE_API_TOKEN"; exit 1; }
+          test "$CLOUDFLARE_ACCOUNT_ID" = "125d3dba974c2456897a6a7773706a7a" || { echo "Account ID does not match the approved validation account"; exit 1; }
+
+      - name: Create temporary Wrangler configuration
+        shell: bash
+        run: |
+          cat > wrangler.validation.toml <<'TOML'
+          name = "hpjrm-portal-validation-20261218"
+          main = "worker/src/index.js"
+          compatibility_date = "2026-12-18"
+
+          [vars]
+          APP_MODE = "staging"
+          PUBLIC_BOOKING_ENABLED = "false"
+          OPERATIONAL_INGEST_SECRET = "isolated-validation-only-secret-00000000000000000000000000000000"
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "hpjrm-portal-validation-20261218"
+          database_id = "919f9f9f-addb-4758-a8ab-61f2b4ad3286"
+          TOML
+
+      - name: Install pinned Wrangler
+        run: npm install --no-save --no-package-lock wrangler@4.176.0
+
+      - name: Initialize the isolated D1 schema
+        shell: bash
+        run: |
+          npx wrangler d1 execute hpjrm-portal-validation-20261218 --remote --config wrangler.validation.toml --file database/schema.sql
+
+      - name: Apply repository migrations to isolated D1 only
+        shell: bash
+        run: |
+          for migration in database/migrations/*.sql; do
+            echo "Applying isolated migration: $migration"
+            npx wrangler d1 execute hpjrm-portal-validation-20261218 --remote --config wrangler.validation.toml --file "$migration"
+          done
+
+      - name: Deploy application code to the temporary Worker only
+        run: npx wrangler deploy --config wrangler.validation.toml
+
+      - name: Verify health, catalog and safety gates
+        shell: bash
+        run: |
+          BASE="https://hpjrm-portal-validation-20261218.ciba-1000dias-125.workers.dev"
+          curl --fail --silent --show-error "$BASE/api/health" > /tmp/health.json
+          curl --fail --silent --show-error "$BASE/api/services" > /tmp/services.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const health = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
+          const services = JSON.parse(fs.readFileSync("/tmp/services.json", "utf8"));
+          if (health.status !== "ok") throw new Error("Worker health check failed");
+          if (health.mode !== "staging") throw new Error("Worker is not in staging mode");
+          if (health.booking_enabled !== false) throw new Error("Public booking must remain disabled");
+          if (!Array.isArray(services)) throw new Error("Services endpoint did not return an array");
+          console.log(JSON.stringify({health:"ok",mode:health.mode,public_booking_enabled:health.booking_enabled,services_endpoint:"ok",service_count:services.length},null,2));
+          NODE
