@@ -110,8 +110,17 @@ Las pruebas P14, P16 y P18 deben cubrir explícitamente la cuarentena de entrega
 - Simular una fila `sending` con más de diez minutos y comprobar que pasa a `uncertain`.
 - Documentar la conciliación con evidencia del proveedor. No se permite reintento automático ni modificación directa de D1.
 
-La interfaz/mecanismo administrativo de conciliación aún no está implementado. Por tanto, el piloto con notificaciones queda bloqueado hasta desarrollar y probar esa capacidad en el entorno aislado.
+La interfaz/API administrativa de conciliación está implementada en la PR #28 y probada con SQLite y D1 local. La ruta permanece deshabilitada por defecto. El piloto con notificaciones sigue bloqueado hasta validar la migración y la integración en un entorno remoto aislado autorizado.
 
 
 ### Bloqueo adicional de conciliación
-La validación/piloto requiere también la migración 0019 y la conciliación administrativa probada en D1 aislada. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada hasta una autorización específica y no se han enviado comunicaciones reales.
+La validación remota/piloto requiere aplicar la migración 0019 únicamente en una D1 aislada autorizada y verificar la conciliación allí. El preflight verifica la presencia de `admin_retry_count` en las cuatro colas. Ninguna fila incierta puede resolverse por SQL manual. La bandera de conciliación permanece apagada y no se han enviado comunicaciones reales.
+
+
+### Actualización de preparación técnica (18-12-2026)
+
+La interfaz/API administrativa de conciliación ya está desarrollada en la PR #28 y cuenta con pruebas de comportamiento, concurrencia, auditoría, SQLite y runtime local D1. Su bandera permanece apagada por defecto. No se ha aplicado la migración 0019 a una D1 remota ni se ha habilitado la ruta.
+
+La prueba integral local del receptor institucional (run 417) confirmó autenticación del relay, simulación de una orden autorizada, idempotencia ante duplicados y rechazo de remitentes desconocidos sin generar acciones. Los datos fueron sintéticos y la respuesta quedó en outbox; no se ejecutaron notificaciones.
+
+El piloto sigue bloqueado hasta disponer de un entorno remoto aislado de Cloudflare, validar OAuth/Gmail real con buzón de pruebas, probar Telegram si se habilita, verificar respaldo/restauración y completar la autorización institucional. No se deben usar las bases de datos actuales como entorno de prueba ni activar reservas públicas.
