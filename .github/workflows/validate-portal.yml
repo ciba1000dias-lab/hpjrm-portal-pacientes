@@ -20,6 +20,7 @@ jobs:
           node --input-type=module --check < worker/src/admin.js
           node --input-type=module --check < worker/src/index.js
           node --input-type=module --check < worker/src/mcp.js
+          node --input-type=module --check < worker/src/operational.js
           node --input-type=module --check < worker/src/operational_admin.js
           node --input-type=module --check < worker/src/operational_reschedule.js
           node --input-type=module --check < worker/src/operational_offers.js
