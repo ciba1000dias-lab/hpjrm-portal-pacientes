@@ -1,0 +1,18 @@
+name = "hpjrm-portal-pacientes-staging"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+APP_MODE = "staging"
+PUBLIC_BOOKING_ENABLED = "false"
+OPERATIONAL_RECONCILIATION_ENABLED = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hpjrm-stage2-isolated-20261218"
+database_id = "0b7d995c-2bdf-4b64-a56e-c2e55e3f2fa3"
+migrations_dir = "database/migrations"
