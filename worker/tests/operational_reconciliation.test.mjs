@@ -26,6 +26,7 @@ test("reconciliation requires a reason and uses compare-and-set state transition
   assert.match(reconciliation, /status !== "uncertain"/);
   assert.match(reconciliation, /WHERE id=\? AND status='uncertain'/);
   assert.match(reconciliation, /operational_audit/);
+  assert.ok(reconciliation.includes("VALUES (?, 'master'"));
   assert.match(reconciliation, /delivery_confirmed_by_admin/);
   assert.match(reconciliation, /delivery_uncertainty_kept/);
 });
