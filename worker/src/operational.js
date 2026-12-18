@@ -125,7 +125,7 @@ export function authenticatedByGoogle(value, sender) {
     /\bdkim=pass\b/i.test(header);
 }
 
-function operationalReplyTemplate(status, interpretation) {
+export function operationalReplyTemplate(status, interpretation) {
   if (status === "needs_clarification") {
     const questions = Array.isArray(interpretation?.clarification)
       ? interpretation.clarification.slice(0, 4).map(item => String(item).slice(0, 220))
