@@ -350,8 +350,11 @@ export default {
       const operationalCreateOffersMatch = url.pathname.match(/^\/api\/admin\/operational\/actions\/([A-Fa-f0-9-]{20,80})\/create-reschedule-offers$/);
       if (operationalCreateOffersMatch && request.method === "POST") return cors(await operationalAdminCreateRescheduleOffers(request, env, operationalCreateOffersMatch[1]));
       if (url.pathname === "/api/internal/email-test" && request.method === "POST") {
-        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET) {
-          return cors(json({ error: "Ruta no disponible." }, 404));
+        const testRecipient = String(env.EMAIL_TEST_RECIPIENT || "").trim();
+        const validTestRecipient = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(testRecipient);
+        if (env.APP_MODE !== "staging" || !env.EMAIL_TEST_SECRET ||
+            !validTestRecipient || testRecipient.toLowerCase() === String(env.EMAIL_FROM || "").toLowerCase()) {
+          return cors(json({ error: "Ruta no disponible: falta un destinatario de pruebas válido y separado del remitente institucional." }, 404));
         }
         const supplied = request.headers.get("x-hpjrm-email-test-token") || "";
         if (!constantTimeEqual(supplied, env.EMAIL_TEST_SECRET)) {
@@ -366,12 +369,12 @@ export default {
           notice: "Este mensaje es una prueba técnica. No corresponde a una solicitud ni contiene datos de pacientes."
         });
         await sendInstitutionalEmail(env, {
-          to: "hpjrmenlinea@gmail.com",
+          to: testRecipient,
           subject: "Prueba de integración Worker | HPJRM en línea",
           text: testMail.text,
           html: testMail.html
         });
-        return cors(json({ ok: true, destination: "institutional-test-mailbox" }));
+        return cors(json({ ok: true, destination: "configured-test-mailbox" }));
       }
       if (url.pathname === "/api/health" && request.method === "GET") {
         const bookingEnabled = await publicBookingIsEnabled(env);
