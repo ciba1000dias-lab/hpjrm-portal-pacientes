@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS reschedule_offer_outbox (
   offer_id TEXT NOT NULL UNIQUE REFERENCES appointment_reschedule_offers(id) ON DELETE CASCADE,
   appointment_id TEXT NOT NULL REFERENCES appointment_requests(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'queued'
-    CHECK (status IN ('queued','sending','sent','failed','cancelled')),
+    CHECK (status IN ('queued','sending','sent','failed','cancelled','uncertain')),
   attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 4),
   scheduled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   sent_at TEXT,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS operational_digest_outbox (
   subject TEXT NOT NULL,
   text_body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued'
-    CHECK (status IN ('queued','sending','sent','failed','cancelled')),
+    CHECK (status IN ('queued','sending','sent','failed','cancelled','uncertain')),
   attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 4),
   scheduled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   sent_at TEXT,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS operational_alert_outbox (
   subject TEXT NOT NULL,
   text_body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued'
-    CHECK (status IN ('queued','sending','sent','failed','cancelled')),
+    CHECK (status IN ('queued','sending','sent','failed','cancelled','uncertain')),
   attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 4),
   scheduled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   sent_at TEXT,
