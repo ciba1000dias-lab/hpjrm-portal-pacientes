@@ -87,7 +87,7 @@ GitHub Actions run 383, para el HEAD `4976bfd51af29e44e62e247448cca6552d6fcc68`,
 - Integración SQLite: 19/19 pruebas aprobadas.
 - Validación de sintaxis, esquema/migraciones y scripts inline: aprobada.
 
-La cobertura de conciliación sobre SQLite queda ampliada a las cuatro colas. Sigue pendiente una prueba en Cloudflare D1 aislada y no se considera demostrada la integración con proveedores externos. El resultado tampoco autoriza aplicar migraciones, desplegar el Worker, activar Gmail/Cron ni enviar notificaciones reales.
+La cobertura de conciliación sobre SQLite queda ampliada a las cuatro colas. La validación posterior en D1 local/Miniflare y Worker real se documenta en la sección siguiente. Sigue pendiente la integración con proveedores externos. Ningún resultado autoriza aplicar migraciones remotas, desplegar el Worker, activar Gmail/Cron ni enviar notificaciones reales.
 
 
 ### Validación con D1 local y Worker real (run 392)
