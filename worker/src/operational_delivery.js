@@ -26,7 +26,7 @@ function dateLabel(value) {
 async function deliverOffer(env, row) {
   const data = await env.DB.prepare(`
     SELECT o.id, o.idempotency_key, o.status AS offer_status, o.expires_at,
-           o.proposed_date, o.proposed_time, a.service_name_snapshot,
+           o.previous_date, o.proposed_date, o.proposed_time, a.service_name_snapshot,
            p.encrypted_payload
     FROM appointment_reschedule_offers o
     JOIN appointment_requests a ON a.id=o.appointment_id
