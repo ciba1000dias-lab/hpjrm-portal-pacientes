@@ -30,6 +30,7 @@ jobs:
           node --input-type=module --check < worker/src/operational_delivery.js
           node --input-type=module --check < worker/src/operational_reconciliation.js
           node --input-type=module --check < integrations/gmail-relay/Code.gs
+          node --test integrations/gmail-relay/Code.test.mjs
           node --test worker/tests/operational.test.mjs worker/tests/operational_reschedule.test.mjs worker/tests/operational_offers.test.mjs worker/tests/operational_mail.test.mjs worker/tests/operational_delivery.test.mjs worker/tests/operational_reconciliation.test.mjs worker/tests/operational_reconciliation.behavior.test.mjs
           node --experimental-sqlite --test worker/tests/operational_reconciliation.sqlite.test.mjs
           node --check assets/solicitudes.js
