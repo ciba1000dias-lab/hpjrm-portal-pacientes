@@ -640,7 +640,7 @@ export async function createSupportRequest(request, env) {
       ?"Valoración de la atención: "+body.rating_attention+"/5. Valoración de las instalaciones y condiciones: "+body.rating_conditions+"/5. Comentarios: "+(payload.message||"Sin comentarios.")
       :"Consulte la solicitud en el registro institucional protegido. Los datos personales no se incluyen en este aviso."
   });
-  let emailStatus=anonymousSurvey?"not_applicable":"sent";
+  let emailStatus="sent";
   if (!anonymousSurvey) {
     const familyMail=renderInstitutionalEmail({
       preheader:"Su comunicación fue recibida por el HPJRM.",
@@ -655,7 +655,7 @@ export async function createSupportRequest(request, env) {
     catch { emailStatus="failed"; }
   }
   try { await sendInstitutionalEmail(env,{to:env.EMAIL_FROM,subject:anonymousSurvey?"Encuesta anónima · Soporte HPJRM":"Nueva comunicación · Soporte HPJRM",text:internalMail.text,html:internalMail.html}); }
-  catch { if(!anonymousSurvey) emailStatus="failed"; }
+  catch { emailStatus="failed"; }
   await env.DB.prepare("UPDATE support_requests SET email_status=? WHERE id=?").bind(emailStatus,id).run();
   await env.DB.prepare("INSERT INTO access_audit(id,actor_type,actor_ref_hash,action,resource_type,resource_id,outcome) VALUES(?,'family',?,'support_request_created','support_request',?,'success')")
     .bind(crypto.randomUUID(),trackingHash,id).run();
