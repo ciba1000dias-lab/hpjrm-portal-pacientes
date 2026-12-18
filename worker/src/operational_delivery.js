@@ -83,7 +83,7 @@ async function deliverOffer(env, row) {
   throw new Error("OFFER_CONTACT_UNAVAILABLE");
 }
 
-async function queueCriticalAlert(env, key, detail) {
+export async function queueCriticalAlert(env, key, detail) {
   if (typeof env.OPERATIONAL_ALERT_EMAIL !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(env.OPERATIONAL_ALERT_EMAIL)) return;
   await env.DB.prepare("INSERT OR IGNORE INTO operational_alert_outbox (id,alert_key,recipient_email,subject,text_body) VALUES(?,?,?,?,?)")
     .bind("alert-" + key, key, env.OPERATIONAL_ALERT_EMAIL, "ALERTA OPERATIVA HPJRM",
