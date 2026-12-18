@@ -41,8 +41,8 @@ export async function familyRescheduleOffer(request, env, ctx, token, method) {
 
   if (method !== "POST") return json({ error: "Método no permitido." }, 405);
   const body = await request.json().catch(() => null);
-  if (!body || !["accepted", "rejected"].includes(body.decision)) {
-    return json({ error: "Seleccione aceptar o rechazar la propuesta." }, 400);
+  if (!body || !["accepted", "cancelled"].includes(body.decision)) {
+    return json({ error: "Seleccione aceptar la nueva fecha o cancelar el turno." }, 400);
   }
 
   try {
@@ -57,8 +57,8 @@ export async function familyRescheduleOffer(request, env, ctx, token, method) {
       idempotent: result.idempotent,
       message: result.status === "accepted"
         ? "La propuesta fue aceptada. El turno quedó actualizado."
-        : result.status === "rejected"
-          ? "La propuesta fue rechazada. El turno original se mantiene."
+        : result.status === "cancelled"
+          ? "El turno fue cancelado a solicitud de la familia."
           : "El plazo de respuesta ha vencido. El turno original se mantiene."
     });
   } catch (error) {
