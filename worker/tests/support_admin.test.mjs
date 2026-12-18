@@ -21,7 +21,7 @@ function makeDb(rows=[]) {
       session_id:"session-1",user_id:"admin-1",last_seen_at:"2026-12-18 10:00:00",
       expires_at:"2026-12-18 22:00:00",username:"hpjrm",email:"hpjrmenlinea@gmail.com",must_change_password:0
      };
-     if(sql.includes("SELECT (expires_at > CURRENT_TIMESTAMP)")) return {valid:1,active:1};
+     if(sql.includes("expires_at > CURRENT_TIMESTAMP")) return {valid:1,active:1};
      return null;
     },
     async all(){return {results:rows};},
