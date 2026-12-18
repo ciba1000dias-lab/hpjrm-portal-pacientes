@@ -152,15 +152,16 @@ export async function recordFamilyRescheduleDecision(db, env, token, decision, n
       WHERE id=? AND status='confirmed' AND appointment_date=?
         AND COALESCE(slot_start,reference_time)=COALESCE(?,reference_time)
         AND EXISTS (SELECT 1 FROM appointment_reschedule_offers o WHERE o.id=? AND o.status='offered' AND o.expires_at>?)
-        AND EXISTS (
-          SELECT 1 FROM service_schedule_rules r
-          WHERE r.service_id=appointment_requests.service_id
-            AND r.weekday=CASE CAST(strftime('%w',?) AS INTEGER) WHEN 0 THEN 7 ELSE CAST(strftime('%w',?) AS INTEGER) END
-            AND r.enabled=1 AND r.starts_on<=? AND (r.ends_on IS NULL OR r.ends_on>=?)
-            AND (SELECT COUNT(*) FROM appointment_requests a2
-                 WHERE a2.service_id=appointment_requests.service_id AND a2.appointment_date=?
-                   AND a2.status='confirmed' AND a2.id<>appointment_requests.id)<r.capacity
-        )
+        AND (SELECT COUNT(*) FROM appointment_requests a2
+             WHERE a2.service_id=appointment_requests.service_id AND a2.appointment_date=?
+               AND a2.status='confirmed' AND a2.id<>appointment_requests.id) <
+            COALESCE((
+              SELECT r.capacity FROM service_schedule_rules r
+              WHERE r.service_id=appointment_requests.service_id
+                AND r.weekday=CASE CAST(strftime('%w',?) AS INTEGER) WHEN 0 THEN 7 ELSE CAST(strftime('%w',?) AS INTEGER) END
+                AND r.enabled=1 AND r.starts_on<=? AND (r.ends_on IS NULL OR r.ends_on>=?)
+              ORDER BY r.starts_on DESC LIMIT 1
+            ), 0)
         AND NOT EXISTS (SELECT 1 FROM service_closures c WHERE c.service_id=appointment_requests.service_id AND c.closed_date=?)
         AND NOT EXISTS (SELECT 1 FROM institutional_calendar ic WHERE ic.calendar_date=? AND ic.active=1 AND ic.blocks_all_services=1)
         AND (? IS NULL OR NOT EXISTS (
