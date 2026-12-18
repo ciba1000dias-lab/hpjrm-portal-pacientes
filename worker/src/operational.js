@@ -131,7 +131,7 @@ export function operationalReplyTemplate(status, interpretation) {
       ? interpretation.clarification.slice(0, 4).map(item => String(item).slice(0, 220))
       : ["La instrucción requiere información adicional."];
     const intro = "El mensaje fue recibido, pero no se ha generado una propuesta porque faltan datos o existe alguna ambigüedad.";
-    const notice = "Responda a este correo con la información solicitada. No incluya datos de pacientes ni información clínica.";
+    const notice = "Si desea continuar, envíe una nueva comunicación completa al canal institucional, indicando servicio, operación y fechas. No envíe solo el dato pendiente ni incluya datos de pacientes o información clínica.";
     const rendered = renderInstitutionalEmail({
       preheader: "Se necesita una aclaración para continuar.",
       status: "Requiere aclaración",
