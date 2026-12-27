@@ -316,15 +316,42 @@ body{background:var(--hp-bg)!important;color:var(--hp-ink)!important}
 @media(max-width:600px){.edge-menu-toggle{left:8px!important;top:106px!important;width:46px!important;min-height:60px!important;border-radius:0 13px 13px 0!important}.edge-menu-icon,.edge-menu-icon i{width:19px!important}.drawer-top{padding:17px 16px 13px!important}.drawer-art{height:128px!important;flex-basis:128px!important}}
 @media(prefers-reduced-motion:reduce){.service-drawer,.drawer-scrim,.edge-menu-toggle,.drawer-link,.paper-boat,.gull{transition:none!important;animation:none!important}}
 </style>
+<style id="hpjrm-integrated-menu-v2">
+.topbar{position:relative!important;z-index:150!important}
+.topinner{display:flex!important;align-items:center!important;gap:14px!important}
+.edge-menu-toggle{position:relative!important;left:auto!important;top:auto!important;z-index:151!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;border:1px solid #d8e6eb!important;border-radius:12px!important;background:#edf5f6!important;color:#103653!important;box-shadow:none!important;cursor:pointer!important;transition:background .2s,border-color .2s,transform .2s!important}
+.edge-menu-toggle:hover{transform:translateY(-2px)!important;background:#e1f0ef!important;border-color:#a8d0ce!important;box-shadow:0 5px 13px rgba(16,53,83,.08)!important}
+.edge-menu-icon{display:flex!important;flex-direction:column!important;gap:5px!important;width:19px!important}
+.edge-menu-icon i{display:block!important;width:19px!important;height:2px!important;border-radius:4px!important;background:#176c83!important;transition:transform .22s,opacity .22s!important}
+.edge-menu-toggle[aria-expanded="true"] .edge-menu-icon i:first-child{transform:translateY(7px) rotate(45deg)!important}
+.edge-menu-toggle[aria-expanded="true"] .edge-menu-icon i:nth-child(2){opacity:0!important}
+.edge-menu-toggle[aria-expanded="true"] .edge-menu-icon i:last-child{transform:translateY(-7px) rotate(-45deg)!important}
+.drawer-art{height:156px!important;flex-basis:156px!important}
+.paper-boat,.boat-two,.tiny-boat{display:none!important;animation:none!important}
+.origami{position:absolute!important;width:84px!important;height:64px!important;right:42px!important;bottom:15px!important;filter:drop-shadow(0 5px 4px rgba(16,53,83,.12))!important;animation:origamiGlide 5.5s ease-in-out infinite!important}
+.soft-toy{position:absolute!important;width:72px!important;height:72px!important;right:139px!important;bottom:10px!important;filter:drop-shadow(0 4px 4px rgba(16,53,83,.1))!important;animation:toyBob 3.8s ease-in-out infinite!important}
+.gull-one{top:24px!important;right:30px!important;animation:gullDrift 6s ease-in-out infinite!important}
+.drawer-art-caption{top:20px!important;left:18px!important;max-width:145px!important;line-height:1.5!important}
+@keyframes origamiGlide{0%,100%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(-7px,-5px) rotate(3deg)}}
+@keyframes toyBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@media(max-width:600px){.topinner{gap:9px!important}.edge-menu-toggle{flex-basis:38px!important;width:38px!important;height:38px!important;min-height:38px!important}.drawer-art{height:137px!important;flex-basis:137px!important}.origami{width:68px!important;right:25px!important}.soft-toy{width:61px!important;right:105px!important}}
+@media(prefers-reduced-motion:reduce){.origami,.soft-toy,.gull{animation:none!important}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#home">Saltar al contenido</a>
-<header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
-<button class="edge-menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú de servicios" aria-expanded="false" aria-controls="mainMenu"><span class="edge-menu-icon"><i></i><i></i><i></i></span><span class="edge-menu-word">MENÚ</span></button>
+<header class="topbar"><div class="topinner"><button class="edge-menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú de servicios" aria-expanded="false" aria-controls="mainMenu"><span class="edge-menu-icon"><i></i><i></i><i></i></span></button><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
+
 <div class="drawer-scrim" id="menuScrim" aria-hidden="true"></div>
 <aside class="service-drawer" id="mainMenu" aria-label="Menú de servicios" aria-hidden="true">
  <div class="drawer-top"><div class="drawer-brand"><img src="./assets/logo-hpjrm.svg" alt=""><div><strong>HPJRM en línea</strong><small>Servicios para las familias</small></div></div><button class="drawer-close" id="menuClose" type="button" aria-label="Cerrar menú">×</button></div>
- <div class="drawer-art" aria-hidden="true"><span class="paper-boat boat-one"></span><span class="paper-boat boat-two"></span><svg class="gull gull-one" viewBox="0 0 90 34"><path d="M3 25 Q20 3 44 23 Q66 2 87 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="gull gull-two" viewBox="0 0 90 34"><path d="M3 25 Q20 3 44 23 Q66 2 87 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span class="sun-dot"></span><span class="cloud cloud-one"></span><span class="cloud cloud-two"></span><span class="drawer-art-caption">Cuidamos la infancia</span></div>
+ <div class="drawer-art" aria-hidden="true">
+ <span class="sun-dot"></span><span class="cloud cloud-one"></span><span class="cloud cloud-two"></span>
+ <svg class="origami origami-bird" viewBox="0 0 100 72"><path d="M5 45 43 10 53 39 95 22 58 62 43 42Z" fill="#fff" stroke="#258b91" stroke-width="2.5" stroke-linejoin="round"/><path d="m43 10 10 29 42-17M43 42l15 20" fill="none" stroke="#258b91" stroke-width="2"/></svg>
+ <svg class="soft-toy" viewBox="0 0 90 90"><circle cx="24" cy="22" r="13" fill="#e7b978"/><circle cx="66" cy="22" r="13" fill="#e7b978"/><circle cx="45" cy="47" r="31" fill="#f1d5a8"/><circle cx="35" cy="43" r="3" fill="#735b4a"/><circle cx="55" cy="43" r="3" fill="#735b4a"/><ellipse cx="45" cy="55" rx="8" ry="6" fill="#c58d75"/><path d="M39 64q6 6 12 0" fill="none" stroke="#735b4a" stroke-width="2" stroke-linecap="round"/></svg>
+ <svg class="gull gull-one" viewBox="0 0 90 34"><path d="M3 25 Q20 3 44 23 Q66 2 87 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+ <span class="drawer-art-caption">Un espacio pensado para cuidar</span>
+ </div>
  <nav class="drawer-links">
   <a class="drawer-link" href="./index.html"><span class="drawer-icon">⌂</span><span><strong>Inicio</strong><small>Portada del hospital</small></span><b>›</b></a>
   <a class="drawer-link" href="./consultas.html"><span class="drawer-icon">＋</span><span><strong>Turnos médicos</strong><small>Agendas y consultas</small></span><b>›</b></a>
