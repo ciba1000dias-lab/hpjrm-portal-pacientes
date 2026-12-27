@@ -239,6 +239,99 @@ body{background:linear-gradient(180deg,#edf4f7 0,#f7f9fa 440px,#f5f8fa 100%);col
 @media(prefers-reduced-motion:reduce){.sector,.sector:before,.sector-bottom .arrow{transition:none!important}}
 
 </style>
+
+<style id="hpjrm-reference-inspired">
+/* Dirección visual inspirada en la referencia compartida: portal sanitario moderno */
+:root{
+ --navy:#102f4d;--blue:#176c9d;--teal:#138c83;--ink:#20384b;
+ --muted:#60788a;--line:#dce7ed;--page:#f3f7f9;
+ --shadow:0 14px 34px rgba(16,47,77,.085)
+}
+body{background:#f3f7f9}
+.topbar{padding:13px 24px;background:#fff}
+.topinner{max-width:1200px}
+.brandmark{width:58px;height:58px;background:#f2f7f9;border-radius:15px}
+.brandname{font-size:18px}
+.brandtag{font-size:11px}
+.mainnav{box-shadow:0 4px 16px rgba(16,47,77,.035)}
+.navinner{max-width:1200px;min-height:58px}
+.navlink{font-size:12px;padding:11px 15px}
+.hero{background:linear-gradient(112deg,#0d304f 0%,#124b6b 58%,#087f7d 100%)}
+.hero:after{content:"";position:absolute;z-index:-1;width:500px;height:500px;right:-170px;bottom:-390px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 45px rgba(255,255,255,.035),0 0 0 90px rgba(255,255,255,.025)}
+.hero-photo{max-width:1200px;margin:auto;min-height:350px;align-items:center;padding:46px 28px;gap:56px}
+.hero-photo .hero-inner{width:56%;max-width:660px}
+.hero-photo .hero-copy h1{font-size:clamp(32px,4vw,49px);max-width:620px;letter-spacing:-.045em}
+.hero-photo .hero-copy p{font-size:15px;line-height:1.75;max-width:570px}
+.hero-background{width:min(40%,470px);height:275px;border:6px solid rgba(255,255,255,.17);border-radius:20px;box-shadow:0 22px 50px rgba(0,0,0,.24)}
+.hero-actions{display:flex;gap:11px;margin-top:25px;flex-wrap:wrap}
+.hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 19px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:800;transition:transform .18s,background .18s}
+.hero-cta:hover{transform:translateY(-2px)}
+.hero-cta.primary{background:#16a397;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.13)}
+.hero-cta.primary:hover{background:#0f9187}
+.hero-cta.secondary{border:1px solid rgba(255,255,255,.5);color:#fff;background:rgba(255,255,255,.08)}
+.container{max-width:1200px;padding:0 28px 58px}
+.intro{margin:38px 0 23px}
+.intro h2{font-size:clamp(24px,2.8vw,32px)}
+.intro p{font-size:14px;max-width:700px}
+.sector-grid{gap:18px}
+.sector{min-height:230px;padding:22px 21px 19px;border-radius:17px;border-color:#e0e9ee;box-shadow:0 7px 24px rgba(16,47,77,.055)}
+.sector:before{background:linear-gradient(135deg,#eff6f8,#e6f2f3)}
+.sector-art-symbol{width:58px;height:58px;border-radius:16px}
+.sector.med{border-top:4px solid #287db2}
+.sector.exam{border-top:4px solid #15958a}
+.sector.archive{border-top:4px solid #d59a42}
+.sector.support{border-top:4px solid #8b72b2}
+.sector h3{font-size:18px}
+.sector p{font-size:12px;line-height:1.65}
+.sector-bottom{font-size:12px;font-weight:800}
+.tracking-access{border-radius:16px;padding:20px 23px;background:linear-gradient(105deg,#fff 0%,#f2f8fb 100%);box-shadow:0 8px 24px rgba(16,47,77,.05)}
+.tracking-symbol{width:49px;height:49px;border-radius:14px}
+.tracking-button{min-height:44px;padding:0 18px;border-radius:10px}
+.vbg-home-banner{border-radius:14px;padding:16px 18px}
+.quicknote{border-radius:12px}
+.view .backrow{padding:15px 17px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 18px rgba(16,47,77,.04)}
+.service{border-radius:15px;padding:20px;min-height:165px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.service:hover{transform:translateY(-3px);box-shadow:0 13px 28px rgba(16,47,77,.09);border-color:#b8d4df}
+.service-icon{width:46px;height:46px;border-radius:13px}
+.service h3{font-size:15px}
+.agenda{border-radius:16px;box-shadow:0 10px 28px rgba(16,47,77,.06)}
+.agenda-head{background:#f5f9fb}
+.facts{background:#f7fafb;border-radius:12px}
+.day{border-radius:9px;min-height:43px}
+.day.available{background:#e9f7f2;border-color:#b4ddd0;color:#12694e}
+.day.chosen{background:#eaf3fb;border-color:#176c9d}
+.footer{padding:29px 28px}
+.footerinner{max-width:1200px}
+@media(max-width:850px){
+ .hero-photo{gap:28px;padding:38px 24px}
+ .hero-photo .hero-inner{width:54%}
+ .hero-background{width:42%;height:220px}
+}
+@media(max-width:560px){
+ .topbar{padding:10px 14px}
+ .brandmark{width:47px;height:47px}
+ .brandname{font-size:15px}
+ .hero-photo{padding:27px 17px 24px;gap:17px}
+ .hero-photo .hero-inner{width:100%}
+ .hero-photo .hero-copy h1{font-size:29px;line-height:1.12}
+ .hero-photo .hero-copy p{font-size:12px}
+ .hero-background{width:100%;height:165px;border-width:3px;border-radius:14px}
+ .hero-actions{margin-top:17px;gap:8px}
+ .hero-cta{min-height:43px;padding:0 13px;font-size:10px}
+ .container{padding:0 15px 36px}
+ .intro{margin:25px 0 16px}
+ .sector{min-height:190px;padding:15px 13px 13px}
+ .sector-art-symbol{width:43px;height:43px;border-radius:12px}
+ .sector h3{font-size:15px}
+ .tracking-access{padding:13px 12px}
+ .tracking-button{font-size:9px;padding:0 10px;min-height:39px}
+ .view .backrow{padding:12px;border-radius:12px}
+ .service{padding:14px}
+ .footer{padding:21px 15px}
+}
+@media(prefers-reduced-motion:reduce){.hero-cta,.service{transition:none!important}}
+</style>
+
 </head>
 <body>
 <a class="skip-link" href="#home">Saltar al contenido</a>
