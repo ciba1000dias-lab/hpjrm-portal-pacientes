@@ -314,6 +314,23 @@
 @media(max-width:600px){.topinner{gap:9px!important}.edge-menu-toggle{flex-basis:38px!important;width:38px!important;height:38px!important;min-height:38px!important}.drawer-art{height:137px!important;flex-basis:137px!important}.origami{width:68px!important;right:25px!important}.soft-toy{width:61px!important;right:105px!important}}
 @media(prefers-reduced-motion:reduce){.origami,.soft-toy,.gull{animation:none!important}}
 </style>
+
+<style id="hpjrm-motion-layer">
+:root{--hpjrm-motion-ease:cubic-bezier(.2,.7,.25,1)}
+body{background-image:radial-gradient(ellipse at 8% 8%,rgba(22,135,127,.055),transparent 34%),radial-gradient(ellipse at 92% 32%,rgba(23,105,166,.045),transparent 32%)}
+@media(prefers-reduced-motion:no-preference){
+ [data-hpjrm-reveal]{opacity:0;transform:translate3d(0,16px,0);transition:opacity .58s var(--hpjrm-motion-ease),transform .58s var(--hpjrm-motion-ease);will-change:opacity,transform}
+ [data-hpjrm-reveal].hpjrm-in{opacity:1;transform:translate3d(0,0,0);will-change:auto}
+ .sector-grid>[data-hpjrm-reveal]:nth-child(2),.info-grid>[data-hpjrm-reveal]:nth-child(2),.guide-steps>[data-hpjrm-reveal]:nth-child(2){transition-delay:55ms}
+ .sector-grid>[data-hpjrm-reveal]:nth-child(3),.info-grid>[data-hpjrm-reveal]:nth-child(3),.guide-steps>[data-hpjrm-reveal]:nth-child(3){transition-delay:100ms}
+ .sector-grid>[data-hpjrm-reveal]:nth-child(4),.info-grid>[data-hpjrm-reveal]:nth-child(4),.guide-steps>[data-hpjrm-reveal]:nth-child(4){transition-delay:145ms}
+ .sector,.info-card,.feature-panel,.guide-step,.side-panel,.support-item,.info-panel{transition:transform .22s var(--hpjrm-motion-ease),box-shadow .22s var(--hpjrm-motion-ease),border-color .22s var(--hpjrm-motion-ease)}
+ #familyMainNav:not([hidden]){animation:hpjrm-menu-in .2s var(--hpjrm-motion-ease) both}
+}
+@media(hover:hover) and (pointer:fine){.sector:hover,.info-card:hover,.feature-panel:hover,.guide-step:hover,.side-panel:hover,.support-item:hover,.info-panel:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(18,59,91,.10)}}
+@keyframes hpjrm-menu-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body data-page="examenes">
 <header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
@@ -457,4 +474,18 @@ async function init(){
 init();
 </script>
 
+
+<script id="hpjrm-motion-engine">
+(()=>{
+ const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const selectors='.hero-copy,.hero-actions,.intro,.sector,.info-card,.feature-panel,.guide-step,.side-panel,.support-item,.info-panel,.quicknote,.tracking-access,.service-search,.service-accordion-list,.archive-accordion-list,.view-heading';
+ const nodes=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
+ if(reduce||!('IntersectionObserver'in window)){nodes.forEach(el=>el.classList.add('hpjrm-in'));return;}
+ nodes.forEach(el=>el.setAttribute('data-hpjrm-reveal',''));
+ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+  if(entry.isIntersecting){entry.target.classList.add('hpjrm-in');observer.unobserve(entry.target);}
+ }),{threshold:.08,rootMargin:'0px 0px -28px 0px'});
+ nodes.forEach(el=>observer.observe(el));
+})();
+</script>
 </body></html>
