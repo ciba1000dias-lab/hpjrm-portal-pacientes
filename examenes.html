@@ -331,6 +331,19 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(22,135,127,.055),tra
 @keyframes hpjrm-menu-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="hpjrm-continuous-micro-motion-v1">
+/* Tres microanimaciones permanentes y discretas en cada pantalla del portal. */
+@keyframes hpjrm-logo-float{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(0,-2px,0) rotate(-1deg)}}
+@keyframes hpjrm-orbit-drift{0%,100%{transform:translate3d(0,0,0) rotate(0);opacity:.55}50%{transform:translate3d(-7px,3px,0) rotate(22deg);opacity:1}}
+@keyframes hpjrm-header-glint{0%,18%{transform:translateX(110%);opacity:0}35%{opacity:.8}72%,100%{transform:translateX(-180%);opacity:0}}
+.brandmark img{animation:hpjrm-logo-float 5.4s ease-in-out infinite;transform-origin:50% 50%}
+.topbar{position:relative!important;isolation:isolate}
+.topbar:before{content:"";position:absolute;z-index:0;right:clamp(76px,12vw,180px);top:13px;width:25px;height:25px;border:1px solid rgba(21,152,141,.32);border-radius:50%;box-shadow:0 0 0 6px rgba(21,152,141,.055),inset 0 0 9px rgba(21,152,141,.08);pointer-events:none;animation:hpjrm-orbit-drift 7.2s ease-in-out infinite}
+.topbar:after{content:"";position:absolute;z-index:0;right:0;bottom:0;width:34%;height:2px;background:linear-gradient(90deg,transparent,rgba(21,152,141,.72),rgba(23,108,157,.48),transparent);pointer-events:none;animation:hpjrm-header-glint 8s ease-in-out infinite}
+.topinner{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.brandmark img,.topbar:before,.topbar:after{animation:none!important;transform:none!important}}
+</style>
 </head>
 <body data-page="examenes">
 <header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
