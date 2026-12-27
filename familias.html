@@ -245,11 +245,31 @@ body{background:var(--hp-bg)!important;color:var(--hp-ink)!important}
 }
 @media(prefers-reduced-motion:reduce){.sector,.hero-cta,.service{transition:none!important}}
 </style>
+<style id="hpjrm-hamburger-menu">
+.topbar{position:relative!important;z-index:50!important}
+.topinner{display:flex!important;align-items:center!important;gap:13px!important}
+.brandcopy{min-width:0!important;flex:1!important}
+.brandtag{max-width:480px!important;white-space:normal!important}
+.menu-toggle{width:46px!important;height:46px!important;flex:0 0 46px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;border:1px solid #d9e5ea!important;border-radius:12px!important;background:#fff!important;cursor:pointer!important;box-shadow:0 4px 13px rgba(16,53,83,.07)!important;transition:background .18s,border-color .18s!important}
+.menu-toggle:hover,.menu-toggle[aria-expanded="true"]{background:#eaf5f4!important;border-color:#a9d2cc!important}
+.menu-toggle span{display:block!important;width:20px!important;height:2px!important;border-radius:3px!important;background:#103653!important;transition:transform .2s,opacity .2s!important}
+.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)!important}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0!important}
+.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)!important}
+.mainnav{position:absolute!important;z-index:49!important;top:calc(100% - 1px)!important;right:max(20px,calc((100vw - 1220px)/2 + 28px))!important;width:min(360px,calc(100vw - 28px))!important;display:block!important;padding:10px!important;border:1px solid #dce7ed!important;border-radius:0 0 16px 16px!important;background:#fff!important;box-shadow:0 18px 42px rgba(16,53,83,.17)!important}
+.mainnav[hidden]{display:none!important}
+.navinner{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;min-height:0!important;padding:5px!important}
+.navlink{display:flex!important;align-items:center!important;min-height:46px!important;padding:11px 13px!important;border-radius:9px!important;color:#183c56!important;font-size:13px!important;font-weight:750!important;text-decoration:none!important}
+.navlink:after{content:"›";margin-left:auto;color:#15988d;font-size:20px!important}
+.navlink:hover{background:#edf6f7!important;color:#0e6f70!important}
+.navcaption{display:block!important;margin:7px 10px 4px!important;padding-top:12px!important;border-top:1px solid #e6edf0!important;color:#718797!important;font-size:9px!important;font-weight:850!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+@media(max-width:600px){.topright{display:none!important}.menu-toggle{width:43px!important;height:43px!important;flex-basis:43px!important}.mainnav{right:10px!important;width:min(340px,calc(100vw - 20px))!important}.brandtag{font-size:10px!important}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#home">Saltar al contenido</a>
-<header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span></div></header>
-<nav class="mainnav" aria-label="Navegación principal"><div class="navinner"><a class="navlink" href="./index.html">Inicio</a><a class="navlink" href="./consultas.html">Turnos médicos</a><a class="navlink" href="./examenes.html">Exámenes complementarios</a><a class="navlink" href="./archivo.html">Servicios de Archivo</a><a class="navlink" href="./soporte.html">Soporte y orientación</a><span class="navcaption">Atención a las familias</span></div></nav>
+<header class="topbar"><div class="topinner"><div class="brandmark"><img src="./assets/logo-hpjrm.svg" alt="Logotipo oficial del HPJRM"></div><div class="brandcopy"><div class="brandname">HPJRM en línea</div><div class="brandtag">Portal de Pacientes y Familias</div></div><span class="topright">Guanajay · Artemisa · Cuba</span><button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú de servicios" aria-expanded="false" aria-controls="mainMenu"><span></span><span></span><span></span></button></div></header>
+<nav class="mainnav" id="mainMenu" aria-label="Servicios del portal" hidden><div class="navinner"><a class="navlink" href="./index.html">Inicio</a><a class="navlink" href="./consultas.html">Turnos médicos</a><a class="navlink" href="./examenes.html">Exámenes complementarios</a><a class="navlink" href="./archivo.html">Servicios de Archivo</a><a class="navlink" href="./soporte.html">Soporte y orientación</a><span class="navcaption">Servicios para pacientes y familias</span></div></nav>
 <section class="hero hero-photo" aria-labelledby="heroTitle"><div class="hero-background"><img src="./assets/FB_IMG_1796937406970.jpg" alt="Lobby y recepción del Hospital Pediátrico Docente José Ramón Martínez Álvarez"></div><div class="hero-inner hero-photo-inner"><div class="hero-copy"><h1 id="heroTitle">La salud de la infancia, nuestra prioridad</h1><p>Acceda a los servicios del Hospital Pediátrico Docente José Ramón Martínez Álvarez. Consulte agendas, gestione solicitudes y encuentre orientación para cada paso.</p><div class="hero-actions"><a class="hero-cta primary" href="./consultas.html">Explorar servicios <span>→</span></a><a class="hero-cta secondary" href="./soporte.html">Contactar con el hospital</a></div></div></div></section>
 <main class="container">
 <section id="home" class="view active">
@@ -409,6 +429,15 @@ init();
  };
  field.addEventListener('input',filter);
  clear.addEventListener('click',()=>{field.value='';filter();field.focus()});
+})();
+</script>
+<script id="hpjrm-menu-behavior">
+(()=>{const button=document.getElementById('menuToggle');const menu=document.getElementById('mainMenu');if(!button||!menu)return;
+const close=()=>{menu.hidden=true;button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Abrir menú de servicios');};
+button.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;button.setAttribute('aria-expanded',String(opening));button.setAttribute('aria-label',opening?'Cerrar menú de servicios':'Abrir menú de servicios');});
+menu.querySelectorAll('a').forEach(link=>link.addEventListener('click',close));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){close();button.focus();}});
+document.addEventListener('click',event=>{if(!menu.hidden&&!menu.contains(event.target)&&!button.contains(event.target))close();});
 })();
 </script>
 </body></html>
