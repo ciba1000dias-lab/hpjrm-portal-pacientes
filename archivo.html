@@ -478,7 +478,7 @@ init();
 <script id="hpjrm-motion-engine">
 (()=>{
  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const selectors='.hero-copy,.hero-actions,.intro,.sector,.info-card,.feature-panel,.guide-step,.side-panel,.support-item,.info-panel,.quicknote,.tracking-access,.service-search,.service-accordion-list,.archive-accordion-list,.view-heading';
+ const selectors='.hero-copy,.hero-actions,.intro,.sector,.info-card,.feature-panel,.guide-step,.side-panel,.support-item,.info-panel,.quicknote,.tracking-access,.service-search,.view-heading';
  const nodes=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
  if(reduce||!('IntersectionObserver'in window)){nodes.forEach(el=>el.classList.add('hpjrm-in'));return;}
  nodes.forEach(el=>el.setAttribute('data-hpjrm-reveal',''));
