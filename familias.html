@@ -498,8 +498,49 @@ function chooseDate(key,b){
 $('prev').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar()});
 $('next').addEventListener('click',()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar()});
 async function init(){
- try{const health=await fetch(API_BASE+'/api/health',{cache:'no-store'});const config=await health.json();window.HPJRMBooking?.setEnabled(config.booking_enabled===true);const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});if(!response.ok)throw new Error();const data=await response.json();if(!Array.isArray(data))throw new Error();state.services=data;renderServiceList('consulta','consultasList');renderServiceList('examen','examenesList');renderArchive();window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);window.HPJRMBooking?.attachTracking($('requestTracking'))}
- catch(e){['consultasList','examenesList'].forEach(id=>$(id).append(el('div','empty-state','No fue posible conectar con el catálogo institucional. Revise su conexión e inténtelo nuevamente.')));renderArchive();window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);window.HPJRMBooking?.attachTracking($('requestTracking'))}
+ // El estado de las reservas es secundario: nunca debe impedir cargar el catálogo.
+ try{
+  const health=await fetch(API_BASE+'/api/health',{cache:'no-store'});
+  if(health.ok){
+   const config=await health.json();
+   window.HPJRMBooking?.setEnabled(config.booking_enabled===true);
+  }else{
+   console.warn('HPJRM: health respondió HTTP',health.status);
+   window.HPJRMBooking?.setEnabled(false);
+  }
+ }catch(error){
+  console.warn('HPJRM: no se pudo consultar el estado de reservas; se continuará con el catálogo.',error);
+  window.HPJRMBooking?.setEnabled(false);
+ }
+ try{
+  const response=await fetch(API_BASE+'/api/services',{cache:'no-store'});
+  if(!response.ok)throw new Error('El servidor respondió HTTP '+response.status+'.');
+  const data=await response.json();
+  if(!Array.isArray(data))throw new Error('El servidor no devolvió un catálogo válido.');
+  state.services=data;
+  renderServiceList('consulta','consultasList');
+  renderServiceList('examen','examenesList');
+  renderArchive();
+  window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);
+  window.HPJRMBooking?.attachTracking($('requestTracking'));
+ }catch(error){
+  console.error('HPJRM: error al cargar el catálogo institucional.',error);
+  const detail=error instanceof TypeError
+   ? 'El navegador no recibió respuesta de la API. Puede deberse a conectividad, resolución DNS o una restricción de acceso del proveedor de Internet.'
+   : (error.message||'Error desconocido al consultar el catálogo.');
+  ['consultasList','examenesList'].forEach(id=>{
+   const root=$(id);
+   const panel=el('div','empty-state','No se pudo cargar el catálogo institucional. '+detail);
+   const retry=el('button','back','Reintentar conexión');
+   retry.type='button';
+   retry.addEventListener('click',()=>{root.replaceChildren();init()});
+   panel.append(document.createTextNode(' '),retry);
+   root.replaceChildren(panel);
+  });
+  renderArchive();
+  window.HPJRMBooking?.attachArchive($('archivoList'),state.services,selectService);
+  window.HPJRMBooking?.attachTracking($('requestTracking'));
+ }
 }
 init();
 (function(){const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const items=document.querySelectorAll('.reveal');if(!reduce&&'IntersectionObserver'in window){const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -35px 0px'});items.forEach(x=>io.observe(x))}else{items.forEach(x=>x.classList.add('in-view'))}})();
